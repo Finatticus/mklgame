@@ -81,6 +81,13 @@ export const TREE_CELLS = [
   { kind: 'broad', span: 5.02 }, { kind: 'broad', span: 4.38 }, { kind: 'broad', span: 25.41 },
   { kind: 'desert', span: 0.92 }, { kind: 'desert', span: 1.71 }, { kind: 'desert', span: 1.33 }, { kind: 'desert', span: 2.37 }, { kind: 'desert', span: 1.14 },
 ];
+// 落影用的黑色剪影圖集
+export function shadowAtlas(img) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
 // 覆雪版：受光的上表面刷白（在畫布上即時做一次）
 export function snowAtlas(img) {
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
@@ -105,19 +112,23 @@ export class Painter {
     this.pw = Math.ceil((XR - XL) * ppu); this.ph = Math.ceil(CH * ppu);
   }
   // 畫出第 k 塊（d 從 k*CH 到 (k+1)*CH）
-  paint(k, canvas) {
-    const c = canvas || document.createElement('canvas');
-    c.width = this.pw; c.height = this.ph;
+  // part：'base' 只畫地面、'trees' 只種樹（可分在兩幀做），省略則全部
+  paint(k, canvas, part) {
+    let c = canvas;
+    if (!c) { c = document.createElement('canvas'); c.width = this.pw; c.height = this.ph; }
     const g = c.getContext('2d');
     g.setTransform(this.ppu, 0, 0, this.ppu, -XL * this.ppu, 0);
     const Y = (d) => (k + 1) * CH - d;
     const d0 = k * CH - 30, d1 = (k + 1) * CH + 30;
-    g.fillStyle = '#4a4636'; g.fillRect(XL, 0, XR - XL, CH);
-    for (const L of this.layers) {
-      if (L.to != null && (L.to < d0 - 200 || L.from > d1 + 200)) continue;
-      seed(k * 31 + (L.seed || 0) + 7);
-      const f = PAINT[L.t]; if (f) f(g, L, k, Y, d0, d1, this);
+    if (part !== 'trees') {
+      g.fillStyle = '#4a4636'; g.fillRect(XL, 0, XR - XL, CH);
+      for (const L of this.layers) {
+        if (L.to != null && (L.to < d0 - 200 || L.from > d1 + 200)) continue;
+        seed(k * 31 + (L.seed || 0) + 7);
+        const f = PAINT[L.t]; if (f) f(g, L, k, Y, d0, d1, this);
+      }
     }
+    if (part === 'base') { g.setTransform(1, 0, 0, 1, 0, 0); return c; }
     // 樹林最後畫（蓋在道路邊緣之上），先畫全部落影再畫樹冠
     const trees = [];
     for (const L of this.layers) if (L.t === 'forest' && !(L.to < d0 || L.from > d1)) collectTrees({ ...L, layers: this.layers }, k, d0, d1, trees);
@@ -236,10 +247,9 @@ const PAINT = {
         g.save(); g.translate(x + w / 2, Y(d + 25)); g.rotate((rnd() - 0.5) * 0.06);
         g.fillStyle = T.pattern(g, texs[i], k); g.fillRect(-w / 2, -24, w - 2, 48);
         g.fillStyle = tints[i]; g.fillRect(-w / 2, -24, w - 2, 48);
-        g.strokeStyle = rnd() < 0.5 ? 'rgba(255,255,240,0.07)' : 'rgba(0,0,0,0.08)'; g.lineWidth = 0.6;
-        const vert = rnd() < 0.5;
-        if (vert) for (let xx = -w / 2 + 1; xx < w / 2 - 2; xx += 2.2) { g.beginPath(); g.moveTo(xx, -23); g.lineTo(xx, 23); g.stroke(); }
-        else for (let yy = -22; yy < 24; yy += 2.2) { g.beginPath(); g.moveTo(-w / 2 + 1, yy); g.lineTo(w / 2 - 3, yy); g.stroke(); }
+        // 耕作條紋：用預先做好的條紋圖樣一次鋪上（逐條畫線太慢）
+        const light = rnd() < 0.5, vert = rnd() < 0.5;
+        g.fillStyle = stripes(g, light, vert); g.fillRect(-w / 2 + 1, -23, w - 4, 46);
         g.strokeStyle = 'rgba(40,36,20,0.3)'; g.lineWidth = 0.8; g.strokeRect(-w / 2, -24, w - 2, 48);
         g.restore();
         x += w;
@@ -293,6 +303,19 @@ const PAINT = {
   },
 };
 
+// 田地條紋圖樣（每 2.2 單位一條，畫布座標已縮放 ppu，所以圖樣用 22×22 再縮成 2.2）
+const stripeCache = {};
+function stripes(g, light, vert) {
+  const key = (light ? 'l' : 'd') + (vert ? 'v' : 'h');
+  if (!stripeCache[key]) {
+    const c = document.createElement('canvas'); c.width = c.height = 22; const x = c.getContext('2d');
+    x.fillStyle = light ? 'rgba(255,255,240,0.07)' : 'rgba(0,0,0,0.08)';
+    if (vert) x.fillRect(10, 0, 6, 22); else x.fillRect(0, 10, 22, 6);
+    stripeCache[key] = c;
+  }
+  const p = g.createPattern(stripeCache[key], 'repeat'); p.setTransform(new DOMMatrix([0.1, 0, 0, 0.1, 0, 0]));
+  return p;
+}
 // 樹的位置（與舊版相同的格點與種子，讓關卡的樹林形狀不變）
 function collectTrees(L, k, d0, d1, out) {
   const cell = 12;
@@ -328,15 +351,16 @@ function drawTrees(g, Y, trees, T) {
       const id = pick(t), cell = TREE_CELLS[id];
       // 樹冠直徑（遊戲單位）：冷杉約 11、闊葉約 13，大型闊葉縮小
       const size = (cell.kind === 'fir' ? 11 : cell.kind === 'desert' ? 6 : 13) * t.s;
-      const img = t.snow ? T.snow : T.img;
+      const img = pass === 0 ? T.shadow : t.snow ? T.snow : T.img;
       const sx = (id % cols) * C, sy = Math.floor(id / cols) * C;
       g.save(); g.translate(t.x, Y(t.d)); g.rotate(t.rot);
       if (pass === 0) {
-        g.globalAlpha = 0.5; g.filter = 'brightness(0)';
+        // 落影：用預先做好的黑色剪影圖集（不可用 ctx.filter，會讓畫布在上傳貼圖時卡上數百毫秒）
+        g.globalAlpha = 0.5;
         const o = size * (cell.kind === 'fir' ? 0.75 : 0.5);
         g.rotate(-t.rot); g.translate(SUN_SH[0] * o, SUN_SH[1] * o); g.rotate(t.rot);
         g.drawImage(img, sx, sy, C, C, -size / 2, -size / 2, size, size);
-        g.filter = 'none'; g.globalAlpha = 1;
+        g.globalAlpha = 1;
       } else g.drawImage(img, sx, sy, C, C, -size / 2, -size / 2, size, size);
       g.restore();
     }

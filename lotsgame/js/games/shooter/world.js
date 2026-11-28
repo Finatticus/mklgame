@@ -5,7 +5,7 @@
 import * as THREE from '../../../vendor/three/three.module.js';
 import { HDRLoader } from '../../../vendor/three/HDRLoader.js';
 import { mergeGeometries } from '../../../vendor/three/BufferGeometryUtils.js';
-import { Painter, paintDecal, heightAt, chunkProps, snowAtlas, TEXTURES, CH, XL, XR, W } from './terrain.js';
+import { Painter, paintDecal, heightAt, chunkProps, snowAtlas, shadowAtlas, TEXTURES, CH, XL, XR, W } from './terrain.js';
 
 export { W };
 const TILT = (17 * Math.PI) / 180, FOV = 34, S = 1.25; // S：地面上 1 單位相對畫面中央的放大（視差）
@@ -50,7 +50,7 @@ export async function createWorld(canvas, { mobile = false, onProgress = () => {
   const pm = new THREE.PMREMGenerator(renderer);
   const envMap = pm.fromEquirectangular(env).texture; pm.dispose();
   scene.environment = envMap;
-  const treeSet = { img: treesImg, snow: snowAtlas(treesImg) };
+  const treeSet = { img: treesImg, snow: snowAtlas(treesImg), shadow: shadowAtlas(treesImg) };
   for (const t of roofs) { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; }
   const roofMats = roofs.slice(0, 4).map((t) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.05 }));
   roofMats[2].metalness = 0.5; roofMats[2].roughness = 0.5;
@@ -145,9 +145,22 @@ export async function createWorld(canvas, { mobile = false, onProgress = () => {
 
   // ---- 地形區塊 ----
   const SEG_X = mobile ? 36 : 48, SEG_D = mobile ? 16 : 22;
-  function buildChunk(k) {
-    const cv = painter.paint(k);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true;
+  // 建一塊地形分三步，可以分散在三幀做：畫貼圖 → 上傳 GPU → 建網格與建築
+  // 畫布轉成 ImageBitmap 是非同步的，瀏覽器可在背景完成點陣化，上傳時就很快
+  const toBitmap = (c) => (window.createImageBitmap ? createImageBitmap(c.cv, { imageOrientation: 'flipY' }).then((b) => { c.bmp = b; }).catch(() => { c.bmp = null; c.noBmp = true; }) : (c.noBmp = true));
+  function paintChunk(k) { return { k, cv: painter.paint(k, null, 'base'), step: 0 }; }
+  function plantChunk(c) { painter.paint(c.k, c.cv, 'trees'); c.step = 1; toBitmap(c); }
+  function uploadChunk(c, force) {
+    if (!c.bmp && !c.noBmp && !force) return false; // 還在背景處理，下一幀再來
+    let tex;
+    if (c.bmp) { tex = new THREE.Texture(c.bmp); tex.flipY = false; tex.needsUpdate = true; }
+    else tex = new THREE.CanvasTexture(c.cv);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    renderer.initTexture(tex); c.tex = tex; c.step = 2;
+    return true;
+  }
+  function meshChunk(c) {
+    const k = c.k;
     const geo = new THREE.PlaneGeometry((XR - XL) * S, CH * S, SEG_X, SEG_D);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
@@ -157,17 +170,21 @@ export async function createWorld(canvas, { mobile = false, onProgress = () => {
       pos.setY(i, heightAt(W3.stage, x, d));
     }
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0, envMapIntensity: 0.35 });
+    const mat = new THREE.MeshStandardMaterial({ map: c.tex, roughness: 0.96, metalness: 0, envMapIntensity: 0.35 });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(W / 2 + ((XL + XR) / 2 - W / 2) * S, -W3.gap, -(k + 0.5) * CH * S);
     mesh.receiveShadow = true;
     scene.add(mesh);
-    const props = buildProps(k);
-    if (props) scene.add(props);
-    return { k, cv, tex, mesh, props };
+    c.mesh = mesh;
+    c.props = buildProps(k);
+    if (c.props) scene.add(c.props);
+    c.step = 3;
   }
+  function buildChunk(k) { const c = { k, cv: painter.paint(k), step: 1, noBmp: true }; uploadChunk(c, true); meshChunk(c); return c; }
   function dropChunk(c) {
-    scene.remove(c.mesh); c.mesh.geometry.dispose(); c.tex.dispose(); // 材質不 dispose：否則著色器程式會被釋放，下一塊要重新編譯而卡頓
+    if (c.mesh) { scene.remove(c.mesh); c.mesh.geometry.dispose(); } // 材質不 dispose：否則著色器程式會被釋放，下一塊要重新編譯而卡頓
+    if (c.tex) c.tex.dispose();
+    if (c.bmp) c.bmp.close && c.bmp.close();
     if (c.props) { scene.remove(c.props); c.props.traverse((o) => o.isMesh && o.geometry.dispose()); }
   }
   // 建築（牆＋人字形屋頂）、油槽、岩石：每塊合併成少數幾個網格
@@ -213,20 +230,43 @@ export async function createWorld(canvas, { mobile = false, onProgress = () => {
   W3.stream = (all = false) => {
     if (!W3.stage) return;
     const [bot, top] = W3.visibleD();
-    const k0 = Math.floor((bot - 40) / CH), k1 = Math.floor((top + 60) / CH);
-    let built = 0;
-    for (let k = k0; k <= k1; k++) if (!W3.chunks.has(k) && (all || built < 1)) { W3.chunks.set(k, buildChunk(k)); built++; }
+    const k0 = Math.floor((bot - 40) / CH), k1 = Math.floor((top + CH * 0.7) / CH); // 提前約大半塊開始建
+    if (all) { for (let k = k0; k <= k1; k++) { const c = W3.chunks.get(k); if (!c) W3.chunks.set(k, buildChunk(k)); else { if (c.step < 1) { painter.paint(c.k, c.cv, 'trees'); c.step = 1; } if (c.step < 2) uploadChunk(c, true); if (c.step < 3) meshChunk(c); } } }
+    else {
+      // 每幀只做一步
+      let busy = false;
+      for (const c of W3.chunks.values()) if (c.step < 3) { if (c.step === 0) plantChunk(c); else if (c.step === 1) { if (!uploadChunk(c)) continue; } else meshChunk(c); busy = true; break; }
+      if (!busy) for (let k = k0; k <= k1; k++) if (!W3.chunks.has(k)) { W3.chunks.set(k, paintChunk(k)); break; }
+    }
     for (const [k, c] of W3.chunks) if (k < k0 - 1 || k > k1 + 1) { dropChunk(c); W3.chunks.delete(k); }
   };
   W3.setScroll = (s) => { W3.scroll = s; place(); };
   // 地面焦痕
   W3.decal = (x, d, r) => {
     const sd = Math.random() * 1e6 | 0;
-    for (const c of W3.chunks.values()) if (d > c.k * CH - r && d < (c.k + 1) * CH + r) { paintDecal(c.cv, W3.ppu, c.k, x, d, r, sd); c.tex.needsUpdate = true; }
+    for (const c of W3.chunks.values()) if (d > c.k * CH - r && d < (c.k + 1) * CH + r) {
+      paintDecal(c.cv, W3.ppu, c.k, x, d, r, sd);
+      if (!c.tex) continue;
+      if (c.tex.isCanvasTexture || !window.createImageBitmap) { c.tex.needsUpdate = true; continue; }
+      const ver = (c.decalVer = (c.decalVer || 0) + 1);
+      createImageBitmap(c.cv, { imageOrientation: 'flipY' }).then((b) => {
+        if (ver !== c.decalVer || !c.tex) { b.close(); return; } // 連續爆炸時只換最新的一張
+        const old = c.tex.image; c.tex.image = b; c.tex.needsUpdate = true; c.bmp = b; if (old && old.close && old !== b) setTimeout(() => old.close(), 100);
+      }).catch(() => {});
+    }
   };
   W3.tick = (dt, t) => { waterNormal.offset.set((t * 0.012) % 1, (t * 0.02) % 1); };
   W3.render = () => renderer.render(scene, camera);
   W3.dispose = () => { for (const c of W3.chunks.values()) dropChunk(c); renderer.dispose(); waterMat.dispose(); };
+  // 預先編譯地形與建築的著色器（城鎮第一次出現時才不會卡一下）
+  W3.prewarm = async () => {
+    const g = new THREE.Group(), box = new THREE.BoxGeometry(1, 1, 1);
+    const terr = new THREE.MeshStandardMaterial({ map: roofs[4], roughness: 0.96, metalness: 0, envMapIntensity: 0.35 });
+    for (const m of [...roofMats, wallMat, tankMat, rockMat, terr]) { const o = new THREE.Mesh(box, m); o.castShadow = o.receiveShadow = true; g.add(o); }
+    g.position.set(W / 2, -W3.gap, -(W3.scroll + W3.H / 2) * S); scene.add(g);
+    try { await renderer.compileAsync(scene, camera); } catch (e) { /* 沒有 compileAsync 就略過 */ }
+    scene.remove(g);
+  };
   onProgress(0.4);
   return W3;
 }

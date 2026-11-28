@@ -30,7 +30,10 @@ export async function createGame(canvas, { difficulty = 'normal', loadout = {}, 
     for (const k of ['V', 'L', 'P', 'M', 'B', 'medal']) warm.add(makeItem(k));
     warm.position.set(W / 2, -2000, 0); scene.add(warm);
     try { await W3.renderer.compileAsync(scene, W3.camera); } catch (e) { /* 舊瀏覽器沒有 compileAsync */ }
+    // 貼圖也先上傳（否則第一次出現某種單位時才上傳，會頓一下）
+    warm.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const t of [m.map, m.emissiveMap]) if (t) W3.renderer.initTexture(t); });
     scene.remove(warm);
+    await W3.prewarm();
   }
   const hard = difficulty === 'hard';
   const BS = hard ? 1.22 : 1;
