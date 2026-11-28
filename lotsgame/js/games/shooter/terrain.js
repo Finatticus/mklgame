@@ -1,12 +1,15 @@
-// 地形：以實拍航照貼圖（Poly Haven，CC0）為底，依關卡資料疊上海岸、河流、道路、田地、樹林、城鎮。
-// 世界座標：x 為 0–360（畫面寬），d 為飛行距離（越往前越大）。地形切成 CH 高的區塊，畫好後快取。
+// 地形：以實拍航照貼圖（Poly Haven，CC0）為底，依關卡資料畫出海岸、河流、道路、田地，
+// 樹林用 3D 樹木模型俯視烘焙的圖集（trees.webp）一棵棵種上去，含落影。
+// 座標：x 為畫面寬方向（0–360，地形另外向兩側延伸到 XL–XR），d 為飛行距離（越往前越大）。
+// 地形切成 CH 長的區塊，每塊畫成一張畫布當 3D 地面的貼圖。城鎮建築、油槽、岩石改由 world.js 以 3D 物件擺放。
 
-export const W = 360, CH = 240;
+export const W = 360, CH = 240, XL = -60, XR = 420;
 const TEX_UNITS = 170; // 一張 512 貼圖鋪滿幾個單位
 
 let seedState = 1;
 const rnd = () => ((seedState = (seedState * 16807) % 2147483647) / 2147483647);
 const seed = (s) => { seedState = (Math.abs(Math.floor(s * 9301 + 49297)) % 2147483646) + 1; };
+export function rng(s) { let st = (Math.abs(Math.floor(s * 9301 + 49297)) % 2147483646) + 1; return () => ((st = (st * 16807) % 2147483647) / 2147483647); }
 
 // 沿路徑在某個 d 的 x（路徑點依 d 遞增）
 export function pathX(path, d) {
@@ -18,42 +21,111 @@ export function pathX(path, d) {
   return path[path.length - 1][0];
 }
 
-export class Terrain {
-  constructor(stage, tex, ppu) {
-    this.stage = stage; this.tex = tex; this.ppu = ppu;
-    this.cache = new Map(); this.decals = [];
-    this.water = makeWater(ppu);
-    this.layers = stage.terrain;
-  }
-  // 依目前的捲動距離畫出可見的地形；viewH：畫面高（單位）
-  draw(ctx, scroll, viewH) {
-    const k0 = Math.floor(scroll / CH), k1 = Math.floor((scroll + viewH) / CH);
-    for (let k = k0; k <= k1; k++) {
-      const c = this.chunk(k);
-      const top = viewH - ((k + 1) * CH - scroll);
-      ctx.drawImage(c, 0, top, W, CH);
+// ---------------- 地形高度 ----------------
+// 平滑雜訊（值雜訊＋三次內插）
+function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const fbm = (x, y) => vnoise(x, y) * 0.55 + vnoise(x * 2.1, y * 2.1) * 0.3 + vnoise(x * 4.3, y * 4.3) * 0.15;
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const edgeD = (d, x, ph, wav) => d + Math.sin(x * 0.045 + ph + d * 0.01) * wav + Math.sin(x * 0.13 + ph * 2) * wav * 0.35;
+const shoreX = (L, d) => pathX(L.shore, d) + Math.sin(d * 0.05) * 6 + Math.sin(d * 0.017) * 10;
+
+// 某點離水面多深（>0 在水裡），沒有水回傳 -1e9
+function waterDepth(layers, x, d) {
+  let best = -1e9;
+  for (const L of layers) {
+    if (L.t === 'sea') {
+      if (L.side) { if (d < L.from || d > L.to) continue; const sx = shoreX(L, d); best = Math.max(best, L.side === 'left' ? sx - x : x - sx); }
+      else { const a = edgeD(L.from, x, 2, 14), b = edgeD(L.to, x, 2, 14); best = Math.max(best, Math.min(d - a, b - d)); }
+    } else if (L.t === 'river' && !L.frozen && d >= L.from && d <= L.to) {
+      const rx = pathX(L.path, d) + Math.sin(d * 0.04) * 8;
+      best = Math.max(best, L.w / 2 - Math.abs(x - rx));
     }
-    for (const key of this.cache.keys()) if (key < k0 - 1 || key > k1 + 1) this.cache.delete(key);
   }
-  chunk(k) {
-    let c = this.cache.get(k);
-    if (c) return c;
-    c = document.createElement('canvas');
-    c.width = Math.ceil(W * this.ppu); c.height = Math.ceil(CH * this.ppu);
+  return best;
+}
+// 需要壓平的地方（道路、城鎮、基地、跑道）：回傳 0–1，1 表示完全平
+function flatness(layers, x, d) {
+  let f = 0;
+  for (const L of layers) {
+    if (L.t === 'road' && d >= L.from - 20 && d <= L.to + 20) f = Math.max(f, 1 - sstep(L.w * 0.6, L.w * 0.6 + 26, Math.abs(x - pathX(L.path, d))));
+    else if ((L.t === 'town' || L.t === 'base') && d > L.from - 40 && d < L.to + 40) f = Math.max(f, Math.min(sstep(L.from - 40, L.from, d), 1 - sstep(L.to, L.to + 40, d)) * Math.min(sstep(L.x0 - 30, L.x0, x), 1 - sstep(L.x1, L.x1 + 30, x)));
+    else if (L.t === 'runway' && d > L.from - 40 && d < L.to + 40) f = Math.max(f, Math.min(sstep(L.from - 40, L.from, d), 1 - sstep(L.to, L.to + 40, d)) * (1 - sstep(L.w, L.w + 40, Math.abs(x - L.x))));
+    else if (L.t === 'fields' && d > L.from && d < L.to && x > L.x0 && x < L.x1) f = Math.max(f, 0.7);
+  }
+  return f;
+}
+// 地面高度（遊戲單位，0 為一般地面；水面在 -1.5）
+export function heightAt(stage, x, d) {
+  const L = stage.terrain, R = stage.relief || { amp: 12, scale: 0.006 };
+  const wd = waterDepth(L, x, d);
+  let h = fbm(x * R.scale + 13.1, d * R.scale) * R.amp;
+  if (R.valley) { const rv = L.find((q) => q.t === 'river'); if (rv) h += R.valley * sstep(40, 190, Math.abs(x - pathX(rv.path, d))) * (0.6 + fbm(x * 0.01, d * 0.01) * 0.8); }
+  if (R.dunes) h += (0.5 + 0.5 * Math.sin(x * 0.03 + d * 0.012 + Math.sin(d * 0.004) * 3)) * R.dunes * 2 * (0.5 + fbm(x * 0.02, d * 0.02));
+  h *= 1 - flatness(L, x, d);
+  if (wd > -30) { const shore = sstep(-30, 0, wd); h = h * (1 - shore) + 1.2 * shore; } // 往岸邊緩降
+  if (wd > 0) h = 1.2 - Math.min(14, 2.8 + wd * 0.35); // 水底
+  else h = Math.max(h, 0.5); // 陸地一律高於水面（水面是整片的）
+  return h;
+}
+
+// ---------------- 樹木圖集 ----------------
+// trees.webp：4 欄 256 格。kind：fir 冷杉、broad 闊葉、desert 沙漠植物；span 為樹冠寬（公尺）
+export const TREE_CELLS = [
+  { kind: 'fir', span: 6.68 }, { kind: 'fir', span: 6.51 }, { kind: 'fir', span: 6.51 },
+  { kind: 'broad', span: 5.02 }, { kind: 'broad', span: 4.38 }, { kind: 'broad', span: 25.41 },
+  { kind: 'desert', span: 0.92 }, { kind: 'desert', span: 1.71 }, { kind: 'desert', span: 1.33 }, { kind: 'desert', span: 2.37 }, { kind: 'desert', span: 1.14 },
+];
+// 覆雪版：受光的上表面刷白（在畫布上即時做一次）
+export function snowAtlas(img) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), p = im.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const l = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / 255;
+    const s = Math.min(1, Math.max(0, (l - 0.1) * 3.2)) * 0.9;
+    p[i] = p[i] * (1 - s) + 232 * s; p[i + 1] = p[i + 1] * (1 - s) + 238 * s; p[i + 2] = p[i + 2] * (1 - s) + 246 * s;
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
+
+// ---------------- 區塊繪製 ----------------
+export class Painter {
+  // tex：航照貼圖（Image），trees：{ img, snow }
+  constructor(stage, tex, trees, ppu) {
+    this.stage = stage; this.tex = tex; this.trees = trees; this.ppu = ppu;
+    this.layers = stage.terrain;
+    this.pw = Math.ceil((XR - XL) * ppu); this.ph = Math.ceil(CH * ppu);
+  }
+  // 畫出第 k 塊（d 從 k*CH 到 (k+1)*CH）
+  paint(k, canvas) {
+    const c = canvas || document.createElement('canvas');
+    c.width = this.pw; c.height = this.ph;
     const g = c.getContext('2d');
-    g.scale(this.ppu, this.ppu);
-    this.paint(g, k);
-    for (const dc of this.decals) if (dc.d > k * CH - 40 && dc.d < (k + 1) * CH + 40) paintDecal(g, dc, k);
-    this.cache.set(k, c);
+    g.setTransform(this.ppu, 0, 0, this.ppu, -XL * this.ppu, 0);
+    const Y = (d) => (k + 1) * CH - d;
+    const d0 = k * CH - 30, d1 = (k + 1) * CH + 30;
+    g.fillStyle = '#4a4636'; g.fillRect(XL, 0, XR - XL, CH);
+    for (const L of this.layers) {
+      if (L.to != null && (L.to < d0 - 200 || L.from > d1 + 200)) continue;
+      seed(k * 31 + (L.seed || 0) + 7);
+      const f = PAINT[L.t]; if (f) f(g, L, k, Y, d0, d1, this);
+    }
+    // 樹林最後畫（蓋在道路邊緣之上），先畫全部落影再畫樹冠
+    const trees = [];
+    for (const L of this.layers) if (L.t === 'forest' && !(L.to < d0 || L.from > d1)) collectTrees({ ...L, layers: this.layers }, k, d0, d1, trees);
+    if (trees.length) drawTrees(g, Y, trees, this.trees);
+    g.setTransform(1, 0, 0, 1, 0, 0);
     return c;
   }
-  // 地面被炸出的焦痕：直接畫進已快取的區塊
-  decal(x, d, r) {
-    const dc = { x, d, r, s: Math.random() * 1000 };
-    this.decals.push(dc);
-    for (const [k, c] of this.cache) if (d > k * CH - 40 && d < (k + 1) * CH + 40) { const g = c.getContext('2d'); g.save(); g.setTransform(this.ppu, 0, 0, this.ppu, 0, 0); paintDecal(g, dc, k); g.restore(); }
-  }
-  pattern(g, name, k, alpha = 1) {
+  pattern(g, name, k) {
     const img = this.tex[name];
     const p = g.createPattern(img, 'repeat');
     const s = TEX_UNITS / img.width;
@@ -61,15 +133,21 @@ export class Terrain {
     p.setTransform(new DOMMatrix([s, 0, 0, s, 0, off]));
     return p;
   }
-  paint(g, k) {
-    const Y = (d) => (k + 1) * CH - d;
-    const d0 = k * CH - 30, d1 = (k + 1) * CH + 30;
-    for (const L of this.layers) {
-      if (L.to != null && (L.to < d0 - 200 || L.from > d1 + 200)) continue;
-      seed(k * 31 + (L.seed || 0) + 7);
-      PAINT[L.t](g, L, k, Y, d0, d1, this);
-    }
+}
+// 焦痕：直接畫進區塊畫布
+export function paintDecal(c, ppu, k, x, d, r, s) {
+  const g = c.getContext('2d');
+  g.setTransform(ppu, 0, 0, ppu, -XL * ppu, 0);
+  const y = (k + 1) * CH - d;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, 'rgba(16,12,9,0.78)'); gr.addColorStop(0.5, 'rgba(26,20,14,0.5)'); gr.addColorStop(1, 'rgba(30,24,16,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  for (let i = 0; i < 7; i++) {
+    s = (s * 16807) % 2147483647; const a = (s / 2147483647) * Math.PI * 2, l = r * (0.9 + (s % 100) / 160);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    g.strokeStyle = 'rgba(20,16,12,0.3)'; g.lineWidth = 1; g.stroke();
   }
+  g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 // 帶狀區域的上下邊緣用波浪柔化
@@ -77,261 +155,235 @@ function bandPath(g, Y, from, to, d0, d1, wav = 10, ph = 0) {
   const a = Math.max(from, d0 - 40), b = Math.min(to, d1 + 40);
   if (a >= b) return false;
   g.beginPath();
-  const edgeY = (d, x) => d + Math.sin(x * 0.045 + ph + d * 0.01) * wav + Math.sin(x * 0.13 + ph * 2) * wav * 0.35;
-  g.moveTo(0, Y(a === from ? edgeY(from, 0) : a));
-  for (let x = 0; x <= W; x += 12) g.lineTo(x, Y(a === from ? edgeY(from, x) : a));
-  for (let x = W; x >= 0; x -= 12) g.lineTo(x, Y(b === to ? edgeY(to, x) : b));
+  g.moveTo(XL, Y(a === from ? edgeD(from, XL, ph, wav) : a));
+  for (let x = XL; x <= XR; x += 12) g.lineTo(x, Y(a === from ? edgeD(from, x, ph, wav) : a));
+  for (let x = XR; x >= XL; x -= 12) g.lineTo(x, Y(b === to ? edgeD(to, x, ph, wav) : b));
   g.closePath();
   return true;
 }
-
-// 側邊的海岸線：海在 side 那一側，邊界 x = shore(d)
-function sidePath(g, Y, L, d0, d1, inset = 0) {
+function sidePath(g, Y, L, d0, d1) {
   const a = Math.max(L.from, d0 - 40), b = Math.min(L.to, d1 + 40);
   if (a >= b) return false;
   g.beginPath();
-  const sx = (d) => pathX(L.shore, d) + Math.sin(d * 0.05) * 6 + Math.sin(d * 0.017) * 10 + inset * (L.side === 'left' ? 1 : -1);
-  const edgeX = L.side === 'left' ? -20 : W + 20;
+  const edgeX = L.side === 'left' ? XL - 20 : XR + 20;
   g.moveTo(edgeX, Y(a));
-  for (let d = a; d <= b; d += 8) g.lineTo(sx(d), Y(d));
-  g.lineTo(sx(b), Y(b)); g.lineTo(edgeX, Y(b));
+  for (let d = a; d <= b; d += 8) g.lineTo(shoreX(L, d), Y(d));
+  g.lineTo(shoreX(L, b), Y(b)); g.lineTo(edgeX, Y(b));
   g.closePath();
   return true;
 }
 
 const PAINT = {
-  // 底材：一段距離內鋪某種貼圖
   fill(g, L, k, Y, d0, d1, T) {
     if (!bandPath(g, Y, L.from, L.to, d0, d1, L.wav ?? 12, L.seed || 0)) return;
     g.fillStyle = T.pattern(g, L.tex, k); g.fill();
     if (L.tint) { g.fillStyle = L.tint; g.fill(); }
   },
-  // 整片海（可給上緣海岸線）
+  // 海：畫成水底（深處偏暗藍綠、近岸是淺灘沙色），真正的水面是 3D 的半透明水
   sea(g, L, k, Y, d0, d1, T) {
     if (L.side) { if (!sidePath(g, Y, L, d0, d1)) return; }
     else if (!bandPath(g, Y, L.from, L.to, d0, d1, 14, 2)) return;
     g.save(); g.clip();
-    paintWater(g, T, k, L.deep || '#0d3a4c');
-    // 淺灘與浪花：只沿海岸線描
-    const shore = [];
-    if (L.side) {
-      for (let d = Math.max(L.from, d0 - 40); d <= Math.min(L.to, d1 + 40); d += 8) shore.push([[pathX(L.shore, d) + Math.sin(d * 0.05) * 6 + Math.sin(d * 0.017) * 10, Y(d)]]);
-    } else {
-      for (const e of [L.from, L.to]) {
-        if (e < d0 - 40 || e > d1 + 40 || Math.abs(e) > 8000) continue;
-        const line = [];
-        for (let x = -12; x <= W + 12; x += 12) line.push([x, Y(e + Math.sin(x * 0.045 + 2 + e * 0.01) * 14 + Math.sin(x * 0.13 + 4) * 14 * 0.35)]);
-        shore.push(line);
-      }
-    }
-    const lines = L.side ? [shore.map((p) => p[0])] : shore;
+    g.fillStyle = T.pattern(g, 'aerial_beach_01', k); g.fillRect(XL, -20, XR - XL, CH + 40);
+    g.fillStyle = 'rgba(14,52,62,0.62)'; g.fillRect(XL, -20, XR - XL, CH + 40);
+    g.restore();
+    // 浪花：沿海岸線
+    const lines = [];
+    if (L.side) { const line = []; for (let d = Math.max(L.from, d0 - 40); d <= Math.min(L.to, d1 + 40); d += 8) line.push([shoreX(L, d), Y(d)]); lines.push(line); }
+    else for (const e of [L.from, L.to]) { if (e < d0 - 40 || e > d1 + 40 || Math.abs(e) > 8000) continue; const line = []; for (let x = XL - 12; x <= XR + 12; x += 12) line.push([x, Y(edgeD(e, x, 2, 14))]); lines.push(line); }
     for (const line of lines) {
       if (line.length < 2) continue;
       const path = () => { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); };
-      path(); g.lineWidth = 34; g.strokeStyle = 'rgba(90,180,180,0.16)'; g.stroke();
-      path(); g.lineWidth = 12; g.strokeStyle = 'rgba(140,210,205,0.22)'; g.stroke();
-      path(); g.setLineDash([3, 5, 9, 4]); g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,0.6)'; g.stroke(); g.setLineDash([]);
+      path(); g.lineWidth = 9; g.strokeStyle = 'rgba(210,200,170,0.35)'; g.stroke();
+      path(); g.setLineDash([3, 5, 9, 4]); g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,255,255,0.55)'; g.stroke(); g.setLineDash([]);
     }
-    g.restore();
   },
-  // 河流：沿路徑的帶狀水面
   river(g, L, k, Y, d0, d1, T) {
     const pts = [];
     for (let d = Math.max(L.from, d0 - 40); d <= Math.min(L.to, d1 + 40); d += 6) pts.push([pathX(L.path, d) + Math.sin(d * 0.04) * 8, d]);
     if (pts.length < 2) return;
-    const stroke = (w, style) => { g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x, Y(d)) : g.moveTo(x, Y(d)))); g.lineWidth = w; g.strokeStyle = style; g.stroke(); };
-    stroke(L.w + 10, 'rgba(70,60,40,0.35)');
-    stroke(L.w + 4, 'rgba(110,150,120,0.5)');
-    stroke(L.w, '#1d4a55');
-    stroke(L.w * 0.55, 'rgba(60,120,130,0.55)');
-    g.setLineDash([2, 7]); stroke(1, 'rgba(220,240,240,0.35)'); g.setLineDash([]);
-    if (L.frozen) { stroke(L.w, 'rgba(225,238,245,0.82)'); g.setLineDash([12, 6]); stroke(0.8, 'rgba(120,150,170,0.6)'); g.setLineDash([]); }
+    const stroke = (w, style) => { g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x, Y(d)) : g.moveTo(x, Y(d)))); g.lineWidth = w; g.strokeStyle = style; g.lineCap = 'round'; g.stroke(); };
+    stroke(L.w + 14, 'rgba(70,60,40,0.35)');
+    stroke(L.w + 6, T.pattern(g, 'aerial_mud_1', k));
+    if (L.frozen) {
+      stroke(L.w, 'rgba(214,228,236,0.95)');
+      g.setLineDash([14, 7, 4, 9]); stroke(0.8, 'rgba(120,150,170,0.6)'); g.setLineDash([]);
+      stroke(L.w * 0.5, 'rgba(180,205,220,0.35)');
+    } else { stroke(L.w, '#24362e'); stroke(L.w * 0.5, 'rgba(14,26,24,0.6)'); }
   },
-  // 道路
   road(g, L, k, Y, d0, d1, T) {
     const pts = [];
     for (let d = Math.max(L.from, d0 - 40); d <= Math.min(L.to, d1 + 40); d += 6) pts.push([pathX(L.path, d), d]);
     if (pts.length < 2) return;
     const line = () => { g.beginPath(); pts.forEach(([x, d], i) => (i ? g.lineTo(x, Y(d)) : g.moveTo(x, Y(d)))); };
     g.lineCap = 'round';
-    line(); g.lineWidth = L.w + 5; g.strokeStyle = 'rgba(40,34,26,0.35)'; g.stroke();
+    line(); g.lineWidth = L.w + 6; g.strokeStyle = 'rgba(40,34,26,0.35)'; g.stroke();
     line(); g.lineWidth = L.w; g.strokeStyle = T.pattern(g, L.tex || 'aerial_asphalt_01', k); g.stroke();
     if (L.dirt) { line(); g.lineWidth = L.w; g.strokeStyle = 'rgba(120,95,60,0.35)'; g.stroke(); }
-    if (L.marks) { line(); g.setLineDash([7, 9]); g.lineWidth = 0.9; g.strokeStyle = 'rgba(235,225,190,0.75)'; g.stroke(); g.setLineDash([]); }
+    else { line(); g.lineWidth = L.w; g.strokeStyle = 'rgba(30,30,32,0.25)'; g.stroke(); }
+    if (L.marks) { line(); g.setLineDash([7, 9]); g.lineWidth = 0.8; g.strokeStyle = 'rgba(235,225,190,0.7)'; g.stroke(); g.setLineDash([]); }
   },
-  // 田地：拼布狀的長方形色塊
+  // 田地：每塊田用不同的航照貼圖加上耕作的條紋
   fields(g, L, k, Y, d0, d1, T) {
-    const cols = ['rgba(150,160,60,0.38)', 'rgba(110,130,50,0.42)', 'rgba(170,150,80,0.4)', 'rgba(90,110,45,0.4)', 'rgba(180,170,110,0.32)'];
+    const texs = ['aerial_grass_rock', 'dirt_aerial_02', 'aerial_mud_1', 'aerial_grass_rock', 'aerial_sand'];
+    const tints = ['rgba(120,140,40,0.35)', 'rgba(150,120,60,0.2)', 'rgba(90,110,40,0.3)', 'rgba(170,160,70,0.32)', 'rgba(110,130,50,0.3)'];
     for (let d = Math.floor(L.from / 50) * 50; d < L.to; d += 50) {
       if (d + 60 < d0 || d - 60 > d1) continue;
       seed(d * 7 + (L.seed || 0));
       let x = L.x0;
       while (x < L.x1) {
-        const w = 26 + rnd() * 30;
+        const w = 26 + rnd() * 30, i = (rnd() * texs.length) | 0;
         g.save(); g.translate(x + w / 2, Y(d + 25)); g.rotate((rnd() - 0.5) * 0.06);
-        g.fillStyle = cols[(rnd() * cols.length) | 0]; g.fillRect(-w / 2, -24, w - 2, 48);
-        g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 0.5;
-        for (let yy = -22; yy < 24; yy += 3) { g.beginPath(); g.moveTo(-w / 2 + 1, yy); g.lineTo(w / 2 - 3, yy); g.stroke(); }
+        g.fillStyle = T.pattern(g, texs[i], k); g.fillRect(-w / 2, -24, w - 2, 48);
+        g.fillStyle = tints[i]; g.fillRect(-w / 2, -24, w - 2, 48);
+        g.strokeStyle = rnd() < 0.5 ? 'rgba(255,255,240,0.07)' : 'rgba(0,0,0,0.08)'; g.lineWidth = 0.6;
+        const vert = rnd() < 0.5;
+        if (vert) for (let xx = -w / 2 + 1; xx < w / 2 - 2; xx += 2.2) { g.beginPath(); g.moveTo(xx, -23); g.lineTo(xx, 23); g.stroke(); }
+        else for (let yy = -22; yy < 24; yy += 2.2) { g.beginPath(); g.moveTo(-w / 2 + 1, yy); g.lineTo(w / 2 - 3, yy); g.stroke(); }
+        g.strokeStyle = 'rgba(40,36,20,0.3)'; g.lineWidth = 0.8; g.strokeRect(-w / 2, -24, w - 2, 48);
         g.restore();
         x += w;
       }
     }
   },
-  // 樹林：一叢叢樹冠
-  forest(g, L, k, Y, d0, d1) {
-    const cell = 13;
-    for (let d = Math.floor(L.from / cell) * cell; d < L.to; d += cell) {
-      if (d < d0 - 20 || d > d1 + 20) continue;
-      for (let x = 0; x < W; x += cell) {
-        seed(d * 131 + x * 7 + (L.seed || 0));
-        const inside = L.mask ? L.mask(x, d) : true;
-        if (!inside || rnd() > (L.density ?? 0.6)) continue;
-        tree(g, x + rnd() * cell, Y(d + rnd() * cell), 4 + rnd() * 4.5, L.snow, L.palm);
-      }
-    }
+  // 城鎮：只畫地面（街道與院子），建築是 3D
+  town(g, L, k, Y, d0, d1, T) {
+    if (L.to < d0 - 40 || L.from > d1 + 40) return;
+    g.save();
+    g.beginPath(); g.rect(L.x0 - 6, Y(L.to + 6), L.x1 - L.x0 + 12, L.to - L.from + 12); g.clip();
+    g.fillStyle = 'rgba(120,112,96,0.35)'; g.fillRect(L.x0 - 6, Y(L.to + 6), L.x1 - L.x0 + 12, L.to - L.from + 12);
+    g.strokeStyle = T.pattern(g, 'aerial_asphalt_01', k); g.lineWidth = 6;
+    for (let d = L.from; d < L.to; d += 26) { g.beginPath(); g.moveTo(L.x0, Y(d - 3)); g.lineTo(L.x1, Y(d - 3)); g.stroke(); }
+    g.restore();
   },
-  // 城鎮：沿道路兩側的建築
-  town(g, L, k, Y, d0, d1) {
-    for (let d = L.from; d < L.to; d += 26) {
-      if (d < d0 - 40 || d > d1 + 40) continue;
-      seed(d * 17 + (L.seed || 0));
-      for (let x = L.x0; x < L.x1; x += 30 + rnd() * 10) {
-        if (L.road && Math.abs(x - pathX(L.road, d)) < 26) continue;
-        if (rnd() < 0.25) continue;
-        building(g, x + rnd() * 6, Y(d + rnd() * 6), 14 + rnd() * 12, 12 + rnd() * 10, L.palette);
-      }
-    }
-  },
-  // 機場跑道
   runway(g, L, k, Y, d0, d1, T) {
     if (L.to < d0 - 40 || L.from > d1 + 40) return;
     g.save();
+    g.fillStyle = 'rgba(60,62,58,0.4)'; g.fillRect(L.x - L.w / 2 - 14, Y(L.to + 10), L.w + 28, L.to - L.from + 20);
     g.fillStyle = T.pattern(g, 'aerial_asphalt_01', k); g.fillRect(L.x - L.w / 2, Y(L.to), L.w, L.to - L.from);
     g.fillStyle = 'rgba(20,20,22,0.25)'; g.fillRect(L.x - L.w / 2, Y(L.to), L.w, L.to - L.from);
     g.fillStyle = 'rgba(240,236,220,0.8)';
     for (let d = L.from + 10; d < L.to - 10; d += 26) g.fillRect(L.x - 0.8, Y(d + 12), 1.6, 12);
     g.fillRect(L.x - L.w / 2 + 2, Y(L.to), 1, L.to - L.from); g.fillRect(L.x + L.w / 2 - 3, Y(L.to), 1, L.to - L.from);
     for (let i = -3; i <= 3; i++) if (i) g.fillRect(L.x + i * 4 - 1, Y(L.from + 16), 2, 12);
+    g.fillStyle = 'rgba(15,15,15,0.18)'; for (let d = L.from + 30; d < L.to - 30; d += 70) g.fillRect(L.x - 6, Y(d + 30), 12, 30);
     g.restore();
   },
-  // 沙丘：明暗條紋
   dunes(g, L, k, Y, d0, d1) {
     for (let d = Math.floor(L.from / 22) * 22; d < L.to; d += 22) {
       if (d < d0 - 30 || d > d1 + 30) continue;
       seed(d * 3 + 5);
       const ph = rnd() * 6, amp = 6 + rnd() * 8;
       g.beginPath();
-      for (let x = -10; x <= W + 10; x += 8) g.lineTo(x, Y(d + Math.sin(x * 0.03 + ph) * amp));
-      g.lineWidth = 7; g.strokeStyle = 'rgba(90,60,30,0.16)'; g.stroke();
-      g.translate(0, -3); g.lineWidth = 3; g.strokeStyle = 'rgba(255,240,210,0.16)'; g.stroke(); g.translate(0, 3);
+      for (let x = XL - 10; x <= XR + 10; x += 8) g.lineTo(x, Y(d + Math.sin(x * 0.03 + ph) * amp));
+      g.lineWidth = 7; g.strokeStyle = 'rgba(90,60,30,0.12)'; g.stroke();
     }
   },
-  // 岩塊與彈坑點綴
-  rocks(g, L, k, Y, d0, d1) {
-    const n = L.n ?? 10;
-    for (let d = Math.floor(L.from / 60) * 60; d < L.to; d += 60) {
-      if (d < d0 - 40 || d > d1 + 40) continue;
-      seed(d * 11 + (L.seed || 0));
-      for (let i = 0; i < n; i++) {
-        const x = rnd() * W, dd = d + rnd() * 60, r = 2 + rnd() * (L.size || 5);
-        if (L.mask && !L.mask(x, dd)) continue;
-        g.beginPath(); g.ellipse(x + r * 0.4, Y(dd) + r * 0.4, r * 1.1, r * 0.8, 0.3, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.28)'; g.fill();
-        g.beginPath(); g.ellipse(x, Y(dd), r, r * 0.75, rnd() * 3, 0, Math.PI * 2);
-        const gr = g.createRadialGradient(x - r * 0.4, Y(dd) - r * 0.4, 0.2, x, Y(dd), r * 1.2);
-        gr.addColorStop(0, L.light || '#c8c0b0'); gr.addColorStop(1, L.dark || '#5c564c');
-        g.fillStyle = gr; g.fill();
-      }
-    }
-  },
-  // 停機坪、儲油槽等基地設施
+  // 基地：水泥停機坪（油槽是 3D）
   base(g, L, k, Y, d0, d1, T) {
     if (L.to < d0 - 60 || L.from > d1 + 60) return;
     g.save();
     g.fillStyle = T.pattern(g, 'aerial_asphalt_01', k); g.fillRect(L.x0, Y(L.to), L.x1 - L.x0, L.to - L.from);
-    g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(L.x0, Y(L.to), L.x1 - L.x0, L.to - L.from);
+    g.fillStyle = 'rgba(150,146,134,0.28)'; g.fillRect(L.x0, Y(L.to), L.x1 - L.x0, L.to - L.from);
+    g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 0.4;
+    for (let x = L.x0; x < L.x1; x += 12) { g.beginPath(); g.moveTo(x, Y(L.to)); g.lineTo(x, Y(L.from)); g.stroke(); }
+    for (let d = L.from; d < L.to; d += 12) { g.beginPath(); g.moveTo(L.x0, Y(d)); g.lineTo(L.x1, Y(d)); g.stroke(); }
     g.strokeStyle = 'rgba(235,225,160,0.6)'; g.lineWidth = 0.8; g.strokeRect(L.x0 + 3, Y(L.to) + 3, L.x1 - L.x0 - 6, L.to - L.from - 6);
-    seed(L.from);
-    for (let i = 0; i < (L.tanks || 0); i++) {
-      const x = L.x0 + 14 + rnd() * (L.x1 - L.x0 - 28), d = L.from + 14 + rnd() * (L.to - L.from - 28);
-      g.beginPath(); g.arc(x + 2.5, Y(d) + 3, 8, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill();
-      g.beginPath(); g.arc(x, Y(d), 8, 0, Math.PI * 2);
-      const gr = g.createRadialGradient(x - 3, Y(d) - 3, 1, x, Y(d), 9); gr.addColorStop(0, '#e8e6e0'); gr.addColorStop(1, '#8d8a82');
-      g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 0.5; g.stroke();
-    }
     g.restore();
   },
 };
 
-// 樹冠
-function tree(g, x, y, r, snow, palm) {
-  g.beginPath(); g.ellipse(x + r * 0.55, y + r * 0.6, r * 1.05, r * 0.9, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill();
-  if (palm) {
-    g.save(); g.translate(x, y);
-    for (let i = 0; i < 7; i++) { g.rotate((Math.PI * 2) / 7); g.beginPath(); g.ellipse(r * 0.55, 0, r * 0.62, r * 0.18, 0, 0, Math.PI * 2); g.fillStyle = i % 2 ? '#4f6b2e' : '#3f5a24'; g.fill(); }
-    g.restore();
-    return;
-  }
-  const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.1);
-  if (snow) { gr.addColorStop(0, '#f4f7f8'); gr.addColorStop(0.45, '#bcc8c9'); gr.addColorStop(1, '#3d4d47'); }
-  else { gr.addColorStop(0, '#7f9a4c'); gr.addColorStop(0.5, '#4c6a2c'); gr.addColorStop(1, '#22351a'); }
-  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
-}
-
-// 建築：屋頂分兩面明暗，加落影
-function building(g, x, y, w, h, pal = ['#a8573f', '#8a8579', '#b9b2a2', '#6f7a80', '#9c6b4a']) {
-  const c = pal[(rnd() * pal.length) | 0];
-  g.fillStyle = 'rgba(0,0,0,0.32)'; g.fillRect(x - w / 2 + 3, y - h / 2 + 4, w, h);
-  g.fillStyle = c; g.fillRect(x - w / 2, y - h / 2, w, h);
-  if (rnd() < 0.6) {
-    g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(x - w / 2, y - h / 2, w, h / 2);
-    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x - w / 2, y, w, h / 2);
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x - w / 2, y - 0.3, w, 0.6);
-  } else {
-    g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.6; g.strokeRect(x - w / 2 + 1.5, y - h / 2 + 1.5, w - 3, h - 3);
-    g.fillStyle = 'rgba(40,40,40,0.35)'; g.fillRect(x - 2, y - 2, 4, 4);
-  }
-}
-
-// 焦痕
-function paintDecal(g, dc, k) {
-  const y = (k + 1) * CH - dc.d;
-  const gr = g.createRadialGradient(dc.x, y, 0, dc.x, y, dc.r);
-  gr.addColorStop(0, 'rgba(18,14,10,0.75)'); gr.addColorStop(0.55, 'rgba(30,24,16,0.45)'); gr.addColorStop(1, 'rgba(30,24,16,0)');
-  g.fillStyle = gr; g.beginPath(); g.arc(dc.x, y, dc.r, 0, Math.PI * 2); g.fill();
-  let s = dc.s;
-  for (let i = 0; i < 6; i++) {
-    s = (s * 16807) % 2147483647; const a = (s / 2147483647) * Math.PI * 2;
-    g.beginPath(); g.moveTo(dc.x, y); g.lineTo(dc.x + Math.cos(a) * dc.r * 1.2, y + Math.sin(a) * dc.r * 1.2);
-    g.strokeStyle = 'rgba(20,16,12,0.35)'; g.lineWidth = 1; g.stroke();
-  }
-}
-
-// 海水：深淺漸層加細浪紋（可無縫拼接的小圖）
-function makeWater(ppu) {
-  const S = 120, c = document.createElement('canvas');
-  c.width = c.height = Math.ceil(S * ppu);
-  const g = c.getContext('2d'); g.scale(ppu, ppu);
-  let s = 3;
-  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  g.strokeStyle = 'rgba(190,235,240,0.16)'; g.lineWidth = 0.7;
-  for (let i = 0; i < 70; i++) {
-    const x = r() * S, y = r() * S, w = 4 + r() * 10;
-    for (const [ox, oy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]]) {
-      g.beginPath(); g.moveTo(x + ox - w / 2, y + oy); g.quadraticCurveTo(x + ox, y + oy - 1.6, x + ox + w / 2, y + oy); g.stroke();
+// 樹的位置（與舊版相同的格點與種子，讓關卡的樹林形狀不變）
+function collectTrees(L, k, d0, d1, out) {
+  const cell = 12;
+  for (let d = Math.floor(L.from / cell) * cell; d < L.to; d += cell) {
+    if (d < d0 - 20 || d > d1 + 20) continue;
+    for (let x = Math.floor(XL / cell) * cell; x < XR; x += cell) {
+      seed(d * 131 + x * 7 + (L.seed || 0));
+      const inside = L.mask ? L.mask(x, d) : true;
+      if (!inside || rnd() > (L.density ?? 0.6) * 1.25) continue;
+      if (busy(L.layers || [], x, d)) continue;
+      const kind = L.palm ? 'broad' : L.snow ? 'fir' : L.kind || (rnd() < 0.35 ? 'fir' : 'broad');
+      out.push({ x: x + rnd() * cell, d: d + rnd() * cell, s: 0.8 + rnd() * 0.55, kind, snow: !!L.snow, r: rnd(), rot: rnd() * Math.PI * 2 });
     }
   }
-  return { c, S };
 }
-function paintWater(g, T, k, deep) {
-  g.fillStyle = deep; g.fillRect(-20, -20, W + 40, CH + 40);
-  // 只沿 x 方向漸層，區塊上下接縫才不會斷開
-  const gr = g.createLinearGradient(0, 0, W, 0);
-  gr.addColorStop(0, 'rgba(40,110,120,0.25)'); gr.addColorStop(0.5, 'rgba(30,90,100,0.12)'); gr.addColorStop(1, 'rgba(0,20,30,0.25)');
-  g.fillStyle = gr; g.fillRect(-20, -20, W + 40, CH + 40);
-  const p = g.createPattern(T.water.c, 'repeat');
-  const s = 1 / T.ppu, off = ((k + 1) * CH) % T.water.S;
-  p.setTransform(new DOMMatrix([s, 0, 0, s, 0, off]));
-  g.fillStyle = p; g.fillRect(-20, -20, W + 40, CH + 40);
+const SUN_SH = [0.62, 0.42]; // 落影方向（右下）
+// 不種樹的地方：城鎮、基地、跑道、田地、道路、水
+function busy(layers, x, d) {
+  for (const L of layers) {
+    if ((L.t === 'town' || L.t === 'base') && d > L.from - 6 && d < L.to + 6 && x > L.x0 - 6 && x < L.x1 + 6) return L.t === 'base' || hash(x, d) < 0.85; // 固定的雜湊，區塊交界兩邊畫的樹一致
+    if (L.t === 'runway' && d > L.from - 10 && d < L.to + 10 && Math.abs(x - L.x) < L.w / 2 + 14) return true;
+    if (L.t === 'fields' && d > L.from && d < L.to && x > L.x0 && x < L.x1) return true;
+    if (L.t === 'road' && d >= L.from && d <= L.to && Math.abs(x - pathX(L.path, d)) < L.w / 2 + 4) return true;
+  }
+  return waterDepth(layers, x, d) > -4;
+}
+function drawTrees(g, Y, trees, T) {
+  const C = 256, cols = 4;
+  const pick = (t) => { const ids = TREE_CELLS.map((c, i) => (c.kind === t.kind ? i : -1)).filter((i) => i >= 0); return ids[Math.floor(t.r * ids.length)]; };
+  trees.sort((a, b) => b.d - a.d);
+  for (const pass of [0, 1]) {
+    for (const t of trees) {
+      const id = pick(t), cell = TREE_CELLS[id];
+      // 樹冠直徑（遊戲單位）：冷杉約 11、闊葉約 13，大型闊葉縮小
+      const size = (cell.kind === 'fir' ? 11 : cell.kind === 'desert' ? 6 : 13) * t.s;
+      const img = t.snow ? T.snow : T.img;
+      const sx = (id % cols) * C, sy = Math.floor(id / cols) * C;
+      g.save(); g.translate(t.x, Y(t.d)); g.rotate(t.rot);
+      if (pass === 0) {
+        g.globalAlpha = 0.5; g.filter = 'brightness(0)';
+        const o = size * (cell.kind === 'fir' ? 0.75 : 0.5);
+        g.rotate(-t.rot); g.translate(SUN_SH[0] * o, SUN_SH[1] * o); g.rotate(t.rot);
+        g.drawImage(img, sx, sy, C, C, -size / 2, -size / 2, size, size);
+        g.filter = 'none'; g.globalAlpha = 1;
+      } else g.drawImage(img, sx, sy, C, C, -size / 2, -size / 2, size, size);
+      g.restore();
+    }
+  }
+}
+
+// ---------------- 3D 物件的擺放（由 world.js 建模） ----------------
+// 建築：{ x, d, w, l, h, rot, roof }；油槽：{ x, d, r, h }；岩石：{ x, d, s }
+export function chunkProps(stage, k) {
+  const d0 = k * CH, d1 = (k + 1) * CH, out = { houses: [], tanks: [], rocks: [] };
+  for (const L of stage.terrain) {
+    if (L.to != null && (L.to < d0 - 60 || L.from > d1 + 60)) continue;
+    if (L.t === 'town') {
+      for (let d = L.from; d < L.to; d += 26) {
+        if (d < d0 || d >= d1) continue;
+        seed(d * 17 + (L.seed || 0));
+        for (let x = L.x0; x < L.x1; x += 30 + rnd() * 10) {
+          if (L.road && Math.abs(x - pathX(L.road, d)) < 26) continue;
+          if (rnd() < 0.38) continue;
+          const big = rnd() < 0.15;
+          out.houses.push({ x: x + rnd() * 8, d: d + 6 + rnd() * 10, w: (big ? 20 : 11) + rnd() * 10, l: (big ? 16 : 9) + rnd() * 8, h: 6 + rnd() * (L.tall ? 18 : 7), rot: (rnd() - 0.5) * 0.5 + (rnd() < 0.3 ? Math.PI / 2 : 0), roof: (rnd() * 4) | 0, flat: rnd() < (L.flat ?? 0.15), tint: rnd() });
+        }
+      }
+    } else if (L.t === 'base') {
+      seed(L.from);
+      for (let i = 0; i < (L.tanks || 0); i++) {
+        const x = L.x0 + 14 + rnd() * (L.x1 - L.x0 - 28), d = L.from + 14 + rnd() * (L.to - L.from - 28);
+        if (d >= d0 && d < d1) out.tanks.push({ x, d, r: 7 + rnd() * 2, h: 6 + rnd() * 3 });
+      }
+      // 機庫
+      seed(L.from * 3);
+      if (L.to - L.from > 120 && rnd() < 0.8) { const d = L.from + 40; if (d >= d0 && d < d1) out.houses.push({ x: L.x0 + 30, d, w: 40, l: 30, h: 12, rot: 0, roof: 2, flat: false, tint: 0.2, hangar: true }); }
+    } else if (L.t === 'rocks') {
+      const n = L.n ?? 10;
+      for (let d = Math.floor(L.from / 60) * 60; d < L.to; d += 60) {
+        if (d < d0 - 60 || d >= d1) continue;
+        seed(d * 11 + (L.seed || 0));
+        for (let i = 0; i < n; i++) {
+          const x = XL + rnd() * (XR - XL), dd = d + rnd() * 60, s = 2 + rnd() * (L.size || 5);
+          if (dd < d0 || dd >= d1) continue;
+          if (L.mask && !L.mask(x, dd)) continue;
+          out.rocks.push({ x, d: dd, s, rot: rnd() * 6.28 });
+        }
+      }
+    }
+  }
+  return out;
 }
 
 export const TEXTURES = ['aerial_beach_01', 'aerial_grass_rock', 'aerial_sand', 'aerial_rocks_02', 'aerial_asphalt_01', 'snow_field_aerial', 'dirt_aerial_02', 'aerial_ground_rock', 'coast_sand_rocks_02', 'aerial_mud_1'];

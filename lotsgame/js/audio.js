@@ -26,7 +26,9 @@ const VARIANTS = {
   missile: ['missile1', 'missile2'],
 };
 
-const enabled = () => { const d = getData(); return !d || d.settings.sound !== false; };
+// 網址加 ?mute=1 時完全靜音（自動測試用，不更動玩家的音效設定）
+const testMute = typeof location !== 'undefined' && /[?&]mute=1\b/.test(location.search);
+const enabled = () => { if (testMute) return false; const d = getData(); return !d || d.settings.sound !== false; };
 
 function ensure() {
   if (!ctx) {

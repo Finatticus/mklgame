@@ -1,4 +1,4 @@
-// 五個關卡：地形圖層與出場表。d 為飛行距離（捲動速度約每秒 34 單位）。
+// 五個關卡：地形圖層與出場表。d 為飛行距離（捲動速度約每秒 34 單位）。relief 為地形起伏。
 import { pathX } from './terrain.js';
 
 // 蜿蜒的路徑
@@ -53,7 +53,7 @@ function stage1() {
   at(4600, 'heli', { carrier: true, x: 180, drop: 'W' });
   at(4950, 'boss', { kind: 'cruiser' });
   return {
-    title: '第一關 · 海岸', sub: '突破海岸防線', pal: 'olive', speed: 34, bossName: '巡洋艦「海神」',
+    title: '第一關 · 海岸', sub: '突破海岸防線', pal: 'olive', speed: 34, bossName: '驅逐艦「海神」', relief: { amp: 16, scale: 0.007 },
     grade: 'rgba(30,50,60,0.06)',
     terrain: [
       { t: 'fill', tex: 'aerial_grass_rock', from: 1380, to: 4320, tint: 'rgba(40,60,20,0.18)' },
@@ -105,7 +105,7 @@ function stage2() {
   at(4250, 'heavy', { x: 120, ty: 130 }); at(4280, 'heavy', { x: 240, ty: 160 });
   at(4700, 'boss', { kind: 'tank' });
   return {
-    title: '第二關 · 山谷', sub: '沿河谷北上', pal: 'olive', speed: 34, bossName: '重型戰車「巨像」',
+    title: '第二關 · 山谷', sub: '沿河谷北上', pal: 'olive', speed: 34, bossName: '重型戰車「巨像」', relief: { amp: 10, scale: 0.008, valley: 60 },
     grade: 'rgba(40,40,10,0.05)',
     terrain: [
       { t: 'fill', tex: 'aerial_grass_rock', from: -400, to: 9000, tint: 'rgba(30,50,10,0.15)' },
@@ -152,13 +152,14 @@ function stage3() {
   at(4100, 'tank', { road, n: 4, vd: -10 }); at(4150, 'heavy', { x: 120, ty: 120 });
   at(4900, 'boss', { kind: 'fortress' });
   return {
-    title: '第三關 · 沙漠', sub: '穿越砂海', pal: 'sand', speed: 34, bossName: '沙漠要塞',
+    title: '第三關 · 沙漠', sub: '穿越砂海', pal: 'sand', speed: 34, bossName: '沙漠要塞', relief: { amp: 6, scale: 0.006, dunes: 7 },
     grade: 'rgba(80,40,0,0.06)',
     terrain: [
       { t: 'fill', tex: 'aerial_sand', from: -400, to: 9000, tint: 'rgba(120,70,20,0.12)' },
       { t: 'fill', tex: 'dirt_aerial_02', from: 1300, to: 2200, wav: 40, seed: 3 },
       { t: 'fill', tex: 'dirt_aerial_02', from: 3600, to: 4400, wav: 40, seed: 7 },
       { t: 'dunes', from: -200, to: 1300 }, { t: 'dunes', from: 2200, to: 3600 },
+      { t: 'forest', from: -200, to: 9000, density: 0.05, kind: 'desert', seed: 5, mask: away(road, 16) },
       { t: 'road', path: road, from: -200, to: 9000, w: 13, tex: 'aerial_mud_1', dirt: true },
       { t: 'rocks', from: 1300, to: 2200, n: 10, size: 6, light: '#d8b88a', dark: '#6d4a2a', mask: away(road, 18) },
       { t: 'forest', from: 2700, to: 3000, density: 0.35, palm: true, mask: (x, d) => Math.hypot(x - 80, d - 2850) < 90 },
@@ -200,7 +201,7 @@ function stage4() {
   at(4000, 'heli', { carrier: true, x: 180, drop: 'W' });
   at(4700, 'boss', { kind: 'bomber' });
   return {
-    title: '第四關 · 雪原', sub: '追擊北方機隊', pal: 'snow', speed: 34, bossName: '重轟炸機「白鯨」',
+    title: '第四關 · 雪原', sub: '追擊北方機隊', pal: 'snow', speed: 34, bossName: '重轟炸機「白鯨」', relief: { amp: 26, scale: 0.005 },
     grade: 'rgba(20,40,70,0.07)',
     terrain: [
       { t: 'fill', tex: 'snow_field_aerial', from: -400, to: 9000 },
@@ -208,7 +209,7 @@ function stage4() {
       { t: 'river', path: river, from: -200, to: 9000, w: 30, frozen: true },
       { t: 'road', path: road, from: -200, to: 9000, w: 12, tex: 'aerial_mud_1', dirt: true },
       { t: 'forest', from: -200, to: 9000, density: 0.5, snow: true, seed: 3, mask: both(away(river, 32), away(road, 18)) },
-      { t: 'town', from: 2400, to: 2700, x0: 220, x1: 345, road, seed: 8, palette: ['#e8ecef', '#c9cfd4', '#8a3f35', '#6d7780'] },
+      { t: 'town', from: 2400, to: 2700, x0: 220, x1: 345, road, seed: 8 },
       { t: 'base', from: 3750, to: 3880, x0: 30, x1: 330, tanks: 4 },
     ],
     spawns: done(),
@@ -245,15 +246,15 @@ function stage5() {
   at(3900, 'heli', { carrier: true, x: 180, drop: 'W' }); at(3950, 'heli', { carrier: true, x: 100, drop: 'B' });
   at(4700, 'boss', { kind: 'wing' });
   return {
-    title: '第五關 · 要塞', sub: '直搗敵軍總部', pal: 'dark', speed: 34, bossName: '空中要塞「天穹」',
+    title: '第五關 · 要塞', sub: '直搗敵軍總部', pal: 'dark', speed: 34, bossName: '空中要塞「天穹」', relief: { amp: 5, scale: 0.006 },
     grade: 'rgba(20,20,40,0.1)',
     terrain: [
-      { t: 'fill', tex: 'aerial_ground_rock', from: -400, to: 9000, tint: 'rgba(30,30,40,0.25)' },
+      { t: 'fill', tex: 'aerial_ground_rock', from: -400, to: 9000, tint: 'rgba(40,38,32,0.18)' },
       { t: 'fill', tex: 'aerial_asphalt_01', from: 600, to: 2300, wav: 4, seed: 1 },
       { t: 'fill', tex: 'aerial_asphalt_01', from: 3300, to: 9000, wav: 4, seed: 2 },
       { t: 'road', path: road, from: -200, to: 9000, w: 14, marks: true },
       { t: 'road', path: road2, from: -200, to: 9000, w: 14, marks: true },
-      { t: 'town', from: 700, to: 2200, x0: 10, x1: 350, road, seed: 11, palette: ['#6f757c', '#8a8f94', '#55595e', '#9a6b4a', '#a9a59b'] },
+      { t: 'town', from: 700, to: 2200, x0: 10, x1: 350, road, seed: 11, tall: true, flat: 0.6 },
       { t: 'runway', from: 2500, to: 3300, x: 200, w: 40 },
       { t: 'base', from: 3400, to: 3700, x0: 20, x1: 340, tanks: 6 },
       { t: 'base', from: 3900, to: 4300, x0: 30, x1: 330, tanks: 3 },

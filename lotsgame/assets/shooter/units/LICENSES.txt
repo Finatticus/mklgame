@@ -1,0 +1,17 @@
+蒼穹戰機的 3D 單位模型（Sketchfab，CC-BY 4.0）。已減面、改成單一貼圖、去除國籍標誌。
+
+f22.glb（玩家機「迅雷」）: "F22" (https://sketchfab.com/3d-models/f22-01b4128f65094d899e10c659e60f0858) by manilov.ap, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+f15.glb（玩家機「鷹擊」）: "F15" (https://sketchfab.com/3d-models/f15-41f899ab2bef4cc3a1a40929569d5f96) by manilov.ap, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+a10.glb（玩家機「鐵砧」）: "A10" (https://sketchfab.com/3d-models/a10-8fec9884fe07476bbcaa34d9521726c4) by manilov.ap, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+mig21.glb（敵戰機）: "Mig21" (https://sketchfab.com/3d-models/mig21-4e2b33b33fcb43948c78783867e3b166) by manilov.ap, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+su34.glb（敵重型機）: "Su34" (https://sketchfab.com/3d-models/su34-1c94f436be51453fa598e9eab50eb0a7) by manilov.ap, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+mi24.glb（武裝直升機）: "Mi24" (https://sketchfab.com/3d-models/mi24-5d0b5d8dc985401685f217a775deadad) by manilov.ap, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+ch47.glb（運輸直升機）: "Ch47" (https://sketchfab.com/3d-models/ch47-0b76d30d697d4488bd35dee187d95fac) by manilov.ap, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+t90.glb（戰車／頭目「巨像」）: "Uralvagonzavod T-90AM Main Battle Tank" (https://sketchfab.com/3d-models/uralvagonzavod-t-90am-main-battle-tank-619de9f0908e4c8395fe036ffe6e3884) by Muhamad Mirza Arrafi, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+shilka.glb（自走防空砲）: "Lowpoly Zsu-23-4" (https://sketchfab.com/3d-models/lowpoly-zsu-23-4-53bea8003bfc4a80b429d4f1f5d9206c) by SIpriv, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+ural.glb（卡車）: "Ural 4320" (https://sketchfab.com/3d-models/ural-4320-f953c51a5dbc4a15949f4dcc0905c4e8) by Brout, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+pbr.glb（巡邏艇）: "Patrol Boat PBR MK2" (https://sketchfab.com/3d-models/patrol-boat-pbr-mk2-dbd87172b2934063aa93ffd0c6f85750) by Savy, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+destroyer.glb（頭目「海神」）: "Sovremenny-class destroyer" (https://sketchfab.com/3d-models/sovremenny-class-destroyer-d3c3426bc8c74918b18ce84999e94fb0) by SB-129, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+gun130.glb（頭目砲塔）: "H/PJ-38 130mm naval gun" (https://sketchfab.com/3d-models/hpj-38-130mm-naval-gun-a58f7b86ffe04a2595433291f589d668) by Lemper_Studio, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+b52.glb（頭目「白鯨」）: "B52" (https://sketchfab.com/3d-models/b52-3ca2f507a0a749799e16a4eee12e456c) by manilov.ap, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+b2.glb（頭目「天穹」）: "B2" (https://sketchfab.com/3d-models/b2-a9be2ca923aa44809194613209810d06) by manilov.ap, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

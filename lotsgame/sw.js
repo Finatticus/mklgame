@@ -1,10 +1,11 @@
 // Service Worker：把整個平台快取起來，沒有網路也能開啟與遊玩。
 // 更新程式後請調整 VERSION，使用者下次開啟時會自動換成新版。
-const VERSION = 'v1.10.4';
+const VERSION = 'v1.11.0';
 const CACHE = 'lots-app-' + VERSION;
 const MODEL_CACHE = 'lots-models-v1'; // 圍棋引擎（大檔），跨版本保留
 const WOLF_CACHE = 'lots-wolf-v1'; // 月下白狼的 3D 模型與貼圖（大檔），跨版本保留
 const RACER_CACHE = 'lots-racer-v2'; // 極速山道的車輛、賽道貼圖與天空（約 47 MB）：第一次遊玩時下載，之後離線可玩
+const SHOOTER_CACHE = 'lots-shooter-v1'; // 蒼穹戰機的 3D 單位、樹木圖集、屋頂貼圖與天空（約 11 MB）：第一次遊玩時下載
 
 const CORE = [
   './', 'index.html', 'manifest.webmanifest',
@@ -16,7 +17,8 @@ const CORE = [
   'js/games/blackjack/index.js', 'js/games/baccarat/index.js', 'js/games/minesweeper/index.js', 'js/games/g2048/index.js',
   'js/games/holdem/index.js', 'js/games/holdem/engine.js', 'js/games/holdem/table.js',
   'js/games/bigtwo/index.js', 'js/games/bigtwo/engine.js', 'js/games/bigtwo/table.js',
-  'js/games/shooter/index.js', 'js/games/shooter/game.js', 'js/games/shooter/sprites.js', 'js/games/shooter/terrain.js', 'js/games/shooter/stages.js',
+  'js/games/shooter/index.js', 'js/games/shooter/game.js', 'js/games/shooter/world.js', 'js/games/shooter/fx.js', 'js/games/shooter/models.js', 'js/games/shooter/planes.js', 'js/games/shooter/terrain.js', 'js/games/shooter/stages.js',
+  'assets/shooter/cover.jpg',
   'js/games/wolf/index.js', 'js/games/wolf/game.js', 'js/games/wolf/world.js', 'js/games/wolf/assets.js', 'js/games/wolf/data.js', 'js/games/wolf/pack.js', 'js/games/wolf/packui.js',
   'vendor/three/three.core.js', 'vendor/three/three.module.js', 'vendor/three/GLTFLoader.js', 'vendor/three/SkeletonUtils.js', 'vendor/three/BufferGeometryUtils.js', 'vendor/three/HDRLoader.js', 'vendor/three/meshopt_simplifier.js',
   'assets/wolf/cover.jpg',
@@ -100,7 +102,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if ((k.startsWith('lots-app-') && k !== CACHE) || (k.startsWith('lots-racer-') && k !== RACER_CACHE)) await caches.delete(k);
+    for (const k of await caches.keys()) if ((k.startsWith('lots-app-') && k !== CACHE) || (k.startsWith('lots-racer-') && k !== RACER_CACHE) || (k.startsWith('lots-shooter-') && k !== SHOOTER_CACHE)) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -117,7 +119,8 @@ self.addEventListener('fetch', (e) => {
       if (hit) return hit;
       return fetch(req);
     }
-    const big = url.pathname.endsWith('cover.jpg') ? null : url.pathname.includes('/assets/wolf/') ? WOLF_CACHE : url.pathname.includes('/assets/racer/') ? RACER_CACHE : null;
+    const shooterBig = url.pathname.includes('/assets/shooter/') && !/\/assets\/shooter\/[^/]+\.jpg$/.test(url.pathname); // 航照貼圖與封面在 CORE
+    const big = url.pathname.endsWith('cover.jpg') ? null : url.pathname.includes('/assets/wolf/') ? WOLF_CACHE : url.pathname.includes('/assets/racer/') ? RACER_CACHE : shooterBig ? SHOOTER_CACHE : null;
     if (big) {
       const wolf = await caches.open(big);
       const hit = await wolf.match(url.href);

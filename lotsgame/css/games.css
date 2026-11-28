@@ -759,6 +759,24 @@
 .sh-stagechip { display: grid; justify-items: center; gap: 1px; padding: 8px 2px 7px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
 .sh-stagechip b { font-family: var(--serif); font-size: 17px; color: var(--gold-2); line-height: 1.1; }
 .sh-stagechip span { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.sh-hudroot { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.sh-hud { position: absolute; inset: 0; }
+.sh-score { position: absolute; left: 10px; top: 8px; display: grid; gap: 2px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.sh-score > b { font-family: var(--serif); font-size: 18px; letter-spacing: 0.06em; color: #f6ead0; }
+.sh-score > div { display: flex; gap: 8px; font-size: 11px; color: rgba(243, 231, 201, 0.88); white-space: nowrap; }
+.sh-bossbar { position: absolute; left: 76px; right: 76px; bottom: calc(26px + var(--safe-b)); height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 240, 210, 0.45); opacity: 0; transition: opacity 0.3s; overflow: hidden; }
+.sh-bossbar.show { opacity: 1; }
+.sh-bossbar i { position: absolute; inset: 0; transform-origin: left; background: #e3c27a; }
+.sh-bossbar i.low { background: #e0745a; }
+.sh-banner { position: absolute; left: 0; right: 0; top: 36%; padding: 12px 0 10px; display: grid; justify-items: center; gap: 4px; background: rgba(0, 0, 0, 0.38); border-top: 1px solid rgba(201, 165, 95, 0.7); border-bottom: 1px solid rgba(201, 165, 95, 0.7); opacity: 0; transition: opacity 0.35s; }
+.sh-banner.show { opacity: 1; }
+.sh-banner b { font-family: var(--serif); font-size: 26px; letter-spacing: 0.14em; color: #f6eacd; white-space: nowrap; }
+.sh-banner small { font-family: var(--serif); font-size: 12px; letter-spacing: 0.3em; color: #e6d6aa; }
+.sh-banner.warn b { color: #f0806a; }
+.sh-flash { position: absolute; inset: 0; background: #fff8e6; opacity: 0; }
+.sh-floats span { position: absolute; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 12px; font-weight: 700; color: #ffecb4; text-shadow: 0 1px 2px #000; white-space: nowrap; animation: sh-float 1s ease-out forwards; }
+@keyframes sh-float { to { transform: translate(-50%, -190%); opacity: 0; } }
+.sh-desc { margin: 6px 0 10px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 
 /* ---------- 月下白狼 ---------- */
 .gpage[data-game="wolf"] .gmain { max-width: none; }
