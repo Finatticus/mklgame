@@ -556,7 +556,7 @@ function overall(){
 }
 function updateSummary(){
   const o = overall();
-  const mocks = S.history.v.filter(h => h.mode === '模擬考');
+  const mocks = S.history.v.filter(h => h.mode === '模擬考' && h.score != null);
   S.summary.v = { answered: o.done, total: ALL_IDS.length, attempts: o.right + o.wrong, acc: o.acc,
     stars: starIds().length, wrong: wrongNow().length, mockBest: mocks.length ? Math.max(...mocks.map(m => m.score || 0)) : null,
     mockLast: mocks.length ? mocks[mocks.length - 1].score : null, lastActive: now() };
@@ -909,7 +909,7 @@ function quizTimerTick(){
   if (!quiz || quiz.finished || !quiz.timeLimit) return;
   const left = quiz.timeLimit - (now() - quiz.startT) / 1000;
   const el = $('#qTimer'); if (el) { el.textContent = fmtTime(left); el.classList.toggle('low', left < 300); }
-  if (left <= 0) { toast('時間到，自動交卷'); finishQuiz(); }
+  if (left <= 0) { toast('時間到，自動交卷'); quiz.timeUp = true; finishQuiz(); }
 }
 function choose(i){
   const id = quiz.ids[quiz.pos];
@@ -943,20 +943,23 @@ function finishQuiz(){
     save('stats');
   }
   quiz.finished = true; quiz.endT = now(); clearInterval(timerH); saveQuiz();
+  // 只計「有作答」的題目：中途結束時，沒做的題不算錯、不算進正確率與作答紀錄
   let total = 0, correct = 0, score = 0, max = 0;
   quiz.ids.forEach((id, p) => {
     const a = quiz.ans[p]; const q = Q[id];
-    if (quiz.endless && a === undefined) return;
+    if (a === undefined) return;
     total++;
-    const ok = q.a < 0 ? a !== undefined : a === q.a; // 一律給分題：有作答即給分
-    if (ok) correct++;
-    if (quiz.scoring === 'exam') { max += scoreOf(p); if (ok) score += scoreOf(p); }
+    if (q.a < 0 || a === q.a) correct++; // 一律給分題：有作答即給分
   });
-  quiz.result = { total, correct, score: quiz.scoring === 'exam' ? Math.round(score * 10) / 10 : null, max, seconds: Math.round((quiz.endT - quiz.startT) / 1000) };
+  const skipped = quiz.endless ? 0 : quiz.ids.length - total;
+  // 考試計分（整屆／模擬考）：全部作答或時間到才算分（未答以 0 分計，同正式考試）；中途交卷只看正確率
+  const scored = quiz.scoring === 'exam' && (skipped === 0 || quiz.timeUp);
+  if (scored) quiz.ids.forEach((id, p) => { const a = quiz.ans[p]; max += scoreOf(p); if (a !== undefined && (Q[id].a < 0 || a === Q[id].a)) score += scoreOf(p); });
+  quiz.result = { total, correct, skipped, score: scored ? Math.round(score * 10) / 10 : null, max, seconds: Math.round((quiz.endT - quiz.startT) / 1000) };
   if (total) {
-    const sess = { time: quiz.endT, mode: quiz.mock ? '模擬考' : quiz.endless ? '無限模式' : quiz.mode === 'instant' ? '逐題解析' : '整份作答', scope: quiz.scope || quiz.title, total, correct, score: quiz.result.score, seconds: quiz.result.seconds, examNo: quiz.examNo || null };
+    const sess = { time: quiz.endT, mode: quiz.mock ? '模擬考' : quiz.endless ? '無限模式' : quiz.mode === 'instant' ? '逐題解析' : '整份作答', scope: quiz.scope || quiz.title, total, correct, skipped, score: quiz.result.score, seconds: quiz.result.seconds, examNo: scored ? quiz.examNo || null : null };
     S.history.v.push(sess); S.history.v = S.history.v.slice(-300); save('history');
-    logSession({ ...sess, detail: quiz.ids.map((id, p) => `${id}:${quiz.ans[p] === undefined ? '-' : L[quiz.ans[p]]}`).join(' ') });
+    logSession({ ...sess, detail: quiz.ids.map((id, p) => quiz.ans[p] === undefined ? '' : `${id}:${L[quiz.ans[p]]}`).filter(Boolean).join(' ') });
   }
   updateSummary();
   resFilter = 'all';
@@ -1042,24 +1045,29 @@ let resFilter = 'all';
 function renderResult(){
   if (!quiz || !quiz.result) return go('practice');
   const r = quiz.result;
-  const items = quiz.ids.map((id, p) => ({ id, p, a: quiz.ans[p] })).filter(x => !(quiz.endless && x.a === undefined));
-  const isOk = x => Q[x.id].a < 0 ? x.a !== undefined : x.a === Q[x.id].a;
+  // 只列出有作答的題目；沒做的題不算錯，可用「繼續做剩下的」接著練
+  const items = quiz.ids.map((id, p) => ({ id, p, a: quiz.ans[p] })).filter(x => x.a !== undefined);
+  const restIds = quiz.endless ? [] : [...new Set(quiz.ids.filter((_, p) => quiz.ans[p] === undefined))];
+  const isOk = x => Q[x.id].a < 0 || x.a === Q[x.id].a;
   const shown = items.filter(x => resFilter === 'all' || (resFilter === 'wrong' && !isOk(x)) || (resFilter === 'star' && isStar(x.id)));
   const wrongIds = items.filter(x => !isOk(x)).map(x => x.id);
   const passTxt = r.score != null ? (r.score >= 70 ? '<span class="pass">及格</span>' : '<span class="fail">未達 70 分</span>') : '';
   $('#view').innerHTML = `
   <div class="card" style="text-align:center">
     <div class="muted small">${esc(quiz.title)}</div>
-    ${r.score != null ? `<div class="big">${r.score}<span style="font-size:18px"> / ${r.max} 分</span></div><div>${passTxt}</div>` : `<div class="big">${pct(r.correct, r.total)}%</div>`}
-    <div class="muted" style="margin-top:6px">答對 ${r.correct} / ${r.total} 題・用時 ${fmtTime(r.seconds)}</div>
-    <div class="row" style="justify-content:center;margin-top:12px">
-      <button class="btn pri" id="retryWrong" ${wrongIds.length ? '' : 'disabled'}>錯題再練一次（${wrongIds.length}）</button>
+    ${r.score != null ? `<div class="big">${r.score}<span style="font-size:18px"> / ${r.max} 分</span></div><div>${passTxt}</div>` : `<div class="big">${r.total ? pct(r.correct, r.total) + '%' : '—'}</div>`}
+    <div class="muted" style="margin-top:6px">答對 ${r.correct} / 已答 ${r.total} 題・用時 ${fmtTime(r.seconds)}</div>
+    ${restIds.length ? `<div class="muted small" style="margin-top:4px">還有 ${restIds.length} 題沒做，不算錯、不計入正確率${quiz.scoring === 'exam' && r.score == null ? '；未全部作答，不計考試分數' : r.score != null ? '；考試分數依正式規定，未作答以 0 分計' : ''}</div>` : ''}
+    <div class="row" style="justify-content:center;margin-top:12px;flex-wrap:wrap">
+      ${restIds.length ? `<button class="btn pri" id="contRest">繼續做剩下的 ${restIds.length} 題</button>` : ''}
+      <button class="btn ${restIds.length ? '' : 'pri'}" id="retryWrong" ${wrongIds.length ? '' : 'disabled'}>錯題再練一次（${wrongIds.length}）</button>
       <button class="btn" id="again">回練習設定</button>
     </div>
   </div>
   <div class="seg" style="margin-bottom:12px">${[['all', `全部（${items.length}）`], ['wrong', `答錯（${wrongIds.length}）`], ['star', '星號']].map(([k, t]) => `<button data-rf="${k}" class="${resFilter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   <div class="card">${shown.length ? shown.map(x => reviewItem(x.id, x.a, x.p + 1)).join('') : '<div class="empty">沒有題目</div>'}</div>`;
   $('#retryWrong').onclick = () => { const ids = [...new Set(wrongIds)]; quiz = null; startQuiz({ title: '錯題再練', ids, mode: 'instant', scope: '本次錯題' }); };
+  const cr = $('#contRest'); if (cr) cr.onclick = () => { const o = { title: quiz.title.replace(/（續）$/, '') + '（續）', ids: restIds, mode: quiz.mode, scope: quiz.scope }; quiz = null; startQuiz(o); };
   $('#again').onclick = () => go('practice');
   $$('[data-rf]').forEach(b => b.onclick = () => { resFilter = b.dataset.rf; renderResult(); });
   bindStarButtons(renderResult);
@@ -1129,7 +1137,7 @@ function renderMe(){
   const o = overall(), cs = chapterStats();
   const hist = S.history.v.slice().reverse().slice(0, 30);
   const examBest = {}; S.history.v.forEach(h => { if (h.examNo) examBest[h.examNo] = Math.max(examBest[h.examNo] ?? 0, h.score ?? 0); });
-  const mocks = S.history.v.filter(h => h.mode === '模擬考');
+  const mocks = S.history.v.filter(h => h.mode === '模擬考' && h.score != null);
   $('#view').innerHTML = `
   <div class="card">
     <div class="row"><div class="grow"><div class="muted small">目前帳號</div><b style="font-size:18px">${esc(ACC)}</b></div><button class="btn" id="logout">登出</button></div>
@@ -1149,7 +1157,7 @@ function renderMe(){
     <div class="muted small" style="margin-top:6px">在「練習題 > 歷屆考古題」只選一屆、題數「全部」即可整份作答並計分。</div>
   </div>
   <div class="card"><h2>作答紀錄</h2>
-    ${hist.length ? `<div class="tblwrap"><table class="t"><tr><th>時間</th><th>模式</th><th>範圍</th><th>結果</th></tr>${hist.map(h => `<tr><td class="small">${dateStr(h.time)}</td><td class="small">${esc(h.mode)}</td><td class="small">${esc(h.scope)}</td><td class="small">${h.correct}/${h.total}${h.score != null ? `・${h.score}分` : ''}</td></tr>`).join('')}</table></div>` : '<div class="muted small">還沒有紀錄</div>'}
+    ${hist.length ? `<div class="tblwrap"><table class="t"><tr><th>時間</th><th>模式</th><th>範圍</th><th>結果</th></tr>${hist.map(h => `<tr><td class="small">${dateStr(h.time)}</td><td class="small">${esc(h.mode)}</td><td class="small">${esc(h.scope)}</td><td class="small">${h.correct}/${h.total}${h.total ? `（${pct(h.correct, h.total)}%）` : ''}${h.score != null ? `・${h.score}分` : ''}${h.skipped ? `<span class="muted">・中途結束</span>` : ''}</td></tr>`).join('')}</table></div>` : '<div class="muted small">還沒有紀錄</div>'}
   </div>
   <div class="card"><h2>設定</h2>
     <label class="f" for="exDate">考試日期（首頁倒數）</label>
