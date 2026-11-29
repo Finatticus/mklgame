@@ -46,7 +46,11 @@
     e.preventDefault();
     figSheet(b.dataset.fig);
   });
-  const e1rm = (s) => (n(s.w) > 0 && n(s.r) > 0 ? (n(s.r) === 1 ? n(s.w) : n(s.w) * (1 + n(s.r) / 30)) : 0);
+  // 估計 1RM（Epley）：只在 1–12 下有參考價值，超過 12 下不估（例如 54kg×100 會被放大成 234kg）
+  const E1RM_MAX_REPS = 12;
+  const e1rm = (s) => (n(s.w) > 0 && n(s.r) > 0 && n(s.r) <= E1RM_MAX_REPS ? (n(s.r) === 1 ? n(s.w) : n(s.w) * (1 + n(s.r) / 30)) : 0);
+  // 沒填總時長時，每組時間：每下約 3 秒（計時組用實際秒數）＋ 休息 1.5 分，最少 2.5 分
+  const setMinutes = (s, k) => Math.max(2.5, (k === 't' ? n(s.t) : n(s.r) * 3) / 60 + 1.5);
   const setVol = (s) => n(s.w) * n(s.r);
   const exVol = (e) => W.sum(e.sets || [], setVol);
   const woVol = (w) => W.sum(w.exercises || [], exVol);
@@ -108,6 +112,9 @@
       const k = e.kind || exInfo(e.name).k;
       if (k !== 'c') return;
       const sets = (e.sets || []).filter((s) => n(s.m));
+      // 有填距離或強度、卻沒填分鐘的組：無法算熱量，列出來提醒
+      const noMin = (e.sets || []).filter((s) => !n(s.m) && (n(s.d) || n(s.e) || n(s.g))).length;
+      if (noMin) rows.push({ name: `${e.name}（${noMin} 組沒填分鐘）`, method: '未計入', formula: '', detail: '有氧要填「分鐘」才算得出熱量，請回去補上', min: 0, kcal: 0 });
       sets.forEach((s, j) => {
         const m = n(s.m);
         const name = e.name + (sets.length > 1 ? `（第 ${j + 1} 組）` : '');
@@ -142,7 +149,8 @@
     });
     const strEx = (w.exercises || []).filter((e) => (e.kind || exInfo(e.name).k) !== 'c');
     const strengthSets = W.sum(strEx, (e) => (e.sets || []).length);
-    let strengthMin = has(w.duration) ? Math.max(+w.duration - cardioMin, 0) : strengthSets * 2.5;
+    const estMin = W.sum(strEx, (e) => W.sum(e.sets || [], (s) => setMinutes(s, e.kind || exInfo(e.name).k)));
+    let strengthMin = has(w.duration) ? Math.max(+w.duration - cardioMin, 0) : estMin;
     if (!strengthSets) strengthMin = has(w.duration) ? Math.max(+w.duration - cardioMin, 0) : 0;
     const strengthMet = [3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 5.0, 5.0, 6.0, 6.0, 6.0][Math.min(10, Math.max(0, Math.round(rpe)))];
     const strengthKcal = metKcal(strengthMet) * strengthMin;
@@ -150,7 +158,7 @@
       rows.unshift({
         name: strEx.length ? `重量訓練（${strEx.length} 個動作・${strengthSets} 組）` : '其他時間',
         method: 'Compendium MET', formula: 'MET × 3.5 × 體重 ÷ 200 × 分鐘',
-        detail: `整體 RPE ${rpe}（${RPE_TXT[Math.round(rpe)] || ''}）→ MET ${strengthMet}${has(w.duration) ? `・總時長 ${w.duration} 分扣掉有氧` : '・沒填時長，每組以 2.5 分計'}`,
+        detail: `整體 RPE ${rpe}（${RPE_TXT[Math.round(rpe)] || ''}${has(w.rpe) && +w.rpe ? '' : '・沒填，預設 6'}）→ MET ${strengthMet}${has(w.duration) ? `・總時長 ${w.duration} 分扣掉有氧` : '・沒填總時長，依次數估：每下 3 秒＋每組休息 1.5 分（填總時長會更準）'}`,
         min: Math.round(strengthMin), kcal: Math.round(strengthKcal),
       });
     }
@@ -174,9 +182,16 @@
     if (k === 'w') return Math.max(0, ...sets.map(e1rm));
     if (k === 'b') return Math.max(0, ...sets.map((s) => n(s.r)));
     if (k === 't') return Math.max(0, ...sets.map((s) => n(s.t)));
-    return Math.max(0, ...sets.map((s) => n(s.d) || n(s.m)));
+    // 有氧：有填距離就比距離（km），沒有才比分鐘；兩種單位不能互相比較
+    return cUnit(e) === 'd' ? Math.max(0, ...sets.map((s) => n(s.d))) : Math.max(0, ...sets.map((s) => n(s.m)));
   }
+  const cUnit = (e) => ((e.sets || []).some((s) => n(s.d)) ? 'd' : 'm');
   const SCORE_LABEL = { w: '估計 1RM', b: '最多次數', t: '最長秒數', c: '距離/時間' };
+  /** 有氧的歷史紀錄：只要有任何一次填了距離，就只用有距離的紀錄來比 */
+  function cardioSeries(h) {
+    const unit = h.some((x) => cUnit(x.e) === 'd') ? 'd' : 'm';
+    return { unit, list: h.filter((x) => cUnit(x.e) === unit), label: unit === 'd' ? '最長距離' : '最長時間', u: unit === 'd' ? 'km' : '分' };
+  }
   function exHistory(name) {
     const out = [];
     workouts().forEach((w) => (w.exercises || []).forEach((e) => { if (e.name === name) out.push({ w, e }); }));
@@ -191,13 +206,14 @@
     const mine = exScore(e, k);
     if (!mine) return false;
     const before = (a) => a.date < w.date || (a.date === w.date && String(a.createdAt || '') < String(w.createdAt || ''));
-    const prev = exHistory(e.name).filter((x) => x.w.id !== w.id && before(x.w));
+    const prev = exHistory(e.name).filter((x) => x.w.id !== w.id && before(x.w) && (k !== 'c' || cUnit(x.e) === cUnit(e)));
     return prev.length > 0 && mine > Math.max(...prev.map((x) => exScore(x.e, k)));
   }
   function weekStats(start) {
     const end = W.addDays(start, 7);
     const list = workouts().filter((w) => w.date >= start && w.date < end);
-    return { count: list.length, minutes: W.sum(list, (w) => w.duration), volume: W.sum(list, woVol), kcal: W.sum(list, (w) => (burn(w) || {}).total || 0), list };
+    // 沒填總時長的訓練，用估算的分鐘數（依組數/次數與有氧分鐘）
+    return { count: list.length, minutes: W.sum(list, (w) => (has(w.duration) && +w.duration ? +w.duration : (burn(w) || {}).minutes || 0)), volume: W.sum(list, woVol), kcal: W.sum(list, (w) => (burn(w) || {}).total || 0), list };
   }
   const coachSessions = () => workouts().filter((w) => w.isCoach === 'V');
   function coachPkg() {
@@ -245,9 +261,13 @@
       <div class="ex-grid">${top.map(([name, c]) => {
         const info = exInfo(name);
         const h = exHistory(name);
-        const best = Math.max(...h.map((x) => exScore(x.e, info.k)));
+        const cs = info.k === 'c' ? cardioSeries(h) : null;
+        const best = Math.max(0, ...(cs ? cs.list : h).map((x) => exScore(x.e, info.k)));
+        const maxW = Math.max(0, ...h.flatMap((x) => (x.e.sets || []).map((s) => n(s.w))));
+        const lbl = info.k === 'w' && !best ? '最大重量' : cs ? cs.label : SCORE_LABEL[info.k];
+        const val = info.k === 'w' ? num(best || maxW, 1) + 'kg' : cs ? num(best, cs.unit === 'd' ? 1 : 0) + cs.u : num(best, 0);
         return `<a class="ex-tile" href="#/training/ex/${encodeURIComponent(name)}"><b>${esc(name)}</b>
-          <span>${c} 次・${SCORE_LABEL[info.k]} <strong>${info.k === 'w' ? num(best, 1) + 'kg' : num(best, 0)}</strong></span></a>`;
+          <span>${c} 次・${lbl} <strong>${val}</strong></span></a>`;
       }).join('')}</div>` : '';
 
     const list = workouts().slice().reverse();
@@ -365,7 +385,7 @@
         <div class="card-h">${figBtn(e.name)}<a href="#/training/ex/${encodeURIComponent(e.name)}" class="ex-name"><h3>${esc(e.name)}</h3>${icon('chevron', 'chev')}</a>
           ${pr ? `<span class="pill pr">${icon('trophy')}新紀錄</span>` : `<span class="pill">${esc(e.cat || info.c)}</span>`}</div>
         <table class="sets"><tbody>${(e.sets || []).map((s, i) => `<tr class="${k === 'w' && e1rm(s) === bestScore && bestScore ? 'best' : ''}"><td>${i + 1}</td><td>${setStr(s, k)}</td><td class="muted">${k === 'w' && e1rm(s) ? '1RM≈' + num(e1rm(s), 1) : ''}</td></tr>`).join('')}</tbody></table>
-        ${k === 'w' && exVol(e) ? `<div class="ex-foot"><span>訓練量 <b>${Math.round(exVol(e)).toLocaleString()} kg</b></span><span>最佳 1RM≈<b>${num(bestScore, 1)}</b></span></div>` : ''}
+        ${k === 'w' && exVol(e) ? `<div class="ex-foot"><span>訓練量 <b>${Math.round(exVol(e)).toLocaleString()} kg</b></span>${bestScore ? `<span>最佳 1RM≈<b>${num(bestScore, 1)}</b></span>` : '<span class="muted">超過 12 下不估 1RM</span>'}</div>` : ''}
         ${e.note ? `<p class="ex-note">${icon('note')}${esc(e.note)}</p>` : ''}
       </div>`;
     }).join('');
@@ -438,22 +458,29 @@
     const info = exInfo(name);
     const h = exHistory(name).filter((x) => (x.e.sets || []).length);
     const k = info.k;
-    const pts = h.map((x) => ({ date: x.w.date, value: exScore(x.e, k) })).filter((p) => p.value);
+    const cs = k === 'c' ? cardioSeries(h) : null;
+    let pts = (cs ? cs.list : h).map((x) => ({ date: x.w.date, value: exScore(x.e, k) })).filter((p) => p.value);
     const maxW = Math.max(0, ...h.flatMap((x) => (x.e.sets || []).map((s) => n(s.w))));
     const maxVol = Math.max(0, ...h.map((x) => exVol(x.e)));
     const best = Math.max(0, ...pts.map((p) => p.value));
+    // 全部都是高次數組（>12 下）時沒有 1RM 可估，趨勢改看每次的最大重量
+    let trendLbl = cs ? cs.label : SCORE_LABEL[k];
+    if (k === 'w' && !pts.length) {
+      pts = h.map((x) => ({ date: x.w.date, value: Math.max(0, ...(x.e.sets || []).map((s) => n(s.w))) })).filter((p) => p.value);
+      trendLbl = '最大重量';
+    }
     const cues = [];
     coachSessions().forEach((w) => (w.cues || []).forEach((c) => { if (c.ex === name) cues.push({ c, w }); }));
     cues.sort((a, b) => b.w.date.localeCompare(a.w.date));
     const stats = k === 'w'
-      ? [['估計 1RM', num(best, 1), 'kg'], ['最大重量', num(maxW, 1), 'kg'], ['單次最大量', Math.round(maxVol).toLocaleString(), 'kg'], ['練過', h.length, '次']]
-      : [[SCORE_LABEL[k], num(best, k === 'c' ? 1 : 0), k === 't' ? '秒' : k === 'b' ? '下' : ''], ['練過', h.length, '次']];
+      ? [['估計 1RM', best ? num(best, 1) : '–', best ? 'kg' : ''], ['最大重量', num(maxW, 1), 'kg'], ['單次最大量', Math.round(maxVol).toLocaleString(), 'kg'], ['練過', h.length, '次']]
+      : [[cs ? cs.label : SCORE_LABEL[k], num(best, cs && cs.unit === 'd' ? 1 : 0), cs ? cs.u : k === 't' ? '秒' : k === 'b' ? '下' : ''], ['練過', h.length, '次']];
     return W.pageHead(esc(name), `${esc(info.c)}・${KIND_LABEL[k]}`, { back: '#/training' }) + `
       <div class="kpis tone-train ${stats.length === 4 ? 'four' : ''}">${stats.map(([l, v, u]) => `<div class="kpi"><span>${l}</span><b>${v}<small>${u}</small></b></div>`).join('')}</div>
       ${figCard(name)}
-      ${pts.length ? `<div class="card chart-card tone-train"><div class="chart-head"><div><span class="muted">${SCORE_LABEL[k]}趨勢</span></div></div>
+      ${pts.length ? `<div class="card chart-card tone-train"><div class="chart-head"><div><span class="muted">${trendLbl}趨勢</span></div></div>
         ${C.timeChart({ series: [{ points: pts, line: true, dots: true, cls: 'raw' }], height: 150 })}
-        ${k === 'w' ? '<p class="muted sm center">估計 1RM = 重量 × (1 + 次數 ÷ 30)，用來比較不同次數的組</p>' : ''}</div>` : ''}
+        ${k === 'w' ? `<p class="muted sm center">${best ? '估計 1RM = 重量 × (1 + 次數 ÷ 30)，用來比較不同次數的組；' : ''}超過 12 下的組不估 1RM</p>` : ''}</div>` : ''}
       ${cues.length ? `<div class="sec-head"><h2>教練提醒</h2><span class="muted sm">${cues.length} 則</span></div>
         <div class="card list-card tone-coach">${cues.map(({ c, w }) => `<a class="cue-row" href="#/training/w/${w.id}"><span class="pill ok">${esc(c.cat || '其他')}</span><p>${esc(c.text)}</p><em>${W.fmtDate(w.date, 'short')}</em></a>`).join('')}</div>` : ''}
       <div class="sec-head"><h2>紀錄</h2></div>
