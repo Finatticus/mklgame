@@ -274,3 +274,40 @@ body.no-tab #offlineBar { bottom: calc(76px + var(--safe-b)); }
 .bk-net b { font-size: 16px; }
 .set-tbl select.eff { min-width: 68px; padding: 0 2px; font-size: 14px; font-weight: 600; text-align: center; text-align-last: center; }
 .eff-hint b { color: var(--ink); }
+
+/* 動作示意圖 */
+.exfig { display: block; width: 100%; height: auto; overflow: visible; }
+.exfig path, .exfig circle, .exfig rect, .exfig ellipse { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.exfig .lf, .exfig .lb { stroke: var(--ink); stroke-width: 3.6; }
+.exfig .lb { stroke: var(--ink-3); }
+.exfig .tr { stroke: var(--ink); stroke-width: 5.5; }
+.exfig .tr2 { stroke: var(--ink); stroke-width: 3.6; }
+.exfig .hd { fill: var(--ink); stroke: none; }
+.exfig .eq { stroke: var(--ink-3); stroke-width: 2; }
+.exfig .eqb { stroke: var(--line-2); fill: var(--line); stroke-width: 1.5; }
+.exfig .eqf { fill: var(--line-2); stroke: none; }
+.exfig .flr { stroke: var(--line-2); stroke-width: 1.5; }
+.exfig .cab { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 1.5; }
+.exfig .plt { fill: var(--t-train, var(--ink-2)); stroke: none; }
+.exfig .bar { stroke: var(--ink-2); stroke-width: 2; }
+.exfig .grp { fill: var(--ink-2); stroke: none; }
+.exfig .trk { stroke: var(--line-2); stroke-width: 1.2; stroke-dasharray: 2 2; }
+.exfig .wat { stroke: #5aa9e6; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.exfig .ghost { opacity: .22; }
+.ex-thumb { flex: none; width: 56px; height: 45px; padding: 2px; border-radius: 10px; background: var(--surface-2, #f4f2ed); border: 1px solid var(--line); cursor: pointer; }
+.ex-h { align-items: center; }
+.ex-h .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ex-view .card-h { justify-content: flex-start; gap: 10px; }
+.ex-view .card-h .pill { margin-left: auto; }
+.pick.has-fig { justify-content: flex-start; gap: 12px; padding: 8px 2px; }
+.pick-fig { flex: none; width: 60px; height: 48px; padding: 2px; border-radius: 10px; background: var(--surface-2, #f4f2ed); }
+.pick-t { color: var(--ink); flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pick-t em { font-style: normal; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-k { flex: none; font-size: 12px; color: var(--ink-3); }
+.ex-demo { display: flex; gap: 14px; align-items: center; }
+.ex-anim { flex: none; width: 46%; max-width: 220px; border-radius: 12px; background: var(--surface-2, #f4f2ed); padding: 4px; }
+.ex-demo-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ex-demo-t b { font-size: 15px; }
+.ex-demo-t p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
+.sheet .ex-demo { flex-direction: column; align-items: stretch; box-shadow: none; padding: 0; background: none; }
+.sheet .ex-anim { width: 100%; max-width: none; }

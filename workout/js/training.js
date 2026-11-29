@@ -20,6 +20,32 @@
     }
     return { n: name, c: '其他', k: 'w' };
   }
+
+  /* ---------------- 動作示意圖 ---------------- */
+  const FIG = window.EXFIG;
+  const hasFig = (name) => !!(FIG && FIG.has(name));
+  // 小圖：靜態，淡色是起始姿勢、深色是結束姿勢；點了開大圖動畫
+  const figBtn = (name, cls = '') => (hasFig(name) ? `<button type="button" class="ex-thumb ${cls}" data-fig="${esc(name)}" aria-label="看「${esc(name)}」動作示意">${FIG.svg(name)}</button>` : '');
+  const figCard = (name) => {
+    if (!hasFig(name)) return '';
+    const i = FIG.info(name);
+    return `<div class="card ex-demo tone-train"><div class="ex-anim">${FIG.svg(name, { anim: true })}</div>
+      <div class="ex-demo-t"><span class="eyebrow">主要肌群</span><b>${esc(i.m)}</b><p>${esc(i.tip)}</p></div></div>`;
+  };
+  function figSheet(name, onPick) {
+    if (!hasFig(name)) return;
+    sheet(`<div class="sheet-body"><h3>${esc(name)}</h3>${figCard(name)}
+        <div class="btn-row">${onPick ? `<button class="btn ghost" data-a="x">返回</button><button class="btn primary" data-a="pick">選這個動作</button>` : '<button class="btn primary block" data-a="x">知道了</button>'}</div></div>`,
+    (w, close) => {
+      $$('[data-a]', w).forEach((b) => (b.onclick = () => { close(); if (b.dataset.a === 'pick') onPick(); }));
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-fig]');
+    if (!b) return;
+    e.preventDefault();
+    figSheet(b.dataset.fig);
+  });
   const e1rm = (s) => (n(s.w) > 0 && n(s.r) > 0 ? (n(s.r) === 1 ? n(s.w) : n(s.w) * (1 + n(s.r) / 30)) : 0);
   const setVol = (s) => n(s.w) * n(s.r);
   const exVol = (e) => W.sum(e.sets || [], setVol);
@@ -336,7 +362,7 @@
       const bestScore = exScore(e, k);
       const pr = isPR(w, e);
       return `<div class="card ex-view tone-train">
-        <div class="card-h"><a href="#/training/ex/${encodeURIComponent(e.name)}" class="ex-name"><h3>${esc(e.name)}</h3>${icon('chevron', 'chev')}</a>
+        <div class="card-h">${figBtn(e.name)}<a href="#/training/ex/${encodeURIComponent(e.name)}" class="ex-name"><h3>${esc(e.name)}</h3>${icon('chevron', 'chev')}</a>
           ${pr ? `<span class="pill pr">${icon('trophy')}新紀錄</span>` : `<span class="pill">${esc(e.cat || info.c)}</span>`}</div>
         <table class="sets"><tbody>${(e.sets || []).map((s, i) => `<tr class="${k === 'w' && e1rm(s) === bestScore && bestScore ? 'best' : ''}"><td>${i + 1}</td><td>${setStr(s, k)}</td><td class="muted">${k === 'w' && e1rm(s) ? '1RM≈' + num(e1rm(s), 1) : ''}</td></tr>`).join('')}</tbody></table>
         ${k === 'w' && exVol(e) ? `<div class="ex-foot"><span>訓練量 <b>${Math.round(exVol(e)).toLocaleString()} kg</b></span><span>最佳 1RM≈<b>${num(bestScore, 1)}</b></span></div>` : ''}
@@ -424,6 +450,7 @@
       : [[SCORE_LABEL[k], num(best, k === 'c' ? 1 : 0), k === 't' ? '秒' : k === 'b' ? '下' : ''], ['練過', h.length, '次']];
     return W.pageHead(esc(name), `${esc(info.c)}・${KIND_LABEL[k]}`, { back: '#/training' }) + `
       <div class="kpis tone-train ${stats.length === 4 ? 'four' : ''}">${stats.map(([l, v, u]) => `<div class="kpi"><span>${l}</span><b>${v}<small>${u}</small></b></div>`).join('')}</div>
+      ${figCard(name)}
       ${pts.length ? `<div class="card chart-card tone-train"><div class="chart-head"><div><span class="muted">${SCORE_LABEL[k]}趨勢</span></div></div>
         ${C.timeChart({ series: [{ points: pts, line: true, dots: true, cls: 'raw' }], height: 150 })}
         ${k === 'w' ? '<p class="muted sm center">估計 1RM = 重量 × (1 + 次數 ÷ 30)，用來比較不同次數的組</p>' : ''}</div>` : ''}
@@ -558,6 +585,7 @@
     v.addEventListener('click', (e) => {
       const t = e.target.closest('button');
       if (!t) return;
+      if (t.dataset.fig) return; // 由全域監聽處理
       if (t.dataset.tag) {
         const tag = t.dataset.tag;
         D.tags = D.tags.includes(tag) ? D.tags.filter((x) => x !== tag) : D.tags.concat([tag]);
@@ -623,7 +651,7 @@
       ? `<select class="inp eff" data-j="${j}" data-f="e"><option value="">依 RPE</option>${EFFORT.map(([v, l]) => `<option value="${v}" ${+s.e === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`
       : `<input class="inp num" inputmode="decimal" data-j="${j}" data-f="${f}" value="${has(s[f]) ? s[f] : ''}" placeholder="${ls[j] && has(ls[j][f]) ? ls[j][f] : ls.length && has(ls[ls.length - 1][f]) ? ls[ls.length - 1][f] : ''}">`;
     return `<div class="card ex-card${k === 'c' ? ' cardio' : ''}" data-i="${i}">
-      <div class="ex-h"><div><b>${esc(e.name)}</b><span class="muted sm">${esc(e.cat || '')}・${KIND_LABEL[k]}</span></div>
+      <div class="ex-h">${figBtn(e.name)}<div class="grow"><b>${esc(e.name)}</b><span class="muted sm">${esc(e.cat || '')}・${KIND_LABEL[k]}</span></div>
         <div class="ex-tools">${i > 0 ? `<button type="button" data-up="${i}" aria-label="上移">${icon('back', 'rot90')}</button>` : ''}<button type="button" data-delex="${i}" aria-label="移除">${icon('trash')}</button></div></div>
       ${lp ? `<div class="ex-last"><span>上次 ${W.fmtDate(lp.w.date, 'short')}：${ls.map((s) => setStr(s, k)).join('、')}</span><button type="button" data-fill="${i}">照上次</button></div>` : ''}
       <table class="set-tbl"><thead><tr><th>組</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th></th></tr></thead><tbody>
@@ -658,13 +686,22 @@
             <div class="seg sm" id="pkind">${Object.entries(KIND_LABEL).map(([kk, l], i) => `<button class="${i === 0 ? 'on' : ''}" data-k="${kk}">${l}</button>`).join('')}</div>
             <button class="btn primary sm" id="pnew">新增${cat ? '到「' + cat + '」' : ''}</button></div>` : '') +
           (rec.length ? `<h4>最近做過</h4>${rec.map(item).join('')}<h4>全部動作</h4>` : '') + items.map(item).join('');
-        $$('[data-n]', list).forEach((b) => (b.onclick = () => { onPick(exInfo(b.dataset.n)); close(); }));
+        $$('[data-n]', list).forEach((b) => (b.onclick = (ev) => {
+          const info = exInfo(b.dataset.n);
+          // 點左邊小圖 → 先看動作示意，再決定要不要選
+          if (ev.target.closest('.pick-fig')) { figSheet(info.n, () => { onPick(info); close(); }); return; }
+          onPick(info); close();
+        }));
         const pk = $('#pkind', list);
         if (pk) $$('button', pk).forEach((b) => (b.onclick = () => $$('button', pk).forEach((x) => x.classList.toggle('on', x === b))));
         const pn = $('#pnew', list);
         if (pn) pn.onclick = () => { onPick({ n: q.trim(), c: cat || '其他', k: $('#pkind .on', list).dataset.k }); close(); };
       };
-      const item = (e) => `<button class="pick" data-n="${esc(e.n)}"><b>${esc(e.n)}</b><span>${e.c}・${KIND_LABEL[e.k]}</span></button>`;
+      const item = (e) => {
+        const i = hasFig(e.n) ? FIG.info(e.n) : null;
+        return `<button class="pick${i ? ' has-fig' : ''}" data-n="${esc(e.n)}">${i ? `<span class="pick-fig">${FIG.svg(e.n)}</span>` : ''}
+          <span class="pick-t"><b>${esc(e.n)}</b>${i ? `<em>${esc(i.m)}</em>` : ''}</span><span class="pick-k">${e.c}・${KIND_LABEL[e.k]}</span></button>`;
+      };
       $('#pq', w).oninput = (e) => { q = e.target.value; draw(); };
       $$('#pcat .chip', w).forEach((b) => (b.onclick = () => { cat = b.dataset.c; $$('#pcat .chip', w).forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
       draw();
