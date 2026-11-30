@@ -758,7 +758,7 @@ function highlightIn(html, q){
   const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
   return html.replace(/>([^<]+)</g, (m, t) => '>' + t.replace(re, x => `<span class="hl">${x}</span>`) + '<');
 }
-function renderNotes(){
+function renderNotes(onlyBody){
   const segs = [['ch', '章節重點'], ['num', '重點數字'], ['fx', '公式速查'], ['exam', '考試資訊']];
   let body = '';
   const q = notesQ.trim();
@@ -788,13 +788,22 @@ function renderNotes(){
       <h3>本 App 題庫</h3><ul class="kp"><li>講義練習題 ${HANDOUT_N} 題（15 章）</li><li>歷屆考古題第 1～${DATA.exams.length} 屆，共 ${EXAM_Q_N} 題</li><li>講義與考古題中重複出現的同一題已合併，共 ${ALL_IDS.length} 道不重複的題目，每題都有解析；題目旁標示它在講義與各屆出現的位置與次數</li>${REMOVED_N ? `<li>依舊法規出題（現行規定下答案不成立）或題目有瑕疵、答案有爭議的 ${REMOVED_N} 題已移除，不會出題</li>` : ''}<li>灰底（<mark>標記</mark>）＝講義標示的必考重點</li></ul>
       ${REMOVED_N ? `<details style="margin-top:8px"><summary class="small">查看已移除的 ${REMOVED_N} 題與原因</summary>${Object.entries(REMOVED).map(([id, x]) => `<div class="list-q small"><div class="muted">${esc(x.ap.map(srcLabel).join('、'))}</div><div>${esc(x.q)}</div><div style="color:var(--bad)">移除原因：${esc(x.r)}</div></div>`).join('')}</details>` : ''}</div>`;
   }
+  const bindNotes = () => $$('[data-chq]').forEach(b => b.onclick = () => startQuiz({ title: `第${b.dataset.chq}章 練習`, ids: freshOrder(ALL_IDS.filter(id => Q[id].c == b.dataset.chq)), mode: 'instant', scope: `第${b.dataset.chq}章` }));
+  const nb = $('#nBody');
+  if (onlyBody && nb) { nb.innerHTML = body || '<div class="empty">找不到符合的內容</div>'; bindNotes(); return; }
   $('#view').innerHTML = `
     <div class="seg" style="margin-bottom:12px">${segs.map(([k, t]) => `<button data-seg="${k}" class="${notesSeg === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${notesSeg !== 'exam' ? `<div class="search" style="margin-bottom:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="t" id="nq" placeholder="搜尋重點，例如：10.5%、槓桿、VaR" value="${esc(notesQ)}"></div>` : ''}
-    ${body || '<div class="empty">找不到符合的內容</div>'}`;
+    <div id="nBody">${body || '<div class="empty">找不到符合的內容</div>'}</div>`;
   $$('[data-seg]').forEach(b => b.onclick = () => { notesSeg = b.dataset.seg; renderNotes(); });
-  const nq = $('#nq'); if (nq) nq.oninput = () => { notesQ = nq.value; const pos = nq.selectionStart; renderNotes(); const n2 = $('#nq'); n2.focus(); n2.setSelectionRange(pos, pos); };
-  $$('[data-chq]').forEach(b => b.onclick = () => startQuiz({ title: `第${b.dataset.chq}章 練習`, ids: freshOrder(ALL_IDS.filter(id => Q[id].c == b.dataset.chq)), mode: 'instant', scope: `第${b.dataset.chq}章` }));
+  const nq = $('#nq');
+  if (nq) {
+    // 只更新下方結果，不重建輸入框，避免注音／拼音選字時被打斷而重複輸入
+    const upd = () => { if (nq.value === notesQ) return; notesQ = nq.value; renderNotes(true); };
+    nq.addEventListener('input', e => { if (!e.isComposing) upd(); });
+    nq.addEventListener('compositionend', upd);
+  }
+  bindNotes();
 }
 
 /* ======================= 練習設定 ======================= */
@@ -1140,7 +1149,11 @@ function renderReview(){
   $$('[data-rs]').forEach(b => b.onclick = () => { R.seg = b.dataset.rs; R.limit = 30; renderReview(); });
   const rs = $('#rSrc'); if (rs) { rs.value = R.src; rs.onchange = () => { R.src = rs.value; R.limit = 30; renderReview(); }; }
   $('#rCh').value = R.ch; $('#rCh').onchange = () => { R.ch = +$('#rCh').value; R.limit = 30; renderReview(); };
-  let t; $('#rQ').oninput = e => { clearTimeout(t); t = setTimeout(() => { R.q = e.target.value; R.limit = 30; const pos = e.target.selectionStart; renderReview(); const n = $('#rQ'); n.focus(); n.setSelectionRange(pos, pos); }, 300); };
+  let t, rqComp = false; const rq = $('#rQ');
+  const rqUpd = () => { clearTimeout(t); t = setTimeout(() => { if (rqComp || rq.value === R.q) return; R.q = rq.value; R.limit = 30; const pos = rq.selectionStart; renderReview(); const n = $('#rQ'); n.focus(); n.setSelectionRange(pos, pos); }, 300); };
+  rq.addEventListener('compositionstart', () => { rqComp = true; clearTimeout(t); });
+  rq.addEventListener('compositionend', () => { rqComp = false; rqUpd(); });
+  rq.addEventListener('input', e => { if (!e.isComposing && !rqComp) rqUpd(); });
   $('#rShow').onchange = e => { R.show = e.target.checked; renderReview(); };
   const m = $('#more'); if (m) m.onclick = () => { R.limit += 30; renderReview(); };
   const rp = $('#rPractice'); if (rp) rp.onclick = () => startQuiz({ title: R.seg === 'stars' ? '星號題練習' : R.seg === 'wrong' ? '錯題練習' : '題庫練習', ids: freshOrder(ids), mode: 'instant', scope: R.seg === 'stars' ? '星號題' : R.seg === 'wrong' ? '曾答錯' : '題庫瀏覽' });
