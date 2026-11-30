@@ -705,14 +705,16 @@
       const draw = () => {
         const ql = q.trim().toLowerCase();
         const custom = recent.filter((r) => !LIB.some((e) => e.n === r)).map(exInfo);
-        let items = LIB.concat(custom).filter((e) => (!cat || e.c === cat) && (!ql || e.n.toLowerCase().includes(ql)));
+        let items = LIB.concat(custom).filter((e) => (!cat || e.c === cat) && (!ql || (e.n + ' ' + (e.a || '')).toLowerCase().includes(ql)));
         const rec = !ql && !cat ? recent.slice(0, 8).map(exInfo) : [];
         if (rec.length) items = items.filter((e) => !rec.some((r) => r.n === e.n));
         const exact = LIB.concat(custom).some((e) => e.n === q.trim());
-        list.innerHTML = (q.trim() && !exact ? `<div class="pick-new"><b>新增自訂動作「${esc(q.trim())}」</b>
+        const newBox = q.trim() && !exact ? `<div class="pick-new"><b>新增自訂動作「${esc(q.trim())}」</b>
             <div class="seg sm" id="pkind">${Object.entries(KIND_LABEL).map(([kk, l], i) => `<button class="${i === 0 ? 'on' : ''}" data-k="${kk}">${l}</button>`).join('')}</div>
-            <button class="btn primary sm" id="pnew">新增${cat ? '到「' + cat + '」' : ''}</button></div>` : '') +
-          (rec.length ? `<h4>最近做過</h4>${rec.map(item).join('')}<h4>全部動作</h4>` : '') + items.map(item).join('');
+            <button class="btn primary sm" id="pnew">新增${cat ? '到「' + cat + '」' : ''}</button></div>` : '';
+        // 有找到現成動作時，自訂新增放到最後，避免重複建立同一台機器
+        list.innerHTML = (items.length ? '' : newBox) +
+          (rec.length ? `<h4>最近做過</h4>${rec.map(item).join('')}<h4>全部動作</h4>` : '') + items.map(item).join('') + (items.length ? newBox : '');
         $$('[data-n]', list).forEach((b) => (b.onclick = (ev) => {
           const info = exInfo(b.dataset.n);
           // 點左邊小圖 → 先看動作示意，再決定要不要選
@@ -727,7 +729,7 @@
       const item = (e) => {
         const i = hasFig(e.n) ? FIG.info(e.n) : null;
         return `<button class="pick${i ? ' has-fig' : ''}" data-n="${esc(e.n)}">${i ? `<span class="pick-fig">${FIG.svg(e.n)}</span>` : ''}
-          <span class="pick-t"><b>${esc(e.n)}</b>${i ? `<em>${esc(i.m)}</em>` : ''}</span><span class="pick-k">${e.c}・${KIND_LABEL[e.k]}</span></button>`;
+          <span class="pick-t"><b>${esc(e.n)}${e.a ? ` <small>${esc(e.a.split('|')[0])}</small>` : ''}</b>${i ? `<em>${esc(i.m)}</em>` : ''}</span><span class="pick-k">${e.c}・${KIND_LABEL[e.k]}</span></button>`;
       };
       $('#pq', w).oninput = (e) => { q = e.target.value; draw(); };
       $$('#pcat .chip', w).forEach((b) => (b.onclick = () => { cat = b.dataset.c; $$('#pcat .chip', w).forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
