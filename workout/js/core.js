@@ -290,7 +290,11 @@ window.W = (function () {
     if (bodyLink) bodyLink.setAttribute('href', LS.get('wo.bodyTab', '#/weight'));
     const html = await match.fn(...match.args);
     if (my !== seq || html == null) return;
-    const view = $('#view');
+    // 每次換一個乾淨的容器：舊頁面在 #view 上綁的事件會一起丟掉，
+    // 否則多次開同一頁會重複綁定（例如部位按鈕切換兩次＝沒反應、加一組變加兩組）
+    const old = $('#view');
+    const view = old.cloneNode(false);
+    old.replaceWith(view);
     const keepScroll = render.keepScroll;
     render.keepScroll = false;
     const y = window.scrollY;
