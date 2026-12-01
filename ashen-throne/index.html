@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灰燼王座 — Ashen Throne</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Noto Serif TC","PMingLiU","Microsoft JhengHei",Georgia,serif;color:#e8e2d4;user-select:none}
+  canvas{display:block;position:fixed;inset:0}
+  #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s}
+  #hud.on{opacity:1}
+  .bar{position:relative;height:100%;background:rgba(0,0,0,.62);border:1px solid rgba(190,170,130,.55);box-shadow:0 0 8px #000;overflow:hidden}
+  .bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left;display:block}
+  #pstats{position:absolute;left:34px;top:30px;width:340px}
+  #pstats .row{height:13px;margin-bottom:6px}
+  #pstats .row.st{height:9px;width:78%}
+  #php{background:linear-gradient(#a3261d,#6d120e)} #phpG{background:#d8b24a}
+  #pst{background:linear-gradient(#5d8f3e,#33581f)}
+  #flask{position:absolute;left:34px;bottom:34px;display:flex;align-items:center;gap:12px;font-size:22px;text-shadow:0 0 6px #000}
+  #flask .ic{width:52px;height:68px;filter:drop-shadow(0 0 9px rgba(255,50,30,.5)) drop-shadow(0 2px 3px rgba(0,0,0,.8))} #flask .ic svg{width:100%;height:100%;display:block}
+  #flask small{font-size:12px;opacity:.6;display:block;letter-spacing:.1em}
+  #boss{position:absolute;left:50%;bottom:64px;width:min(62vw,900px);transform:translateX(-50%);opacity:0;transition:opacity 1.5s}
+  #boss.on{opacity:1}
+  #bname{font-size:21px;letter-spacing:.14em;text-shadow:0 0 8px #000,0 0 2px #000;margin-bottom:6px;display:flex;justify-content:space-between;align-items:flex-end}
+  #bname span.p{font-size:12px;opacity:.75;letter-spacing:.3em}
+  #bdmg{position:absolute;right:0;top:-2px;font-size:17px;opacity:0;transition:opacity .4s}
+  #boss .hp{height:15px} #bhp{background:linear-gradient(#b3261a,#6a0f0b)} #bhpG{background:#e0bd55}
+  #boss .po{height:5px;margin:5px auto 0;width:46%} #bpo{background:linear-gradient(90deg,#c9892b,#ffe28a);transform-origin:center!important}
+  #pips{display:inline-flex;gap:7px;margin-left:14px;vertical-align:middle}
+  #pips b{width:9px;height:9px;transform:rotate(45deg);border:1px solid #cdb98a;background:#b3261a;display:inline-block}
+  #pips b.off{background:transparent;opacity:.45}
+  #lock{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff;box-shadow:0 0 10px 2px #fff,0 0 2px #000;opacity:0}
+  #prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:20px;letter-spacing:.2em;padding:8px 22px;background:rgba(0,0,0,.55);border:1px solid rgba(255,215,130,.6);opacity:0;transition:opacity .2s;color:#ffe2a0}
+  #banner{position:fixed;left:0;right:0;top:38%;text-align:center;font-size:74px;letter-spacing:.32em;opacity:0;pointer-events:none;transition:opacity 1.6s;padding:26px 0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.72) 25%,rgba(0,0,0,.72) 75%,transparent)}
+  #banner small{display:block;font-size:17px;letter-spacing:.4em;margin-top:14px;color:#cfc8b8;opacity:.8}
+  #banner.dead{color:#8f1410;text-shadow:0 0 30px #300} #banner.win{color:#e9c868;text-shadow:0 0 30px #6a4a00}
+  #banner.phase{font-size:40px;color:#e8e2d4;top:24%;background:none;text-shadow:0 0 18px #000,0 0 4px #000}
+  #start{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#1b1410 0,#050404 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;transition:opacity 1s}
+  #start h1{font-size:68px;letter-spacing:.4em;margin:0 0 4px .4em;font-weight:400;color:#e2cf9c;text-shadow:0 0 40px #7a3a10}
+  #start h2{font-size:15px;letter-spacing:.7em;font-weight:400;opacity:.55;margin:0 0 38px}
+  #keys{display:grid;grid-template-columns:auto auto;gap:7px 26px;font-size:15px;opacity:.88;margin-bottom:30px}
+  #keys b{color:#e2cf9c;font-weight:400;text-align:right}
+  #qual{margin-bottom:26px;font-size:14px;display:flex;gap:10px;align-items:center}
+  #qual button{font:inherit;color:#cfc6b0;background:transparent;border:1px solid #5a5040;padding:5px 16px;cursor:pointer}
+  #qual button.sel{border-color:#e2cf9c;color:#e2cf9c;background:rgba(226,207,156,.1)}
+  #go{font:inherit;font-size:22px;letter-spacing:.5em;padding:13px 50px 13px 60px;color:#e2cf9c;background:transparent;border:1px solid #e2cf9c;cursor:pointer;opacity:.35;pointer-events:none;transition:all .3s}
+  #go.ready{opacity:1;pointer-events:auto} #go.ready:hover{background:rgba(226,207,156,.15);box-shadow:0 0 30px rgba(226,160,80,.35)}
+  #ld{width:340px;height:3px;background:#221c16;margin-top:22px} #ld i{display:block;height:100%;width:0;background:#e2cf9c;transition:width .2s}
+  #ldt{font-size:12px;opacity:.5;margin-top:8px;letter-spacing:.2em;max-width:80vw;text-align:center;white-space:pre-wrap}
+  #pstats .lab{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.2em;opacity:.85;margin:0 0 3px;text-shadow:0 0 5px #000}
+  #pstats .lab b{font-weight:400;letter-spacing:.05em}
+  /* combat words: weathered, cut into the scene where the blow landed */
+  .ct{position:absolute;left:50%;top:50%;pointer-events:none;white-space:nowrap}
+  .ct span{display:block;font-family:"Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU","MingLiU",serif;font-weight:900;font-size:27px;letter-spacing:.12em;color:#d9d2c0;opacity:0;filter:url(#rough);
+    text-shadow:0 0 1px #000,0 2px 0 rgba(0,0,0,.9),0 0 14px rgba(90,0,0,.95),0 0 28px rgba(0,0,0,.9)}
+  .ct span::before,.ct span::after{content:"";display:inline-block;vertical-align:middle;width:26px;height:2px;margin:0 12px;background:linear-gradient(90deg,transparent,#7a1410);opacity:.9}
+  .ct span::after{transform:scaleX(-1)}
+  .ct.on span{animation:ctIn 1.3s cubic-bezier(.2,.8,.2,1) both}
+  .ct.gold span{color:#f1cf77;font-size:36px;text-shadow:0 0 1px #000,0 2px 0 rgba(0,0,0,.9),0 0 18px rgba(200,120,10,.9),0 0 34px rgba(0,0,0,.9)} .ct.gold span::before,.ct.gold span::after{background:linear-gradient(90deg,transparent,#c9952a);width:38px}
+  .ct.good span{color:#b9d3df} .ct.good span::before,.ct.good span::after{background:linear-gradient(90deg,transparent,#56798a)}
+  .ct.bad span{color:#c23a2c;font-size:31px} .ct.heal span{color:#e59a8a}
+  @keyframes ctIn{0%{opacity:0;transform:scale(1.9);letter-spacing:.5em;filter:url(#rough) blur(5px)}14%{opacity:1;transform:scale(1);letter-spacing:.12em;filter:url(#rough)}62%{opacity:1}100%{opacity:0;transform:scale(.96) translateY(-10px);letter-spacing:.3em;filter:url(#rough) blur(2px)}}
+  #bmove{margin-top:9px;text-align:center;font-family:"Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU",serif;font-weight:900;font-size:17px;letter-spacing:.4em;color:#cfc8b6;opacity:0;transition:opacity .35s;filter:url(#rough);text-shadow:0 0 2px #000,0 0 12px rgba(0,0,0,.9)}
+  #bmove.on{opacity:.92} #bmove.unb{color:#d9392a;text-shadow:0 0 2px #000,0 0 14px rgba(160,0,0,.9)}
+  #keys2{position:absolute;right:26px;bottom:150px;width:236px;padding:12px 14px;background:rgba(0,0,0,.5);border:1px solid rgba(190,170,130,.35);font-size:13px;line-height:1.5;transition:opacity .3s}
+  #keys2.hide{opacity:0} #keys2 h4{margin:0 0 6px;font-weight:400;font-size:13px;letter-spacing:.2em;color:#e2cf9c} #keys2 h4 small{opacity:.6;letter-spacing:0}
+  #keys2 p{margin:2px 0;display:flex;gap:10px} #keys2 p b{font-weight:400;color:#e2cf9c;min-width:76px;text-align:right} #keys2 p.act{color:#9fe0ff}
+  #keys2 .tip{margin-top:8px;opacity:.75;font-size:12px;display:block} #lockst{font-style:normal;opacity:.6} #lockst.on{color:#ffd76a;opacity:1}
+  .cinebar{position:fixed;left:0;right:0;height:0;background:#000;z-index:4;transition:height .7s} .cinebar.t{top:0} .cinebar.b{bottom:0}
+  body.cine .cinebar{height:11vh} body.cine #hud>*:not(#boss){opacity:0!important} #hud>*{transition:opacity .5s}
+  #skip{position:fixed;right:30px;bottom:3.5vh;z-index:5;font-size:13px;letter-spacing:.3em;opacity:0;transition:opacity .6s;color:#cfc8b8} body.cine #skip{opacity:.7}
+  #victory{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 2.6s;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 0,rgba(0,0,0,.55) 75%)}
+  #victory.on{opacity:1}
+  #victory h1{margin:26px 0 10px;font-weight:400;font-size:clamp(44px,6.2vw,92px);color:#f0d68a;text-shadow:0 0 34px rgba(255,190,80,.55),0 0 4px #000;letter-spacing:.2em;opacity:0}
+  #victory.on h1{animation:vTitle 3.6s cubic-bezier(.2,.7,.2,1) .5s both}
+  #victory h3{margin:0 0 26px;font-weight:400;font-size:19px;letter-spacing:.5em;color:#d9cfb6;opacity:0}
+  #victory.on h3{animation:vFade 2.4s ease 2.4s both}
+  #victory .vline{height:1px;width:0;background:linear-gradient(90deg,transparent,#f0d68a,transparent);box-shadow:0 0 12px rgba(255,200,90,.8)}
+  #victory.on .vline{animation:vLine 3s ease-out .2s both}
+  #vstat{display:grid;grid-template-columns:auto auto;gap:9px 34px;margin-top:30px;font-size:16px;letter-spacing:.18em;opacity:0}
+  #vstat span{text-align:right;color:#bdb39a} #vstat b{font-weight:400;color:#f0d68a}
+  #victory.on #vstat{animation:vFade 2.2s ease 3.8s both}
+  #victory .vhint{margin-top:38px;font-size:15px;letter-spacing:.34em;color:#b18be0;text-shadow:0 0 14px rgba(140,70,255,.7);opacity:0}
+  #victory.on .vhint{animation:vFade 3s ease 6s both}
+  #victory .vagain{margin-top:22px;font-size:13px;letter-spacing:.4em;color:#cfc8b8;opacity:0}
+  #victory.on .vagain{animation:vBlink 2.6s ease 8s infinite both}
+  @keyframes vTitle{0%{opacity:0;letter-spacing:.9em;filter:blur(14px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;letter-spacing:.2em;filter:blur(0)}}
+  @keyframes vFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes vLine{from{width:0;opacity:0}to{width:min(640px,64vw);opacity:1}}
+  @keyframes vBlink{0%{opacity:0}40%{opacity:.75}100%{opacity:.25}}
+  body.vict .cinebar{height:7vh}
+  #pause{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-size:26px;letter-spacing:.4em;z-index:5;cursor:pointer}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<div id="hud">
+  <div id="pstats">
+    <div class="lab"><span>生命</span><b id="hpn">100 / 100</b></div>
+    <div class="row"><div class="bar"><i id="phpG"></i><i id="php"></i></div></div>
+    <div class="lab"><span>體力</span><b id="stn">100</b></div>
+    <div class="row st"><div class="bar"><i id="pst"></i></div></div>
+  </div>
+  <div id="flask"><div class="ic"><svg viewBox="0 0 52 68" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="pg" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#d9e6ee" stop-opacity=".5"/><stop offset=".45" stop-color="#7f9aa8" stop-opacity=".2"/><stop offset="1" stop-color="#1a2228" stop-opacity=".55"/></radialGradient>
+        <linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a44"/><stop offset=".35" stop-color="#d81a14"/><stop offset="1" stop-color="#5a0406"/></linearGradient>
+        <radialGradient id="pglow" cx="50%" cy="60%" r="55%"><stop offset="0" stop-color="#ff9a70" stop-opacity=".75"/><stop offset="1" stop-color="#ff2a10" stop-opacity="0"/></radialGradient>
+        <linearGradient id="pc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b3a1c"/><stop offset=".45" stop-color="#a87a44"/><stop offset="1" stop-color="#4a2e15"/></linearGradient>
+        <clipPath id="pin"><path d="M21 17.5v9.2C12.6 29.6 6.5 37.2 6.5 46.2 6.5 57.4 15.2 65 26 65s19.5-7.6 19.5-18.8c0-9-6.1-16.6-14.5-19.5v-9.2z"/></clipPath>
+      </defs>
+      <!-- cork and wax-sealed twine -->
+      <path d="M21.2 3.6c0-1.4 9.6-1.4 9.6 0l1 8.6H20.2z" fill="url(#pc)" stroke="#2b1a0c" stroke-width=".7"/>
+      <path d="M22.5 5.2h7M22 7.4h8M21.6 9.6h8.8" stroke="#3a2412" stroke-width=".5" opacity=".7"/>
+      <!-- glass body -->
+      <path d="M19.6 12.2h12.8c1 0 1.6.7 1.6 1.6s-.6 1.6-1.6 1.6H31v11.3c8.4 2.9 14.5 10.5 14.5 19.5C45.5 57.4 36.8 65 26 65S6.5 57.4 6.5 46.2c0-9 6.1-16.6 14.5-19.5V15.4h-1.4c-1 0-1.6-.7-1.6-1.6s.6-1.6 1.6-1.6z" fill="#0c1418" fill-opacity=".55"/>
+      <!-- liquid, with a meniscus -->
+      <g clip-path="url(#pin)">
+        <path d="M2 39.5c6-2.2 12-2.6 18-1.2s12 1.6 18 .2 9-1.4 12-.4V68H2z" fill="url(#pl)"/>
+        <ellipse cx="26" cy="39.2" rx="19.5" ry="2.6" fill="#ff8a6c" opacity=".55"/>
+        <ellipse cx="26" cy="50" rx="17" ry="13" fill="url(#pglow)"/>
+        <circle cx="19" cy="48" r="1.5" fill="#ffb49c" opacity=".7"/><circle cx="31" cy="55" r="1" fill="#ffb49c" opacity=".6"/><circle cx="24.5" cy="58.5" r=".8" fill="#ffb49c" opacity=".55"/><circle cx="33.5" cy="45.5" r=".7" fill="#ffb49c" opacity=".5"/>
+      </g>
+      <!-- glass thickness, rim and reflections -->
+      <path d="M19.6 12.2h12.8c1 0 1.6.7 1.6 1.6s-.6 1.6-1.6 1.6H31v11.3c8.4 2.9 14.5 10.5 14.5 19.5C45.5 57.4 36.8 65 26 65S6.5 57.4 6.5 46.2c0-9 6.1-16.6 14.5-19.5V15.4h-1.4c-1 0-1.6-.7-1.6-1.6s.6-1.6 1.6-1.6z" fill="url(#pg)" stroke="#c9d6dc" stroke-opacity=".75" stroke-width="1.1"/>
+      <path d="M12.2 40.5c1.4-5 4.6-8.6 9-10.6" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
+      <path d="M11.2 49.5c.2 3.2 1.4 6 3.4 8.2" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M23 17.2v7.6" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M39.5 52c-1 3.4-3.2 6-6.2 7.8" fill="none" stroke="#ff9d8a" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"/>
+      <!-- twine round the neck with a small tag -->
+      <path d="M20.4 20.6c3.6 1.5 7.6 1.5 11.2 0M20.4 22.4c3.6 1.5 7.6 1.5 11.2 0" fill="none" stroke="#b08a52" stroke-width="1.1"/>
+      <path d="M31.4 22l5.2 4.2" stroke="#b08a52" stroke-width=".9"/><path d="M35.4 25.2l5 1-1.2 5.2-5-1.2z" fill="#d8c59a" stroke="#5a4526" stroke-width=".6"/>
+    </svg></div><div><span id="fn">4</span><small>E 紅藥水</small></div></div>
+  <div id="boss">
+    <div id="bname"><div><span id="bn">守墓騎士・瓦爾岡</span><span id="pips"><b></b><b></b><b></b></span></div><span class="p" id="bsub"></span></div>
+    <div id="bdmg">0</div>
+    <div class="hp"><div class="bar"><i id="bhpG"></i><i id="bhp"></i></div></div>
+    <div class="po"><div class="bar"><i id="bpo"></i></div></div>
+    <div id="bmove"></div>
+  </div>
+  <div id="lock"></div>
+  <div id="prompt">左鍵　處決</div>
+  <div id="ctexts"><div class="ct"><span></span></div><div class="ct"><span></span></div><div class="ct"><span></span></div><div class="ct"><span></span></div><div class="ct"><span></span></div></div>
+  <div id="keys2">
+    <h4>操作提示 <small>（H 隱藏）</small></h4>
+    <p><b>左鍵</b>輕攻擊</p><p><b>R</b>重攻擊</p><p><b>F</b>跳劈</p>
+    <p id="kblock"><b>右鍵按住</b>格擋・瞬按彈反</p><p><b>空白鍵</b>翻滾閃避</p><p><b>Shift</b>衝刺</p>
+    <p><b>E</b><span id="kflask">喝藥</span></p><p><b>Q</b>鎖定王　<i id="lockst">未鎖定</i></p>
+    <p class="tip">劍發亮、金屬聲＝要出手了，可格擋或翻滾</p>
+    <p class="tip" style="color:#e0786c">眼睛與劍轉紅、招式名為紅字＝無法格擋，只能翻滾</p>
+    <p class="tip">彈反成功：王踉蹌後退，此時攻擊傷害 ×1.6，並大幅累積架勢</p>
+  </div>
+</div>
+<div class="cinebar t"></div><div class="cinebar b"></div><div id="skip">空白鍵 略過</div>
+<svg width="0" height="0" style="position:absolute"><filter id="rough" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<div id="banner"></div>
+<div id="victory">
+  <div class="vline"></div>
+  <h1>王　已　殞　落</h1>
+  <h3>灰燼王座，再無守墓之人</h3>
+  <div class="vline"></div>
+  <div id="vstat"></div>
+  <p class="vhint">……但那道黑影，並沒有消散。</p>
+  <p class="vagain">點擊滑鼠　再戰一次</p>
+</div>
+<div id="pause">點擊畫面繼續</div>
+<div id="start">
+  <h1>灰燼王座</h1>
+  <h2>ASHEN THRONE</h2>
+  <div id="keys">
+    <b>W A S D</b><span>移動</span>
+    <b>滑鼠</b><span>360 度自由轉動視角</span>
+    <b>左鍵</b><span>輕攻擊（可連段三下）／衝刺中＝衝刺斬</span>
+    <b>R 或 滑鼠中鍵</b><span>重攻擊（可連段）</span>
+    <b>F</b><span>跳躍下劈</span>
+    <b>右鍵（按住）</b><span>格擋　・　在被擊中前一瞬間按下＝彈反</span>
+    <b>空白鍵</b><span>翻滾（有無敵時間）</span>
+    <b>Shift（按住）</b><span>衝刺</span>
+    <b>Q</b><span>鎖定王（鏡頭自動跟隨，動滑鼠可暫時自由看）</span>
+    <b>H</b><span>顯示／隱藏戰鬥中的按鍵提示</span>
+    <b>E</b><span>喝紅藥水回血</span>
+  </div>
+  <div id="qual">畫質　<button data-q="low">低</button><button data-q="mid">中</button><button data-q="high" class="sel">高</button></div>
+  <button id="go">載入中</button>
+  <div id="ld"><i></i></div><div id="ldt"></div>
+</div>
+<script>
+  // Plain (non-module) script: reports why loading is stuck instead of showing a spinner forever.
+  (function () {
+    var t = document.getElementById('ldt'), go = document.getElementById('go');
+    function say(m) { t.style.opacity = 1; t.style.color = '#ffb380'; t.style.fontSize = '15px'; t.style.lineHeight = '1.9'; t.innerHTML = m; }
+    window.__say = say;
+    if (location.protocol === 'file:') {
+      go.textContent = '無法載入';
+      say('這個遊戲不能直接雙擊 index.html 開啟（瀏覽器會擋下檔案讀取）。<br>請雙擊資料夾裡的 start_game.bat，<br>或在 Chrome／Edge 網址列輸入 http://localhost:8123/');
+      return;
+    }
+    window.addEventListener('error', function (e) { if (!window.G || !window.G.started) say('載入錯誤：' + (e.message || (e.target && (e.target.src || e.target.href)) || '未知')); }, true);
+    window.addEventListener('unhandledrejection', function (e) { if (!window.G || !window.G.started) say('載入錯誤：' + (e.reason && e.reason.message || e.reason)); });
+    setTimeout(function () { if (!go.classList.contains('ready') && !t.textContent) say('載入時間比預期久，素材約 40MB，請再等一下。<br>超過一分鐘仍沒反應，請按 F5 重新整理。'); }, 15000);
+  })();
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
