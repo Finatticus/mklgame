@@ -139,7 +139,7 @@ export class Cape {
       v.lerpVectors(L, R, u); v.y += (N.y - v.y) * arc * 0.55 + 0.05 * size; v.x -= sn * (back + 0.07 * size * arc); v.z -= cs * (back + 0.07 * size * arc);
     }
     const top = this.pins[0].distanceTo(this.pins[sx]), h = this.len * this.scale / sy;
-    if (!isFinite(top) || !isFinite(p[p.length - 1]) || !isFinite(p[4])) { if (!isFinite(top)) return; this.init = false; } // never let a bad frame poison the cloth
+    if (!isFinite(top) || !isFinite(p[p.length - 1]) || !isFinite(p[4])) { if (!isFinite(top)) { this.mesh.visible = false; return; } this.init = false; } // never let a bad frame poison the cloth
     if (!this.init || this.pins[0].distanceToSquared(_a.set(p[0], p[1], p[2])) > 9) { // (re)hang it straight down
       for (let j = 0; j <= sy; j++) for (let i = 0; i <= sx; i++) { const k = (j * W + i) * 3, v = this.pins[i]; p[k] = q[k] = v.x - sn * j * 0.01; p[k + 1] = q[k + 1] = Math.max(0.03, v.y - j * h); p[k + 2] = q[k + 2] = v.z - cs * j * 0.01; }
       this.init = true;

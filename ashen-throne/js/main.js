@@ -461,7 +461,7 @@ function playerPost(dt) {
   hurtBoss(def.dmg, def.post, pt, def.heavy);
 }
 function hurtPlayer(dmg, from, o = {}) {
-  const P = player; if (P.state === 'dead' || P.inv > 0) return false;
+  const P = player; if (P.state === 'dead' || P.inv > 0) return false; if (!isFinite(dmg)) dmg = 25;
   if (P.iframe) { if (P.state === 'roll' && !(G.dodgeT > 0)) { ctext('閃　避', 'good'); G.dodgeT = 0.5; G.slowT = Math.max(G.slowT, 0.12); G.slowF = 0.45; } return false; }
   const dirTo = Math.atan2(from.x - P.pos.x, from.z - P.pos.z), facing = Math.abs(angDiff(P.yaw, dirTo)) < 1.9;
   const pt = o.point || tmp.copy(P.pos).setY(1.2).clone(), away = fwdOf(dirTo, new V3()).multiplyScalar(-1);
@@ -503,14 +503,14 @@ const BATK = {
   punch: { clip: 'Melee_Hook', speed: 0.7, wind: 0.8, dmg: 13, minD: 0, maxD: 3.2, w: 1.6, ph: [1, 2], fist: true },
   heavy: { clip: 'Sword_Heavy_Combo', speed: 0.92, wind: 0.7, dmg: 25, minD: 0, maxD: 6.6, w: 3.2, ph: [2, 3] },
   wave: { clip: 'Sword_Regular_B', speed: 0.5, wind: 0.6, dmg: 16, minD: 8, maxD: 30, w: 3, ph: [2, 3], proj: true },
-  leap: { custom: leapAtk, minD: 7, maxD: 30, w: 2.6, ph: [2, 3] },
+  leap: { custom: leapAtk, dmg: 30, knock: true, unb: true, minD: 7, maxD: 30, w: 2.6, ph: [2, 3] },
   blink: { custom: blinkAtk, minD: 0, maxD: 30, w: 2.2, ph: [3] },
   volley: { custom: volleyAtk, minD: 5, maxD: 30, w: 2.8, ph: [3] },
   cage: { custom: cageAtk, minD: 0, maxD: 30, w: 2.6, ph: [3] },
   cross: { custom: crossAtk, minD: 4, maxD: 30, w: 2.6, ph: [3] },
   charge: { clip: 'Shield_Dash', speed: 0.8, wind: 0.55, dmg: 22, knock: true, minD: 6, maxD: 13, w: 2.2, ph: [1, 2], lunge: 11, fist: true },
   gust: { custom: gustAtk, minD: 0, maxD: 9, w: 2.0, ph: [2] },
-  aerial: { custom: aerialAtk, minD: 0, maxD: 30, w: 2.6, ph: [2, 3] },
+  aerial: { custom: aerialAtk, dmg: 34, knock: true, unb: true, minD: 0, maxD: 30, w: 2.6, ph: [2, 3] },
   breath: { custom: breathAtk, minD: 3, maxD: 12, w: 2.4, ph: [2, 3] },
   nova: { custom: novaAtk, minD: 0, maxD: 8.5, w: 1.8, ph: [3] },
   rain: { custom: rainAtk, minD: 0, maxD: 30, w: 1.8, ph: [3] },
@@ -871,7 +871,7 @@ function bossPost(dt) {
   const B = boss, P = player; updateBlade(B.A);
   B.trail.update(dt, B.A.bb, B.A.bt, B.trailOn && !B.hidden);
   B.A.bones.spine_03.getWorldPosition(tmp); tmp.y += 0.15;
-  B.cape.mesh.visible = !B.hidden && B.cape.reveal > 0.01 && B.cape.burn < 0.99; B.cape.update(dt, B.A, B.yaw, 0.14 * B.grow + 0.75 * clamp(B.mv.back, 0, 1), 2.4 * B.grow);
+  B.cape.mesh.visible = !B.hidden && B.cape.reveal > 0.01 && B.cape.burn < 0.99; B.cape.update(dt, B.A, B.yaw, 0.14 * B.grow, 2.4 * B.grow);
   if (B.phase >= 2 && B.alive && !B.hidden) { const n = Q.parts * 1.2; for (let i = 0; i < n; i++) { tmp.lerpVectors(B.A.bb, B.A.bt, Math.random()); const c = B.glowC; fire.spawn(tmp.x, tmp.y, tmp.z, rnd(-0.4, 0.4), rnd(0.5, 2), rnd(-0.4, 0.4), rnd(0.25, 0.55), rnd(0.18, 0.36), c[0], c[1], c[2], 0.3, 0, 0.5, -0.7); } }
   if (B.phase >= 2 && B.alive && !B.hidden) { // burning pauldrons and crown, embers shed by the cloak
     const c = B.glowC;
@@ -885,7 +885,7 @@ function bossPost(dt) {
   else if (P.y < 1.0) { pt = bladeTouch(B.A, P, 0.85, 2.7);
     // the sword is huge and often passes over a man's head: if you are inside its sweep and in front of him, it connects
     if (!pt && B.atk.sw) { const dd = dist2(B.pos, P.pos), aa = Math.abs(angDiff(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z))); if (dd < B.atk.sw.reach * B.grow && aa < 1.2) pt = tmp.copy(P.pos).setY(1.3).clone(); } }
-  if (pt) { if (hurtPlayer(def.dmg * PH[B.phase].dmg, B.pos, { knock: def.knock, unb: def.unb, point: pt, melee: true })) B.atk.hit = true; }
+  if (pt) { if (hurtPlayer((def.dmg || 30) * PH[B.phase].dmg, B.pos, { knock: def.knock, unb: def.unb, point: pt, melee: true })) B.atk.hit = true; }
 }
 function bossRecoil(dir) { // parried: the blade is knocked wide and the boss staggers back, open to a punish
   const B = boss; if (!B.alive || B.state === 'stun' || B.state === 'trans' || B.state === 'down' || B.hidden) return;
@@ -1412,18 +1412,18 @@ function bindInput() {
   document.addEventListener('pointerlockerror', () => { /* browser needs ~1s after Esc before re-locking; the player just clicks again */ });
 }
 function updateCamera(dt) {
-  const P = player, B = boss, locked = G.lock && B.alive && !B.hidden && P.state !== 'dead';
-  const d = dist2(P.pos, B.pos);
+  const P = player, B = boss, up = B.alive && !B.hidden && B.state === 'atk' ? clamp(B.pos.y / 4, 0, 1) : 0, locked = (G.lock || up > 0.1) && B.alive && !B.hidden && P.state !== 'dead';
+  const d = dist2(P.pos, B.pos); G.airK = (G.airK || 0) + (up - (G.airK || 0)) * (1 - Math.exp(-2.5 * dt)); const air = G.airK;
   G.lookT = (G.lookT || 0) - dt;
-  if (locked && G.lookT <= 0) { const want = Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z); cam.yaw += angDiff(cam.yaw, want) * (1 - Math.exp(-5.5 * dt)); cam.pitch += (0.1 + clamp((7 - d) * 0.02, 0, 0.1) + clamp(B.pos.y * 0.03, 0, 0.2) - cam.pitch) * (1 - Math.exp(-4 * dt)); }
+  if (locked && G.lookT <= 0) { const want = Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z); cam.yaw += angDiff(cam.yaw, want) * (1 - Math.exp(-5.5 * dt)); cam.pitch += (0.1 + clamp((7 - d) * 0.02, 0, 0.1) + air * 0.3 - cam.pitch) * (1 - Math.exp(-4 * dt)); }
   tmp.copy(P.pos); tmp.y = 1.5 + P.y * 0.6 + (B.alive && !B.hidden ? clamp((11 - d) / 8, 0, 1) * 0.9 : 0); cam.pivot.lerp(tmp, 1 - Math.exp(-13 * dt));
-  const near = B.alive && !B.hidden ? clamp((11 - d) / 8, 0, 1) : 0, wantDist = 5.9 + near * 3.3 * (0.6 + 0.4 * B.grow); cam.dist += (wantDist - cam.dist) * (1 - Math.exp(-3 * dt));
+  const near = B.alive && !B.hidden ? clamp((11 - d) / 8, 0, 1) : 0, wantDist = 5.9 + near * 3.3 * (0.6 + 0.4 * B.grow) + air * 6; cam.dist += (wantDist - cam.dist) * (1 - Math.exp(-3 * dt));
   const cp = Math.cos(cam.pitch); tmp.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
   let dd = cam.dist; tmp2.copy(cam.pivot).addScaledVector(tmp, dd).add(tmp3.set(Math.cos(cam.yaw) * 0.85, 0.25, -Math.sin(cam.yaw) * 0.85));
   for (let i = 0; i < 8 && Math.hypot(tmp2.x, tmp2.z) > 20.2; i++) { dd *= 0.85; tmp2.copy(cam.pivot).addScaledVector(tmp, dd); }
   tmp2.y = Math.max(0.35, tmp2.y);
   if (locked && G.lookT <= 0) { tmp.copy(B.pos); tmp.y += 2.9; tmp.lerp(cam.pivot, 0.62); } else tmp.copy(cam.pivot);
-  if (B.alive && !B.hidden && B.pos.y > 1.5) { tmp3.copy(B.pos); tmp3.y += 2.5; tmp.lerp(tmp3, 0.42 * clamp(B.pos.y / 6, 0, 1)); }
+  if (air > 0.001) { tmp3.copy(cam.pivot).lerp(B.pos, 0.5); tmp3.y = 4.4; tmp.lerp(tmp3, air); } // far and high enough that the hero at the bottom and the king overhead are both in frame
   cam.look.lerp(tmp, 1 - Math.exp(-10 * dt));
   G.trauma = Math.max(0, G.trauma - dt * 1.7); const s = G.trauma * G.trauma, t = performance.now() * 0.001;
   camera.position.set(tmp2.x + Math.sin(t * 61) * s * 0.3, tmp2.y + Math.sin(t * 73 + 2) * s * 0.3, tmp2.z + Math.sin(t * 67 + 4) * s * 0.3);
@@ -1431,7 +1431,7 @@ function updateCamera(dt) {
     camera.position.lerpVectors(c.p, tmp2.copy(camera.position), b); c.l.lerp(cam.look, b); camera.lookAt(c.l); if (c.t >= c.dur) endCine(); }
   else camera.lookAt(cam.look);
   camera.rotation.z += Math.sin(t * 57) * s * 0.04;
-  G.fovKick = (G.fovKick || 0) * Math.exp(-9 * dt); camera.fov = 54 - G.fovKick; camera.updateProjectionMatrix(); G.fl.intensity *= Math.exp(-20 * dt);
+  G.fovKick = (G.fovKick || 0) * Math.exp(-9 * dt); camera.fov = 54 + 8 * (G.airK || 0) - G.fovKick; camera.updateProjectionMatrix(); G.fl.intensity *= Math.exp(-20 * dt);
 }
 function hud(dt) {
   const P = player, B = boss, bar = (id, v) => { $(id).style.transform = 'scaleX(' + clamp(v, 0, 1) + ')'; };
