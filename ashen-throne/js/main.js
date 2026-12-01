@@ -475,7 +475,7 @@ function hurtPlayer(dmg, from, o = {}) {
     if (P.st <= 0) { ctext('架勢崩潰', 'bad'); setP('hit'); P.stunDur = 1.0; play(P.A, 'Hit_Head', { fade: 0.05, speed: 0.6 }); sfx.hit(0.6, true); }
     if (P.hp <= 0) killPlayer(); return true;
   }
-  P.hp -= dmg; G.stat.hits++; sfx.hit(0.9, true); sfx.smp(['blade_01', 'blade_02', 'blade_03'], 0.9, 0.8); shake(0.6); G.hitstop = 0.09; G.flash = 0.6; grade.uniforms.uFlash.value.set(0.9, 0.02, 0.0, 0);
+  P.hp -= dmg; G.stat.hits++; sfx.hit(0.9, true); sfx.smp(['blade_01', 'blade_02', 'blade_03'], 0.9, 0.8); shake(0.6); G.hitstop = 0.09; G.flash = 0.3; grade.uniforms.uFlash.value.set(0.7, 0.02, 0.0, 0);
   blood(pt, 26, away); P.imp.addScaledVector(away, o.knock ? 9 : 4.5); P.inv = Math.max(P.inv, 0.45); // a moment of mercy after any hit so multi-hit attacks cannot stack instantly
   if (P.hp <= 0) { killPlayer(); return true; }
   if (o.knock) { setP('down'); P.up = false; play(P.A, 'Hit_Knockback', { fade: 0.06 }); P.yaw = dirTo; }
