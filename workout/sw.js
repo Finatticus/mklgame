@@ -1,9 +1,10 @@
 /* Service worker：快取 App 外殼，API 一律走網路 */
-const CACHE = 'workout-v2.12.1';
+const CACHE = 'workout-v2.13.0';
 const SHELL = [
   './', './index.html', './css/app.css', './css/v2.css', './css/compact.css', './css/tone.css',
   './js/config.js', './js/schema.js', './js/seed.js', './js/data/exercises.js', './js/data/poses.js', './js/data/foods.js', './js/api.js', './js/charts.js',
   './js/core.js', './js/inbody.js', './js/weight.js', './js/training.js', './js/food.js', './js/review.js', './js/home.js', './js/main.js',
+  './js/kb.js', './js/data/kb/kb-01.js', './js/data/kb/kb-02.js', './js/data/kb/kb-03.js', './js/data/kb/kb-04.js', './js/data/kb/kb-05.js', './js/data/kb/kb-06.js', './js/data/kb/kb-07.js', './js/data/kb/kb-08.js', './js/data/kb/kb-09.js', './js/data/kb/kb-10.js', './js/data/kb/kb-11.js', './js/data/kb/kb-12.js', './js/data/kb/kb-13.js', './js/data/kb/kb-14.js', './js/data/kb/kb-15.js', './js/data/kb/kb-16.js', './js/data/kb/kb-17.js', './js/data/kb/kb-18.js', './js/data/kb/kb-19.js', './js/data/kb/kb-20.js', './js/data/kb/kb-21.js', 
   './manifest.webmanifest', './icons/icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png',
 ];
 

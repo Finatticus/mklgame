@@ -95,6 +95,7 @@
       </header>
       ${W.S.backendOld ? `<div class="notice err">${icon('warn')}<div><b>後端需要更新</b><br>請依 README 把新版 Code.gs 貼到 Apps Script 並部署新版本，體重、訓練、飲食才能儲存。</div></div>` : ''}
       <div class="tiles">${tiles.map(([h, ic, l, soon, tone]) => `<a class="tile ${soon ? 'soon' : 'tone-' + tone}" ${h ? `href="${h}"` : ''}><span class="tile-ic">${icon(ic)}</span><b>${l}</b><span>${soon ? '即將推出' : '&nbsp;'}</span></a>`).join('')}</div>
+      <a class="kb-entry" href="#/kb">${icon('search')}<span>有問題？搜尋知識庫</span><em>減脂・飲食・訓練問答</em></a>
       ${seed}${today}${weightCard}${weekCard}${ibCard}
       ${ib ? insight(ib) : ''}
       <div class="foot-space"></div>`;
