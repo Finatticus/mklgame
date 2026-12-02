@@ -12,6 +12,7 @@ import { Sfx } from './audio.js';
 import { Particles, Trail, Rings, Cape, Wing, GradeShader } from './fx.js';
 import { buildWorld, ARENA_R } from './world.js';
 import { buildCathedral } from './world2.js';
+import { FireFx } from './vfx.js';
 import { QUEEN, Gown, Sleeve, Eclipse, buildQueenParts, makeGlaive } from './queen.js';
 
 const $ = id => document.getElementById(id);
@@ -88,7 +89,7 @@ $('go').onclick = () => { try { if (!G.noLock) { sfx.init(); sfx.decode(assets.s
 // =====================================================================
 // engine globals
 // =====================================================================
-let renderer, scene, camera, composer, bloom, grade, world, fire, smoke, rings;
+let renderer, scene, camera, composer, bloom, grade, world, fire, smoke, rings, vfx;
 let player, boss;
 const cam = { yaw: 0, pitch: 0.18, pivot: new V3(0, 1.5, 11), look: new V3(0, 1.5, 0), dist: 4.4 };
 const projectiles = [], hazards = [];
@@ -128,8 +129,9 @@ function init() {
       smoke.spawn(pos.x + sx * r0, rnd(0.1, 0.5), pos.z + cz * r0, sx * v, rnd(0.2, 1.4), cz * v, dur * rnd(1.4, 2.2), rnd(0.5, 1.1), 0.17, 0.16, 0.15, 0.26 * op, 0, 2.4, 2.2);
       if (i % 3 === 0) fire.spawn(pos.x + sx * r0, rnd(0.1, 0.6), pos.z + cz * r0, sx * v * 1.15, rnd(0.5, 2.5), cz * v * 1.15, dur * rnd(0.8, 1.3), rnd(0.05, 0.1), color[0], color[1], color[2], op, 6, 1.6); }
   };
-  G.smolder = []; rings.disc = (pos, r, dur) => { G.smolder.push({ pos: pos.clone(), r, t: 0, dur }); return {}; };
-  rings.clear = () => { G.smolder.length = 0; };
+  vfx = new FireFx(scene); vfx.boost = G.moon ? 1.6 : 1; G.fxC = () => { const c = boss.glowC; return boss.q && boss.phase === 1 ? [c[0] * 0.3, c[1] * 0.7, c[2] * 1.6] : c; };
+  G.smolder = []; rings.disc = (pos, r, dur) => { G.smolder.push({ pos: pos.clone(), r, t: 0, dur }); vfx.zone(pos, r, dur, boss ? G.fxC() : [2, 0.8, 0.2]); return {}; }; // every danger zone is ringed with real flame
+  rings.clear = () => { G.smolder.length = 0; vfx.clear(); };
   buildPlayer(); buildBoss(); buildSoul();
   scene.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = 0.55; });
   resetFight();
@@ -971,10 +973,10 @@ function bossKnockdown() { const B = boss; if (!B.alive || B.state === 'trans') 
 
 // ---- special attacks ----
 function aoe(p, r, dmg, o = {}) {
-  const P = player, c = boss.glowC.map(v => v * 1.2);
+  const P = player, c = boss.glowC.map(v => v * 1.2); vfx.burst(p, r * 0.82, G.fxC(), 2.6 + r * 0.9);
   rings.ring(p, r * 0.2, r, 0.45, c, 1); rings.ring(p, r * 0.1, r * 0.8, 0.7, c, 0.5);
   if (!o.quiet) { sfx.boom(0.8); sfx.smp(['stones_01', 'stones_02', 'stones_03'], 1, 0.7); sfx.smp(['spell_fire_03', 'spell_fire_05'], 0.7, 0.8); shake(0.9, p); dustBurst(p, 40, r * 1.4); }
-  const n = Q.parts * r * 14; for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), rr = rnd(0, r); fire.spawn(p.x + Math.sin(a) * rr, 0.1, p.z + Math.cos(a) * rr, Math.sin(a) * 2, rnd(2, 8), Math.cos(a) * 2, rnd(0.3, 0.8), rnd(0.3, 0.7), c[0], c[1], c[2], 0.7, 0, 1, -0.6); }
+  const n = Q.parts * r * 5; for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), rr = rnd(0, r); fire.spawn(p.x + Math.sin(a) * rr, 0.1, p.z + Math.cos(a) * rr, Math.sin(a) * 2, rnd(2, 8), Math.cos(a) * 2, rnd(0.3, 0.8), rnd(0.3, 0.7), c[0], c[1], c[2], 0.7, 0, 1, -0.6); }
   if (dist2(P.pos, p) < r + 0.3 && P.y < 1.2) hurtPlayer(dmg * PH[boss.phase].dmg, p, { unb: true, knock: !o.fireFx });
 }
 function leapAtk(dt, d, toP) { // without wings: a heavy jump.  with wings: he beats up into the air, hangs there tracking you, then stoops
@@ -1204,7 +1206,7 @@ function clearHazards() { hazards.length = 0; clearBombs(); if (G.smolder) G.smo
 function updateHazards(dt) {
   const P = player, c = boss.glowC; updateBombs(dt);
   for (let i = G.smolder.length - 1; i >= 0; i--) { // ground heating up before it erupts: glow creeping outward, sparks jumping, smoke
-    const m = G.smolder[i]; m.t += dt; const k = Math.min(1, m.t / m.dur), n = (1.5 + 9 * k * k) * m.r * Q.parts * dt * 60 * 0.5;
+    const m = G.smolder[i]; m.t += dt; const k = Math.min(1, m.t / m.dur), n = (0.5 + 2.2 * k * k) * m.r * Q.parts * dt * 60 * 0.5;
     for (let j = 0; j < n; j++) { const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * m.r * (0.35 + 0.65 * k);
       fire.spawn(m.pos.x + Math.sin(a) * r, 0.05, m.pos.z + Math.cos(a) * r, 0, rnd(0.2, 0.8 + 3 * k), 0, rnd(0.25, 0.6), rnd(0.12, 0.3), c[0] * (0.6 + k), c[1] * (0.6 + k), c[2] * (0.6 + k), 0.5 + 0.4 * k, 0, 1, -0.6);
       if (Math.random() < 0.25 * k) fire.spawn(m.pos.x + Math.sin(a) * r, 0.1, m.pos.z + Math.cos(a) * r, rnd(-1, 1), rnd(2, 5), rnd(-1, 1), rnd(0.3, 0.6), 0.05, c[0] * 2, c[1] * 2, c[2] * 2, 1, 12, 0.5); }
@@ -1220,8 +1222,8 @@ function updateHazards(dt) {
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t += dt;
     if (h.t >= h.delay) {
-      hazards.splice(i, 1); sfx.fire(0.35, 0.6); sfx.smp(['spell_fire_01', 'spell_fire_02', 'spell_fire_05'], 0.7, 1); shake(0.3, h.pos); rings.ring(h.pos, 0.3, h.r * 1.2, 0.4, [c[0] * 2, c[1] * 2, c[2] * 2], 1);
-      for (let j = 0; j < 70 * Q.parts; j++) { const a = rnd(0, 6.28), r = rnd(0, h.r * 0.8); fire.spawn(h.pos.x + Math.sin(a) * r, rnd(0, 0.5), h.pos.z + Math.cos(a) * r, 0, rnd(5, 16), 0, rnd(0.3, 0.7), rnd(0.25, 0.6), c[0] * 1.4, c[1] * 1.4, c[2] * 1.4, 0.5, 0, 1.5, -0.6); }
+      hazards.splice(i, 1); vfx.burst(h.pos, h.r, G.fxC()); sfx.fire(0.35, 0.6); sfx.smp(['spell_fire_01', 'spell_fire_02', 'spell_fire_05'], 0.7, 1); shake(0.3, h.pos); rings.ring(h.pos, 0.3, h.r * 1.2, 0.4, [c[0] * 2, c[1] * 2, c[2] * 2], 1);
+      for (let j = 0; j < 22 * Q.parts; j++) { const a = rnd(0, 6.28), r = rnd(0, h.r * 0.8); fire.spawn(h.pos.x + Math.sin(a) * r, rnd(0, 0.5), h.pos.z + Math.cos(a) * r, 0, rnd(5, 16), 0, rnd(0.3, 0.7), rnd(0.25, 0.6), c[0] * 1.4, c[1] * 1.4, c[2] * 1.4, 0.5, 0, 1.5, -0.6); }
       if (dist2(P.pos, h.pos) < h.r && P.y < 1.2) hurtPlayer(h.dmg * PH[boss.phase].dmg, h.pos, { unb: true });
     }
   }
@@ -1622,7 +1624,7 @@ function tick(dtR, now, skipRender) {
   P.A.root.updateMatrixWorld(true); B.A.root.updateMatrixWorld(true);
   playerPost(dt); bossPost(dt); updateHazards(dt); updateSoul(dt); waterFx(dt);
   if (B.alive && !G.cine && !['sleep', 'intro', 'wake'].includes(B.state) && P.state !== 'dead') G.stat.time += dtR;
-  world.update(dt, Q.parts); fire.update(dt); smoke.update(dt); rings.update(dt);
+  world.update(dt, Q.parts); fire.update(dt); smoke.update(dt); rings.update(dt); vfx.update(dt);
   updateCamera(dtR); hud(dtR);
   // grade
   const u = grade.uniforms; u.uTime.value = now * 0.001; G.flash = Math.max(0, G.flash - dtR * 2.2); u.uFlash.value.w = G.flash;
