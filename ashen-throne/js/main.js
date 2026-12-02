@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.47　2026-12-02';
+const VERSION = 'v1.48　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -148,7 +148,13 @@ function init() {
   vfx = new FireFx(scene, G.moon); vfx.boost = G.moon ? 1.6 : 1; vfx.real = G.real = new RealFx(scene, assets.vfx, Q.parts); if (G.moon) for (const sp of [G.real.flames, G.real.balls, G.real.explo]) { sp.mesh.material.uniforms.uGain.value *= 1.35; if (sp.mesh.material.uniforms.uOcc) sp.mesh.material.uniforms.uOcc.value = 0.7; } G.real.dimFlash = G.moon; /* her hall is bright: the flame has to be brighter to read against white marble */   { const c2 = document.createElement('canvas'); c2.width = c2.height = 256; const x2 = c2.getContext('2d'); x2.fillStyle = '#808080'; x2.fillRect(0, 0, 256, 256); for (let i = 0; i < 520; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = rnd(5, 26), v = Math.floor(Math.random() * 256), gr = x2.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.9)'); gr.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)'); x2.fillStyle = gr; x2.fillRect(px - r, py - r, r * 2, r * 2); } G.dzTex = new THREE.CanvasTexture(c2); G.dzTex.wrapS = G.dzTex.wrapT = THREE.RepeatWrapping; G.dzTex.repeat.set(2, 2); }
   G.debris = []; G.debrisGeo = new THREE.BoxGeometry(1, 1, 1); G.debrisMat = steelMat(0x2a2a30, 0.5, 1);
   G.walls = []; if (G.moon) { G.tide = new Tide(scene); buildSaintProps(); } { const cm = crescent(); cm.visible = false; scene.add(cm); } G.fxC = () => { const c = boss.glowC; return boss.q && boss.phase === 1 ? [c[0] * 0.3, c[1] * 0.7, c[2] * 1.6] : c; };
-  G.smolder = []; rings.disc = (pos, r, dur) => { G.smolder.push({ pos: pos.clone(), r, t: 0, dur }); vfx.zone(pos, r, dur, boss ? G.fxC() : [2, 0.8, 0.2]); return {}; }; // every danger zone is ringed with real flame
+  G.smolder = []; const disc0 = rings.disc.bind(rings); rings.disc = (pos, r, dur) => { G.smolder.push({ pos: pos.clone(), r, t: 0, dur }); vfx.zone(pos, r, dur, boss ? G.fxC() : [2, 0.8, 0.2]);
+    if (G.moon && boss) { const c0 = G.fxC(), mx = Math.max(c0[0], c0[1], c0[2], 0.001), c = [c0[0] / mx, c0[1] / mx, c0[2] / mx];
+      disc0(pos, r, dur, [c[0] * 0.5 + 0.08, c[1] * 0.5 + 0.08, c[2] * 0.5 + 0.08], 0.55);
+      rings.list.push({ m: rings._mesh(rings.ringGeo, [c[0] * 1.6 + 0.3, c[1] * 1.6 + 0.3, c[2] * 1.6 + 0.3], pos, 0.07), r0: r * 1.22, r1: r * 0.3, dur, t: 0, op: 0.95, grow: true });
+      rings.list.push({ m: rings._mesh(rings.ringGeo, [c[0] * 1.2 + 0.2, c[1] * 1.2 + 0.2, c[2] * 1.2 + 0.2], pos, 0.065), r0: r * 1.03, r1: r * 1.03, dur, t: 0, op: 0.5, grow: true });
+      const n = Math.round(clamp(r * 6, 8, 22) * Q.parts); for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), rr = r * rnd(0.55, 1); fire.spawn(pos.x + Math.sin(a) * rr, rnd(0.05, 0.3), pos.z + Math.cos(a) * rr, 0, rnd(0.9, 2.4), 0, rnd(0.5, 1) * Math.min(dur, 1.6), rnd(0.05, 0.09), c[0] * 2 + 0.4, c[1] * 2 + 0.4, c[2] * 2 + 0.4, 1); } }
+    return {}; }; // every danger zone is ringed with real flame
   rings.clear = () => { G.smolder.length = 0; vfx.clear(); };
   buildPlayer(); { const keep = [assets.ptex.mn, assets.ptex.ma]; if (G.moon) { assets.ptex.mn = assets.fine.gn; assets.ptex.ma = assets.fine.ga; } buildBoss(); assets.ptex.mn = keep[0]; assets.ptex.ma = keep[1]; } buildSoul();
   try { renderer.compile(scene, camera); } catch (e) { } // build every shader now, behind the start screen, instead of stalling the first seconds of play
@@ -481,7 +487,7 @@ function playerLogic(dt) {
       else if (tc < first && mv.lengthSq() > 0.01 && !P.aim) P.yaw = turn(P.yaw, Math.atan2(mv.x, mv.z), 8 * dt);
       const d = dist2(P.pos, B.pos), lunge = def.lunge || 1.5, lw0 = first - 0.22 * def.speed, lw1 = first + 0.1;
       if (tc > lw0 && tc < lw1 && (d > B.r + 1.25 || !B.alive)) P.pos.addScaledVector(fwdOf(P.yaw, tmp), lunge / ((lw1 - lw0) / def.speed) * dt);
-      if (def.hop) { const k = clamp(tc / first, 0, 1); P.y = Math.sin(k * Math.PI) * def.hop; if (k >= 1 && !a.landed) { a.landed = true; dustBurst(P.pos, 14, 2.5); shake(0.25); sfx.hit(0.5, true); } }
+      if (def.hop) { const k = clamp(tc / first, 0, 1); P.y = Math.sin(k * Math.PI) * def.hop; if (k >= 1 && !a.landed) { a.landed = true; dustBurst(P.pos, 14, 2.5); shake(0.14); sfx.hit(0.5, true); } }
       if (wi >= 0 && a.wi !== wi) { a.hit = false; sfx.smp(['swing_01', 'swing_02', 'swing_03'], def.heavy ? 0.9 : 0.7, def.heavy ? 0.82 : 1.05); sfx.whoosh(def.heavy ? 0.25 : 0.18, def.heavy ? 260 : 420, def.heavy ? 1300 : 2100, def.heavy ? 0.3 : 0.2); }
       a.wi = wi; P.trailOn = wi >= 0;
       const done = tc >= Math.min(a.to, P.A.swing[def.clip].dur) - 0.03 || (def.tail && tc > last + def.tail);
@@ -541,7 +547,7 @@ function playerPost(dt) {
   if (def.exec) { hurtBoss(B.maxHp * 0.2, 0, pt, true); G.slowT = 0.9; G.slowF = 0.25; shake(0.7); sfx.boom(0.7); bossKnockdown(); return; }
   if (B.state === 'atk' && B.trailOn && !B.atk.hit && B.atk.sw && Math.abs(angDiff(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z))) < 1.3) { // blade meets blade: his swing is turned, yours is spent, and both of you are thrown a step apart
     B.atk.hit = true; ctext('交　鋒', 'gold', pt); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 1, 1.0); sfx.clang(0.55, 1.1); sparks(pt, 90, [3.8, 2.8, 1.2], 13); impact(pt, true); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 0.8, 0.16, [1, 0.8, 0.5], { a: 0.9, gw: 8 });
-    G.hitstop = Math.max(G.hitstop, 0.16); shake(0.55); tmp2.subVectors(P.pos, B.pos).setY(0).normalize(); P.imp.addScaledVector(tmp2, 4.5); addPosture(10 + def.post * 0.5); hurtBoss(def.dmg * 0.5, 0, pt, false); return; }
+    G.hitstop = Math.max(G.hitstop, 0.12); shake(0.34); tmp2.subVectors(P.pos, B.pos).setY(0).normalize(); P.imp.addScaledVector(tmp2, 4.5); addPosture(10 + def.post * 0.5); hurtBoss(def.dmg * 0.5, 0, pt, false); return; }
   hurtBoss(def.dmg, def.post, pt, def.heavy);
 }
 function hurtPlayer(dmg, from, o = {}) {
@@ -551,11 +557,11 @@ function hurtPlayer(dmg, from, o = {}) {
   const pt = o.point || tmp.copy(P.pos).setY(1.2).clone(), away = fwdOf(dirTo, new V3()).multiplyScalar(-1);
   if (P.state === 'block' && !o.unb && facing) {
     if (P.t < 0.25 && !P.noParry && G.time - (P.lastBP ?? -9) < 0.32) { // parry
-      ctext('彈　反', 'gold', pt); G.stat.parry++; sfx.smp(['metal_01', 'metal_02', 'metal_03'], 1, 1.15); sfx.clang(0.6, 1.3); sparks(pt, 110, [3.6, 2.6, 1.1], 13); impact(pt, true); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 1.0, 0.18, [1, 0.85, 0.55], { a: 1, gw: 8 }); G.hitstop = 0.15; shake(0.4); G.flash = 0.35; grade.uniforms.uFlash.value.set(1, 0.9, 0.7, 0);
+      ctext('彈　反', 'gold', pt); G.stat.parry++; sfx.smp(['metal_01', 'metal_02', 'metal_03'], 1, 1.15); sfx.clang(0.6, 1.3); sparks(pt, 110, [3.6, 2.6, 1.1], 13); impact(pt, true); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 1.0, 0.18, [1, 0.85, 0.55], { a: 1, gw: 8 }); G.hitstop = 0.12; shake(0.3); G.flash = 0.35; grade.uniforms.uFlash.value.set(1, 0.9, 0.7, 0);
       if (o.melee && boss.alive) { addPosture(30); bossRecoil(away); }
       if (o.proj) { const pj = o.proj; pj.back = true; pj.hit = true; pj.dir.subVectors(boss.pos, pj.pos).setY(0).normalize(); pj.speed = 27; pj.life = 2.2; pj.m.rotation.y = Math.atan2(pj.dir.x, pj.dir.z); ctext('反　彈', 'gold', pt); } /* caught on the turn of the blade and sent home */ P.st = Math.min(P.maxSt, P.st + 12); P.inv = 0.25; P.t = 0.1; return true;
     }
-    ctext('格　擋', '', pt); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.8, 0.8); sfx.clang(0.3, 0.8); sparks(pt, 54, [3.0, 2.0, 0.8], 9, away); impact(pt, false, away); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 0.55, 0.14, [1, 0.8, 0.5], { a: 0.8, gw: 7 }); shake(0.34); G.hitstop = 0.07; if (o.melee) boss.cdBonus = 0.5; // steel on steel; and a guard held true buys a breath before his next blow
+    ctext('格　擋', '', pt); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.8, 0.8); sfx.clang(0.3, 0.8); sparks(pt, 54, [3.0, 2.0, 0.8], 9, away); impact(pt, false, away); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 0.55, 0.14, [1, 0.8, 0.5], { a: 0.8, gw: 7 }); shake(0.18); G.hitstop = 0.05; if (o.melee) boss.cdBonus = 0.5; // steel on steel; and a guard held true buys a breath before his next blow
     P.hp -= dmg * 0.12; useSt(dmg * 1.25); P.stDelay = 1.1; P.imp.addScaledVector(away, 5);
     if (P.st <= 0) { ctext('架勢崩潰', 'bad'); setP('hit'); P.stunDur = 1.0; play(P.A, 'Hit_Head', { fade: 0.05, speed: 0.6 }); sfx.hit(0.6, true); }
     if (P.hp <= 0) killPlayer(); return true;
@@ -1023,7 +1029,7 @@ function hurtBoss(dmg, post, pt, heavy) {
   B.hp -= dmg; B.flash = 0.09; addPosture(post * 0.62); if (B.state !== 'trans') B.spasm = Math.max(B.spasm || 0, heavy ? 1 : 0.55);
   sfx.hit(heavy ? 0.8 : 0.55, heavy); sfx.smp(['blade_01', 'blade_02', 'blade_03'], heavy ? 1 : 0.8, heavy ? 0.85 : 1.05); sfx.smp(['metal_01', 'metal_02', 'metal_03'], heavy ? 0.6 : 0.35, heavy ? 0.6 : 0.9);
   if (heavy && Math.random() < 0.6) sfx.smp(['creature_hurt_01', 'creature_hurt_02'], 0.6, 0.6);
-  G.hitstop = Math.max(G.hitstop, heavy ? 0.19 : 0.105); shake(heavy ? 0.7 : 0.4); G.real.puff(pt.x, pt.y, pt.z, 0, 0.6, 0, heavy ? 0.75 : 0.45, 0.15, [1, 0.8, 0.5], { a: 0.85, gw: 7 });
+  G.hitstop = Math.max(G.hitstop, heavy ? 0.13 : 0.06); if (heavy) { shake(G.time - (G.lastShk ?? -9) > 1.5 ? 0.36 : 0.16); G.lastShk = G.time; } G.real.puff(pt.x, pt.y, pt.z, 0, 0.6, 0, heavy ? 0.75 : 0.45, 0.15, [1, 0.8, 0.5], { a: 0.85, gw: 7 });
   const hd = tmp2.subVectors(B.pos, player.pos).setY(0).normalize().clone();
   sparks(pt, heavy ? 46 : 24, [3.4, 2.3, 1.1], heavy ? 11 : 7.5, hd); impact(pt, heavy, hd);
   const firm = B.poiseT > 0; // he has just been staggered: for the next few seconds heavy blows land but do not move him
