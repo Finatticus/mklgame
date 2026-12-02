@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.32　2026-12-02'; // shown on the start screen so an installed copy can be checked against the latest build
+const VERSION = 'v1.33　2026-12-02'; // shown on the start screen so an installed copy can be checked against the latest build
 { const v = document.createElement('div'); v.id = 'ver'; v.textContent = '版本 ' + VERSION; v.style.cssText = 'position:absolute;right:18px;bottom:14px;font-size:13px;letter-spacing:.12em;color:#cfc6b0;opacity:.75'; const st = $('start'); if (st) st.appendChild(v); }
 G.bossId = location.hash.includes('ash') ? 'ash' : 'moon'; G.moon = G.bossId === 'moon';
 // phones and tablets: on-screen controls, HUD scaled to the short side, sharper default resolution (the canvas is few CSS pixels)
@@ -87,7 +87,7 @@ async function load() {
 if (location.protocol !== 'file:') load().catch(e => { console.error(e); $('ldt').textContent = '載入失敗：' + e.message; });
 document.querySelectorAll('#qual button').forEach(b => b.onclick = () => { document.querySelectorAll('#qual button').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); Q = QUAL[b.dataset.q]; });
 document.querySelectorAll('#pick button').forEach(b => { b.classList.toggle('sel', b.dataset.b === G.bossId); b.onclick = () => { G.bossId = b.dataset.b; G.moon = G.bossId === 'moon'; document.querySelectorAll('#pick button').forEach(x => x.classList.toggle('sel', x === b)); }; });
-$('go').onclick = () => { try { if (!G.noLock) { sfx.init(); sfx.decode(assets.snd); } if (G.touch) { document.body.classList.add('play'); if (!G.noLock) { try { const f = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); if (f && f.then) f.then(() => screen.orientation?.lock?.('landscape')?.catch(() => { })).catch(() => { }); } catch (e) { } } } init(); } catch (e) { console.error(e); $('ldt').textContent = '錯誤：' + e.message + '\n' + (e.stack || '').split('\n')[1]; } };
+$('go').onclick = () => { try { if (!G.noLock) { sfx.init(); sfx.decode(assets.snd); } if (G.touch) { document.body.classList.add('play'); if (!G.noLock) { try { const f = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); if (f && f.then) f.then(() => screen.orientation?.lock?.('landscape')?.catch(() => { })).catch(() => { }); } catch (e) { } } } enter(); } catch (e) { console.error(e); $('ldt').textContent = '錯誤：' + e.message + '\n' + (e.stack || '').split('\n')[1]; } };
 
 // =====================================================================
 // engine globals
@@ -153,6 +153,20 @@ function init() {
   if (!G.noLock && !G.touch) lockPointer();
   sfx.startMusic(); sfx.musicVol(0.22, 2);
   G.last = performance.now(); requestAnimationFrame(frame);
+}
+function enter() { // a quiet page of text while everything is built: the press is answered at once, and the cutscene starts clean when you step in
+  const o = document.createElement('div'); o.id = 'loading';
+  o.style.cssText = 'position:fixed;inset:0;z-index:12;background:#030303;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;color:#d9cfb6;transition:opacity 1.2s;padding:0 8vw;font-family:inherit';
+  const lines = G.moon ? ['溺　月　聖　堂', '月被吞沒的那一夜，鐘聲停了。', '水漫過了長椅，燭火卻沒有熄。', '她仍站在祭壇前，低著頭，等月亮回來。'] : ['灰　燼　王　座', '王早已死去，盔甲卻還坐在王座上。', '火盆一盞一盞熄滅，直到有人推開大門。', '黑暗在等一副新的軀殼。'];
+  o.innerHTML = lines.map((t, i) => '<div style="opacity:0;transition:opacity 1.6s ' + (0.15 + i * 0.85) + 's;' + (i ? 'font-size:clamp(14px,2.2vw,20px);letter-spacing:.26em' : 'font-size:clamp(28px,5vw,54px);letter-spacing:.4em;color:#e2cf9c;margin-bottom:12px') + '">' + t + '</div>').join('') + '<div id="ldmsg" style="margin-top:30px;font-size:13px;letter-spacing:.5em;opacity:.6;transition:opacity .6s,color .6s">載　入　中</div>';
+  document.body.appendChild(o); requestAnimationFrame(() => requestAnimationFrame(() => { for (const c of o.children) if (c.id !== 'ldmsg') c.style.opacity = 1; }));
+  const t0 = performance.now(); setTimeout(() => { for (const c of o.children) if (c.id !== 'ldmsg') { c.style.transition = 'none'; c.style.opacity = 1; } }, 4200); // whatever the browser did with the fades, the words are there
+  setTimeout(() => {
+    try { init(); for (let k = 0; k < 3; k++) composer.render(); } catch (e) { console.error(e); $('ldmsg').textContent = '錯誤：' + e.message; $('ldmsg').style.opacity = 1; return; }
+    const go2 = () => { o.removeEventListener('pointerdown', go2); if (!G.noLock && !G.touch) lockPointer(); o.style.opacity = 0; o.style.pointerEvents = 'none'; setTimeout(() => o.remove(), 1300); resetFight(); G.entered = true; G.last = performance.now(); };
+    if (G.noLock) { go2(); return; }
+    setTimeout(() => { const m = $('ldmsg'); m.textContent = '—　點擊畫面　進入　—'; m.style.opacity = 1; m.style.color = '#e2cf9c'; o.addEventListener('pointerdown', go2); }, Math.max(0, 3600 - (performance.now() - t0)));
+  }, 90);
 }
 function lockPointer() { try { const p = renderer.domElement.requestPointerLock?.(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 function resize() {
@@ -990,7 +1004,7 @@ function bossKnockdown() { const B = boss; if (!B.alive || B.state === 'trans') 
 
 // ---- special attacks ----
 function aoe(p, r, dmg, o = {}) {
-  const P = player, c = boss.glowC.map(v => v * 1.2); vfx.burst(p, r * 0.82, G.fxC(), 2.6 + r * 0.9);
+  const P = player, c = boss.glowC.map(v => v * 1.2); vfx.burst(p, r * 0.82, G.fxC(), 2.6 + r * 0.9); waterBurst(p, Math.min(2.2, r * 0.3));
   rings.ring(p, r * 0.2, r, 0.45, c, 1); rings.ring(p, r * 0.1, r * 0.8, 0.7, c, 0.5);
   if (!o.quiet) { sfx.boom(0.8); sfx.smp(['stones_01', 'stones_02', 'stones_03'], 1, 0.7); sfx.smp(['spell_fire_03', 'spell_fire_05'], 0.7, 0.8); shake(0.9, p); dustBurst(p, 40, r * 1.4); }
   const n = Q.parts * r * 5; for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), rr = rnd(0, r); fire.spawn(p.x + Math.sin(a) * rr, 0.1, p.z + Math.cos(a) * rr, Math.sin(a) * 2, rnd(2, 8), Math.cos(a) * 2, rnd(0.3, 0.8), rnd(0.3, 0.7), c[0], c[1], c[2], 0.7, 0, 1, -0.6); }
@@ -1239,7 +1253,7 @@ function updateHazards(dt) {
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t += dt;
     if (h.t >= h.delay) {
-      hazards.splice(i, 1); vfx.burst(h.pos, h.r, G.fxC()); sfx.fire(0.35, 0.6); sfx.smp(['spell_fire_01', 'spell_fire_02', 'spell_fire_05'], 0.7, 1); shake(0.3, h.pos); rings.ring(h.pos, 0.3, h.r * 1.2, 0.4, [c[0] * 2, c[1] * 2, c[2] * 2], 1);
+      hazards.splice(i, 1); vfx.burst(h.pos, h.r, G.fxC()); waterBurst(h.pos, 0.8); sfx.fire(0.35, 0.6); sfx.smp(['spell_fire_01', 'spell_fire_02', 'spell_fire_05'], 0.7, 1); shake(0.3, h.pos); rings.ring(h.pos, 0.3, h.r * 1.2, 0.4, [c[0] * 2, c[1] * 2, c[2] * 2], 1);
       for (let j = 0; j < 22 * Q.parts; j++) { const a = rnd(0, 6.28), r = rnd(0, h.r * 0.8); fire.spawn(h.pos.x + Math.sin(a) * r, rnd(0, 0.5), h.pos.z + Math.cos(a) * r, 0, rnd(5, 16), 0, rnd(0.3, 0.7), rnd(0.25, 0.6), c[0] * 1.4, c[1] * 1.4, c[2] * 1.4, 0.5, 0, 1.5, -0.6); }
       if (dist2(P.pos, h.pos) < h.r && P.y < 1.2) hurtPlayer(h.dmg * PH[boss.phase].dmg, h.pos, { unb: true });
     }
@@ -1483,6 +1497,11 @@ function victoryCine() { // a slow circle round the one left standing, the falle
     if (Math.random() < 0.5 * Q.parts) { const b = rnd(0, 6.283), rr = rnd(0.5, 6); fire.spawn(P.pos.x + Math.sin(b) * rr, rnd(0, 0.4), P.pos.z + Math.cos(b) * rr, rnd(-0.15, 0.15), rnd(0.4, 1.1), rnd(-0.15, 0.15), rnd(3, 6), rnd(0.03, 0.06), 2.6, 1.9, 0.8, 0.9, -0.05, 0.1); } }, 0.1);
   document.body.classList.add('vict');
 }
+function waterBurst(p, k) { // something heavy strikes the pool: a crown of spray, rings, the slap of it
+  if (!world.ripple) return; world.ripple(p.x, p.z, 1.6 + k); sfx.splash(Math.min(0.6, 0.3 + 0.12 * k));
+  for (let i = 0; i < 26 * k * Q.parts; i++) { const a = rnd(0, 6.283), v = rnd(1.2, 3.6) * Math.sqrt(k), r = rnd(0.2, 1.4) * k; fire.spawn(p.x + Math.sin(a) * r, 0.08, p.z + Math.cos(a) * r, Math.sin(a) * v, rnd(3, 7.5) * Math.sqrt(k), Math.cos(a) * v, rnd(0.45, 0.85), rnd(0.025, 0.055), 0.9, 1.1, 1.5, 0.8, 11, 0.3); }
+  for (let i = 0; i < 6 * k * Q.parts; i++) smoke.spawn(p.x + rnd(-1, 1) * k, 0.2, p.z + rnd(-1, 1) * k, rnd(-1, 1), rnd(0.8, 2), rnd(-1, 1), rnd(0.5, 1), rnd(0.5, 1), 0.55, 0.6, 0.7, 0.14, 1.2, 1.4, 1.6);
+}
 function waterFx(dt) { // the floor of the cathedral is a pool: anything that touches it leaves rings and throws a little spray
   const W = world; if (!W.ripple) return; const P = player, B = boss;
   const splash = (x, z, s, snd) => { W.ripple(x, z, s); const n = Math.round(7 * s * Q.parts);
@@ -1491,10 +1510,10 @@ function waterFx(dt) { // the floor of the cathedral is a pool: anything that to
     if (snd) sfx.splash(snd); };
   const feet = (A, st, thr, s, snd) => { for (const n of ['LeftFoot', 'RightFoot']) { const y = A.bones[n].getWorldPosition(tmp).y; if (st[n] === undefined) st[n] = false; if (!st[n] && y < thr) { st[n] = true; splash(tmp.x, tmp.z, s, snd); } else if (st[n] && y > thr * 1.35) st[n] = false; } };
   G.wf = G.wf || { p: {}, b: {}, roll: 0, hem: 0, bp: new V3() };
-  if (P.y < 0.3) feet(P.A, G.wf.p, 0.15, P.state === 'roll' ? 0.9 : 0.55, P.state === 'dead' ? 0 : 0.22);
-  if (P.state === 'roll' || P.state === 'down') { G.wf.roll -= dt; if (G.wf.roll <= 0) { G.wf.roll = 0.14; splash(P.pos.x, P.pos.z, 0.9, 0.3); } } else G.wf.roll = 0;
+  if (P.y < 0.3) feet(P.A, G.wf.p, 0.15, P.state === 'roll' ? 0.9 : 0.55, P.state !== 'dead' && Math.random() < 0.22 ? 0.07 : 0);
+  if (P.state === 'roll' || P.state === 'down') { G.wf.roll -= dt; if (G.wf.roll <= 0) { G.wf.roll = 0.14; splash(P.pos.x, P.pos.z, 0.9, G.wf.rollS ? 0 : 0.2); G.wf.rollS = 1; } } else { G.wf.roll = 0; G.wf.rollS = 0; }
   if (!B.hidden && B.pos.y + (B.hoverY || 0) < 0.5) {
-    if (B.q) { const sp = Math.hypot(B.pos.x - G.wf.bp.x, B.pos.z - G.wf.bp.z) / Math.max(dt, 1e-3); G.wf.hem -= dt * clamp(sp, 0, 6); if (G.wf.hem <= 0) { G.wf.hem = 1.3; const a = rnd(0, 6.283), h = B.q.gown.hem, r = B.q.gown.hemR * rnd(0.5, 1); splash(h.x + Math.sin(a) * r, h.z + Math.cos(a) * r, 1.1, 0.3); } }
+    if (B.q) { const sp = Math.hypot(B.pos.x - G.wf.bp.x, B.pos.z - G.wf.bp.z) / Math.max(dt, 1e-3); G.wf.hem -= dt * clamp(sp, 0, 6); if (G.wf.hem <= 0) { G.wf.hem = 1.3; const a = rnd(0, 6.283), h = B.q.gown.hem, r = B.q.gown.hemR * rnd(0.5, 1); splash(h.x + Math.sin(a) * r, h.z + Math.cos(a) * r, 1.1, Math.random() < 0.3 ? 0.1 : 0); } }
     else feet(B.A, G.wf.b, 0.36, 1.5, 0.45);
   }
   G.wf.bp.copy(B.pos);
@@ -1627,6 +1646,7 @@ G.step = (n = 1, dt = 1 / 60, nr = false) => { G.manual = true; for (let i = 0; 
 function tick(dtR, now, skipRender) {
   const paused = !G.noLock && !G.touch && document.pointerLockElement !== renderer.domElement;
   $('pause').style.display = paused ? 'flex' : 'none';
+  if (!G.entered && !G.manual) return; // still on the loading page
   if (paused) { composer.render(); return; }
   let dt = dtR;
   if (G.hitstop > 0) { G.hitstop -= dtR; dt *= 0.04; } else if (G.slowT > 0) { G.slowT -= dtR; dt *= G.slowF; }

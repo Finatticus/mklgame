@@ -8,7 +8,7 @@ const NOISE = `
   float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
     return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
                mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-  float fbm(vec3 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*n3(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=0.5; } return s; }`;
+  float fbm(vec3 p){ float a=0.5, s=0.0; for(int i=0;i<3;i++){ s+=a*n3(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=0.5; } return s; }`;
 const wallMat = () => new THREE.ShaderMaterial({
   uniforms: { uT: { value: 0 }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uK: { value: 1 }, uR: { value: 1 }, uH: { value: 1 }, uSeed: { value: 0 }, uFill: { value: 0 } },
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -39,17 +39,18 @@ const floorMat = () => new THREE.ShaderMaterial({
 export class FireFx {
   constructor(scene) {
     this.scene = scene; this.items = []; this.t = 0; this.pool = []; this.boost = 1;
-    this.cyl = new THREE.CylinderGeometry(1, 1, 1, 48, 1, true); this.cyl.translate(0, 0.5, 0); this.disc = new THREE.CircleGeometry(1, 40); this.disc.rotateX(-Math.PI / 2);
+    this.cyl = new THREE.CylinderGeometry(1, 1, 1, 32, 1, true); this.cyl.translate(0, 0.5, 0); this.disc = new THREE.CircleGeometry(1, 40); this.disc.rotateX(-Math.PI / 2);
+    const pre = []; for (let i = 0; i < 9; i++) pre.push(this._get()); for (const o of pre) { o.g.visible = false; this.pool.push(o); } // made now, so the first spell of a fight costs nothing extra
   }
   _get() {
-    const o = this.pool.pop() || (() => { const wall = new THREE.Mesh(this.cyl, wallMat()), inner = new THREE.Mesh(this.cyl, wallMat()), floor = new THREE.Mesh(this.disc, floorMat()), light = new THREE.PointLight(0xffffff, 0, 14, 2), g = new THREE.Group();
-      wall.renderOrder = 6; inner.renderOrder = 6; floor.renderOrder = 4; wall.frustumCulled = inner.frustumCulled = false; light.position.y = 1.2; g.add(floor, wall, inner, light); this.scene.add(g); return { g, wall, inner, floor, light }; })();
+    const o = this.pool.pop() || (() => { const wall = new THREE.Mesh(this.cyl, wallMat()), inner = new THREE.Mesh(this.cyl, wallMat()), floor = new THREE.Mesh(this.disc, floorMat()), light = { position: new THREE.Vector3(), color: new THREE.Color(), intensity: 0 }, g = new THREE.Group();
+      wall.renderOrder = 6; inner.renderOrder = 6; floor.renderOrder = 4; wall.frustumCulled = inner.frustumCulled = false; light.position.y = 1.2; g.add(floor, wall, inner); this.scene.add(g); return { g, wall, inner, floor, light }; })();
     o.g.visible = true; return o;
   }
   _col(o, c) { const k = this.boost, m = Math.max(c[0], c[1], c[2], 0.001), a = [c[0] / m * 0.5 * k, c[1] / m * 0.32 * k, c[2] / m * 0.45 * k], b = [c[0] / m * 1.5 * k, c[1] / m * 1.5 * k, c[2] / m * 1.5 * k];
     for (const mesh of [o.wall, o.inner, o.floor]) { mesh.material.uniforms.uA.value.setRGB(a[0], a[1], a[2]); mesh.material.uniforms.uB.value.setRGB(b[0], b[1], b[2]); mesh.material.uniforms.uSeed.value = Math.random() * 40; } o.light.color.setRGB(b[0], b[1], b[2]); }
   // the ground is about to go up: ring of flame round it, climbing, for `dur` seconds
-  zone(pos, r, dur, c) { const o = this._get(); o.g.position.set(pos.x, 0.06, pos.z); this._col(o, c); this.items.push({ o, r, dur, t: 0, kind: 0 }); }
+  zone(pos, r, dur, c) { if (this.items.length > 13) return; const o = this._get(); o.g.position.set(pos.x, 0.06, pos.z); this._col(o, c); this.items.push({ o, r, dur, t: 0, kind: 0 }); }
   // it goes up
   burst(pos, r, c, h = 0) { const o = this._get(); o.g.position.set(pos.x, 0.06, pos.z); this._col(o, c); this.items.push({ o, r, dur: 0.95, t: 0, kind: 1, h: h || 3.2 + r * 1.3 }); }
   clear() { for (const it of this.items) { it.o.g.visible = false; it.o.light.intensity = 0; this.pool.push(it.o); } this.items.length = 0; }
