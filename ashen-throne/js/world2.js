@@ -289,12 +289,12 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
 
   // ---------- moods follow her three forms: how much of the moon is covered, and what colour is left ----------
   const MOODS = {
-    1: { fog: 0x18223a, moon: 0xcfe0ff, moonI: 2.5, hemi: 0x8ea6dc, hemiI: 0.62, fire: [1.1, 1.9, 3.6], light: 0x9fc0ff, card: 0x3a4c78, dens: 0.0085, sky: [1.0, 1.0, 1.0], glass: 1.0, ecx: 1.3, ecs: 1.0 },
-    2: { fog: 0x241c10, moon: 0xffdca0, moonI: 2.1, hemi: 0xb09a6a, hemiI: 0.52, fire: [3.4, 2.1, 0.6], light: 0xffb450, card: 0x6a5226, dens: 0.01, sky: [0.8, 0.66, 0.5], glass: 0.95, ecx: 0.0, ecs: 0.84 },
-    3: { fog: 0x0a0c1a, moon: 0xc0b4ff, moonI: 1.9, hemi: 0x5a5c92, hemiI: 0.42, fire: [1.3, 1.1, 3.0], light: 0x8a78ff, card: 0x1e1c40, dens: 0.0105, sky: [0.42, 0.38, 0.66], glass: 0.6, ecx: 0.0, ecs: 1.02 }
+    1: { fog: 0x18223a, moon: 0xcfe0ff, moonI: 2.5, hemi: 0x8ea6dc, hemiI: 0.62, fire: [1.1, 1.9, 3.6], light: 0x9fc0ff, card: 0x3a4c78, dens: 0.0085, sky: [1.0, 1.0, 1.0], glass: 1.0, ecx: 1.3, ecs: 1.0, refl: 1 },
+    2: { fog: 0x241c10, moon: 0xffdca0, moonI: 2.1, hemi: 0xb09a6a, hemiI: 0.52, fire: [3.4, 2.1, 0.6], light: 0xffb450, card: 0x6a5226, dens: 0.01, sky: [0.8, 0.66, 0.5], glass: 0.95, ecx: 0.0, ecs: 0.84, refl: 0.42 },
+    3: { fog: 0x0a0c1a, moon: 0xc0b4ff, moonI: 1.9, hemi: 0x5a5c92, hemiI: 0.42, fire: [1.3, 1.1, 3.0], light: 0x8a78ff, card: 0x1e1c40, dens: 0.0105, sky: [0.42, 0.38, 0.66], glass: 0.6, ecx: 0.0, ecs: 1.02, refl: 0.85 }
   };
-  const keys = ['fog', 'moon', 'hemi', 'light', 'card'], nums = ['moonI', 'dens', 'ecx', 'ecs', 'hemiI', 'glass'];
-  const cur = { fog: new THREE.Color(), moon: new THREE.Color(), hemi: new THREE.Color(), light: new THREE.Color(), card: new THREE.Color(), fire: [0, 0, 0], sky: [0, 0, 0], moonI: 0, dens: 0, ecx: 0, ecs: 1, hemiI: 0.8, glass: 1 };
+  const keys = ['fog', 'moon', 'hemi', 'light', 'card'], nums = ['moonI', 'dens', 'ecx', 'ecs', 'hemiI', 'glass', 'refl'];
+  const cur = { fog: new THREE.Color(), moon: new THREE.Color(), hemi: new THREE.Color(), light: new THREE.Color(), card: new THREE.Color(), fire: [0, 0, 0], sky: [0, 0, 0], moonI: 0, dens: 0, ecx: 0, ecs: 1, hemiI: 0.8, glass: 1, refl: 1 };
   const tgt = { fog: new THREE.Color(), moon: new THREE.Color(), hemi: new THREE.Color(), light: new THREE.Color(), card: new THREE.Color() };
   let mood = MOODS[1];
   W.setMood = (p, instant) => { mood = MOODS[p]; for (const k of keys) tgt[k].setHex(mood[k]); if (instant) { for (const k of keys) cur[k].copy(tgt[k]); cur.fire = mood.fire.slice(); cur.sky = mood.sky.slice(); for (const n of nums) cur[n] = mood[n]; } };
@@ -305,7 +305,7 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
     W.t += dt; const k = 1 - Math.exp(-1.2 * dt), ks = 1 - Math.exp(-0.45 * dt); W.fireNow = cur.fire;
     for (const c of keys) cur[c].lerp(tgt[c], k);
     for (let i = 0; i < 3; i++) { cur.fire[i] += (mood.fire[i] - cur.fire[i]) * k; cur.sky[i] += (mood.sky[i] - cur.sky[i]) * k; }
-    for (const n of ['moonI', 'dens', 'hemiI', 'glass']) cur[n] += (mood[n] - cur[n]) * k; cur.ecx += (mood.ecx - cur.ecx) * ks; cur.ecs += (mood.ecs - cur.ecs) * ks;
+    for (const n of ['moonI', 'dens', 'hemiI', 'glass', 'refl']) cur[n] += (mood[n] - cur[n]) * k; cur.ecx += (mood.ecx - cur.ecx) * ks; cur.ecs += (mood.ecs - cur.ecs) * ks;
     scene.fog.color.copy(cur.fog); scene.fog.density = cur.dens; if (scene.background && scene.background.isColor) scene.background.copy(cur.fog);
     W.vg = (W.vg || 0) + ((W.vglow || 0) - (W.vg || 0)) * (1 - Math.exp(-0.5 * dt)); const vg = W.vg, dim = W.dim == null ? 1 : W.dim;
     moon.color.copy(cur.moon); moon.intensity = cur.moonI * (1 + 0.3 * vg) * dim; hemi.color.copy(cur.hemi); hemi.intensity = (cur.hemiI + 0.25 * vg) * (0.55 + 0.45 * dim);
@@ -314,7 +314,7 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
     { const gk = cur.glass * (0.55 + 0.45 * dim) * (1 + 0.3 * vg), mc = cur.moon; for (const gm of glassMats) { const v = gk * gm.userData.k; gm.color.setRGB(v * (0.6 + 0.4 * mc.r), v * (0.6 + 0.4 * mc.g), v * (0.6 + 0.4 * mc.b)); } for (const pm of pools) pm.opacity = pm.userData.o * cur.glass * dim; }
     beamMat.uniforms.uColor.value.copy(cur.moon); beamMat.uniforms.uI.value = (0.085 + 0.01 * Math.sin(W.t * 0.7)) * (1 + vg) * dim;
     { const ex = cur.ecx + vg * 2.4; mDark.position.x = ex * 15; mDark.scale.setScalar(cur.ecs); mBright.material.color.setRGB(cur.moon.r * 2.6, cur.moon.g * 2.6, cur.moon.b * 2.6); mHalo.material.color.copy(cur.moon); mHalo.material.opacity = 0.42 + 0.2 * vg; }
-    if (W.mirror) { const u = W.mirror.material.uniforms; u.uFog.value = cur.dens; W.inkS = (W.inkS || 0) + ((W.ink || 0) - (W.inkS || 0)) * (1 - Math.exp(-1.5 * dt)); const ik = 1 - 0.72 * W.inkS; u.color.value.setRGB(0.83 * (0.5 + 0.5 * cur.moon.r) * ik, 0.86 * (0.35 + 0.65 * cur.moon.g) * ik, 0.92 * (0.3 + 0.7 * cur.moon.b) * ik); u.uTime.value = W.t; for (let i = 0; i < NR; i++) { const r = rips[i]; r.age += dt; const v = u.uRip.value[i]; v.z = r.age; if (r.age > 4.5) v.w = 0; } }
+    if (W.mirror) { const u = W.mirror.material.uniforms; u.uFog.value = cur.dens; W.inkS = (W.inkS || 0) + ((W.ink || 0) - (W.inkS || 0)) * (1 - Math.exp(-1.5 * dt)); const ik = (1 - 0.72 * W.inkS) * cur.refl; u.color.value.setRGB(0.83 * (0.5 + 0.5 * cur.moon.r) * ik, 0.86 * (0.35 + 0.65 * cur.moon.g) * ik, 0.92 * (0.3 + 0.7 * cur.moon.b) * ik); u.uTime.value = W.t; for (let i = 0; i < NR; i++) { const r = rips[i]; r.age += dt; const v = u.uRip.value[i]; v.z = r.age; if (r.age > 4.5) v.w = 0; } }
     { const lv = Math.max(0.03, W.braziers.reduce((a, b) => a + b.lit, 0) / W.braziers.length); coalMat.color.setRGB(cur.fire[0] * 1.1 * lv, cur.fire[1] * 1.1 * lv, cur.fire[2] * 1.1 * lv); }
     W.flare = Math.max(0, W.flare - dt * 0.6);
     const f = cur.fire, fl = 1 + W.flare * 2.5;
