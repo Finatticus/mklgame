@@ -236,7 +236,7 @@ export function buildQueenParts(ctx) {
     fx.fillStyle = '#ffffff'; fx.fillRect(0, 0, FS, FS); mx.fillStyle = '#000'; mx.fillRect(0, 0, FS, FS);
     const U = (x, y) => { const st = Math.sqrt(Math.max(0.02, 1 - y * y)); return [(0.25 + Math.asin(clamp(x / st, -1, 1)) / (Math.PI * 2)) * FS, (Math.acos(clamp(y, -1, 1)) / Math.PI) * FS]; }; // face coordinates -> texture
     const shade = (x, y, rx, ry, a) => { const [px, py] = U(x, y), g = fx.createRadialGradient(px, py, 0, px, py, rx * FS); g.addColorStop(0, 'rgba(96,78,60,' + a + ')'); g.addColorStop(1, 'rgba(96,78,60,0)'); fx.save(); fx.translate(px, py); fx.scale(1, ry / rx); fx.translate(-px, -py); fx.fillStyle = g; fx.fillRect(px - rx * FS, py - rx * FS, rx * 2 * FS, rx * 2 * FS); fx.restore(); };
-    for (const sd of [-1, 1]) { shade(sd * 0.34, 0.2, 0.045, 0.028, 0.5); shade(sd * 0.13, -0.02, 0.022, 0.05, 0.3); shade(sd * 0.42, -0.3, 0.05, 0.07, 0.22); } shade(0, -0.16, 0.03, 0.014, 0.45); shade(0, -0.315, 0.04, 0.008, 0.6); shade(0, -0.45, 0.03, 0.014, 0.35); // sockets, sides of the nose, under the cheekbones, under the nose, the mouth, under the lip
+    for (const sd of [-1, 1]) { shade(sd * 0.34, 0.2, 0.045, 0.028, 0.26); shade(sd * 0.13, -0.02, 0.022, 0.05, 0.3); shade(sd * 0.42, -0.3, 0.05, 0.07, 0.22); } shade(0, -0.16, 0.03, 0.014, 0.45); shade(0, -0.315, 0.04, 0.008, 0.6); shade(0, -0.45, 0.03, 0.014, 0.35); // sockets, sides of the nose, under the cheekbones, under the nose, the mouth, under the lip
     const line = (pts, w) => { for (const [g, col] of [[fx, '#e0b23c'], [mx, '#fff']]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); pts.forEach((q, i) => { const [px, py] = U(q[0], q[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); } };
     line([[0, 0.72], [0, 0.4]], 5); line([[0, -0.5], [0, -0.78]], 5);                                             // a line down the brow, and one from the lip to the chin
     for (const sd of [-1, 1]) { line([[sd * 0.2, 0.115], [sd * 0.27, 0.095], [sd * 0.36, 0.09], [sd * 0.45, 0.105], [sd * 0.5, 0.13]], 4); // the closed lash line, drawn in gold
@@ -246,16 +246,16 @@ export function buildQueenParts(ctx) {
     const gc = document.createElement('canvas'); gc.width = gc.height = 256; { const gx = gc.getContext('2d'); gx.fillStyle = '#808080'; gx.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const v = Math.floor(90 + Math.random() * 80); gx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; gx.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5); } }
     const grainN = heightToNormal(gc, 1.4); grainN.repeat.set(5, 5);
     const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, normalMap: grainN, normalScale: new THREE.Vector2(0.35, 0.35), color: 0xb2aa9a, roughness: 0.58, metalness: 0, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(1, 0.9, 0.76), envMapIntensity: 0.45 });
-    const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.108, 0.164, 0.13); mask.position.set(0, 0.082, 0.026); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
-    for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.037, 0.109, 0.149); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
-    const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.153, 0.158); mark.rotation.z = Math.PI * 1.4; head.add(mark);
+    const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.117, 0.17, 0.134); mask.position.set(0, 0.082, 0.026); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
+    for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.04, 0.11, 0.152); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
+    const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.156, 0.162); mark.rotation.z = Math.PI * 1.4; head.add(mark);
     }
   { const vn = ptex.vn.clone(); vn.repeat.set(3, 3); vn.wrapS = vn.wrapT = THREE.RepeatWrapping; vn.needsUpdate = true;
     const hoodMat = new THREE.MeshPhysicalMaterial({ color: 0xc9c1b0, roughness: 0.62, side: THREE.DoubleSide, normalMap: vn, normalScale: new THREE.Vector2(0.8, 0.8), sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.6, 0.56, 0.48) });
     const cap = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.0, 0.292], [0.05, 0.283], [0.095, 0.258], [0.122, 0.225], [0.133, 0.19]]), 32), hoodMat); cap.scale.z = 1.14; cap.castShadow = true; head.add(cap);
-    const fall = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.133, 0.195], [0.142, 0.11], [0.147, 0.02], [0.158, -0.08], [0.19, -0.26], [0.235, -0.46], [0.275, -0.66], [0.3, -0.8]]), 40, Math.PI * 0.235, Math.PI * 1.53), hoodMat); fall.scale.z = 1.14; fall.castShadow = true; head.add(fall);
-    for (const sd of [-1, 1]) { const a = sd * Math.PI * 0.235, roll = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.62, 8), hoodMat); roll.position.set(Math.sin(a) * 0.15, -0.1, Math.cos(a) * 0.15 * 1.14); roll.rotation.z = -sd * 0.09; roll.castShadow = true; head.add(roll); }
-    { const wim = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.032, 12, 48), hoodMat); wim.scale.set(1, 1.4, 1.55); wim.position.set(0, 0.082, 0.07); wim.castShadow = true; head.add(wim); } // the padded edge of the coif: it lies against the face all the way round, so there is no gap between cloth and cheek
+    const fall = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.133, 0.195], [0.142, 0.11], [0.147, 0.02], [0.156, -0.08], [0.17, -0.17], [0.184, -0.25]]), 40, Math.PI * 0.235, Math.PI * 1.53), hoodMat); fall.scale.z = 1.14; fall.castShadow = true; head.add(fall);
+    for (const sd of [-1, 1]) { const a = sd * Math.PI * 0.235, roll = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.44, 8), hoodMat); roll.position.set(Math.sin(a) * 0.15, -0.025, Math.cos(a) * 0.15 * 1.14); roll.rotation.z = -sd * 0.09; roll.castShadow = true; head.add(roll); }
+    { const wim = new THREE.Mesh(new THREE.TorusGeometry(0.127, 0.019, 12, 56), hoodMat); wim.scale.set(1, 1.38, 2.5); wim.position.set(0, 0.082, 0.075); wim.castShadow = true; head.add(wim); } // the padded edge of the coif: it lies against the face all the way round, so there is no gap between cloth and cheek
     const inner = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: 0x14110d, roughness: 1 })); inner.scale.set(0.118, 0.16, 0.13); inner.position.set(0, 0.08, -0.03); head.add(inner); // wraps the back and sides, 0.42pi clear either side of the nose
   }
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.011, 6, 36), gold); band.rotation.x = Math.PI / 2; band.scale.y = 1.1; band.position.y = 0.195; head.add(band);
@@ -273,7 +273,7 @@ export function buildQueenParts(ctx) {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.006, 5, 28), gold); rim.rotation.x = Math.PI / 2; rim.position.y = 0.075; g.add(rim);
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.078, 0.23, 24), new THREE.MeshPhysicalMaterial({ color: 0xd9d1c0, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.5, sheenColor: new THREE.Color(1, 0.92, 0.8) })); neck.position.y = 0.11; neck.castShadow = true; g.add(neck); // the throat, porcelain like the face
     for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.077 - k * 0.0056, 0.004, 5, 28), gold); r.rotation.x = Math.PI / 2; r.position.y = 0.03 + k * 0.045; g.add(r); } // a tall collar of gold rings
-    pieceU(A, 'Neck', g); }
+    parts.neckG = pieceU(A, 'Neck', g); }
   const sleeveMat = silkMat(sleeveTextures(), [1, 1]);
-  return { gold, enamel, head, sleeveMat, porcelain: parts.porcelain };
+  return { gold, enamel, head, sleeveMat, porcelain: parts.porcelain, neckG: parts.neckG };
 }

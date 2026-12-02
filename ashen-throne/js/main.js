@@ -639,7 +639,10 @@ function buildBoss() {
   if (moonB) { // the saint wears none of the king's iron
     head.visible = false; hips.visible = false; for (const g of boss.pauld) g.visible = false;
     const qp = buildQueenParts({ A, pieceU, steelMat, glow, ptex: assets.ptex });
-    { const hb = A.bones.Head, keep = hb.scale.x; hb.scale.setScalar(0.03); qp.head.scale.multiplyScalar(keep / 0.03); }
+    { // every part of the knight's helm - the skull on the head bone and the aventail on the neck bone - is shrunk to a speck at the joint,
+      // so nothing of it can show when she bows or turns; her own head and throat are scaled back up to stand in its place
+      const hb = A.bones.Head, nb = A.bones.Neck, keep = hb.scale.x, K = 0.03; nb.scale.setScalar(K); hb.scale.setScalar(1); hb.position.multiplyScalar(1 / K);
+      qp.head.scale.multiplyScalar(keep / K); qp.neckG.scale.multiplyScalar(1 / K); qp.neckG.position.multiplyScalar(1 / K); }
     for (const g of boss.wounds) g.visible = false; for (const w of boss.wings) w.holder.visible = false;
     boss.q = { gown: new Gown(scene), ecl: new Eclipse(scene, qp.gold), sleeves: [new Sleeve(scene, qp.sleeveMat), new Sleeve(scene, qp.sleeveMat)], parts: qp, hip: new V3(), head: new V3(), rip: 0, legs: Array.from({ length: 14 }, () => new V3()) };
     boss.wingC0 = [0.86, 0.8, 0.62]; boss.wingC1 = [0.05, 0.03, 0.035]; boss.wingE = 0.09; wingBone.color.setHex(0x9a7a34); wingBone.metalness = 0.9; wingBone.roughness = 0.35;
@@ -1375,7 +1378,7 @@ function introCine() {
 // and puts out its rays; the fires answer; she lifts her head, stands out of the water, and the blade and mantle come to her.
 function introCineMoon() {
   const B = boss, W = world, order = W.braziers.map((b, i) => i).sort((a, b) => W.braziers[a].z - W.braziers[b].z);
-  W.setLitAll(0); W.candleLit = 0; W.dim = 0.62; B.soul = 0; B.capeK = 0; B.ench = 0; B.swordK = 0; B.haloK = 0; B.headDown = 1; setB('intro'); B.pos.set(0, 0, -12.5); B.yaw = 0;
+  W.setLitAll(0); W.candleLit = 0; W.dim = 0.62; B.soul = 0; B.capeK = 0; B.ench = 0; B.swordK = 0; B.haloK = 0; B.headDown = 0.5; setB('intro'); B.pos.set(0, 0, -12.5); B.yaw = 0;
   play(B.A, 'Idle_Loop', { loop: true, fade: 0, speed: 0.5 });
   const SLOW = 1.35, T_CAND = 2.4, T_HALO = 6.6, T_FIRE = 9.4, T_RISE = 11.4, T_ENCH = 14.4, T_ROAR = 19.4, T_END = 21.2, bx = 0, bz = -12.5;
   const Pk = [[0, 0.3, 5.2, 31], [6.3, 0.4, 2.6, 5.5], [6.5, -6.4, 2.0, -6.6], [9.3, -4.8, 2.7, -7.8], [9.5, 5.6, 1.1, -5.0], [T_ENCH, 4.6, 2.1, -5.4]];
@@ -1395,7 +1398,7 @@ function introCineMoon() {
     if (t > T_HALO && t < T_FIRE && Math.random() < 0.7) { const h = B.A.bones.Head.getWorldPosition(tmp), a = rnd(0, 6.283), r = rnd(1.4, 3); fire.spawn(h.x + Math.sin(a) * r, h.y + 0.6 + Math.cos(a) * r, h.z - 1.2, -Math.sin(a) * 1.4, -Math.cos(a) * 1.4, 0, rnd(0.6, 1.1), rnd(0.04, 0.08), 2.2, 2.6, 3.6, 1, 0, 0.3); }
     order.forEach((bi, n) => once('b' + n, t, T_FIRE + Math.floor(n / 2) * 0.5 + (n % 2) * 0.12, () => igniteBrazier(bi)));
     // she lifts her head and stands; water runs off the hem
-    B.headDown = 1 - ease((t - T_RISE + 0.9) / 1.3);
+    B.headDown = 0.5 * (1 - ease((t - T_RISE + 0.9) / 1.3));
     once('rise', t, T_RISE, () => { sfx.smp('cloth', 0.8, 0.6); sfx.splash(0.7); if (W.ripple) W.ripple(bx, bz, 2.4); });
     if (t > T_RISE && t < T_RISE + 2.2) for (let i = 0; i < 5 * Q.parts; i++) { const a = rnd(0, 6.283), r = rnd(0.8, 2); fire.spawn(bx + Math.sin(a) * r, rnd(0.3, 2.2), bz + Math.cos(a) * r, rnd(-0.3, 0.3), rnd(-1.5, 0), rnd(-0.3, 0.3), rnd(0.4, 0.8), rnd(0.03, 0.05), 1.6, 2.0, 2.8, 0.8, 9, 0.2); }
     if (t > T_ENCH && t < T_ROAR) { const k = (t - T_ENCH) / (T_ROAR - T_ENCH - 0.4); B.swordK = ease((t - T_ENCH) / 1.3); B.capeK = ease((k - 0.22) / 0.78); B.ench = ease((k - 0.12) * 1.3); enchantFx(1 / 60, clamp(k, 0, 1));
@@ -1495,7 +1498,7 @@ function resetFight() {
   const P = player, B = boss; clearHazards(); G.stat = { time: 0, hits: 0, parry: 0 }; if (G.soul) { G.soul.on = false; G.soul.mesh.visible = false; G.soul.light.intensity = 0; } $('victory').classList.remove('on'); document.body.classList.remove('vict'); world.vglow = 0; B.headDown = 0; B.shakeX = 0; B.dg = 1;
   P.pos.set(0, 0, 11.5); P.yaw = Math.PI; P.hp = P.maxHp; P.st = P.maxSt; P.flasks = 4; P.imp.set(0, 0, 0); P.inv = 0; P.healLeft = 0; P.stDelay = 0; P.y = 0; P.ghost = 1; P.A.mixer.stopAllAction(); P.A.cur = null; setP('free'); P.trail.clear();
   endCine(); B.pos.set(0, 0, -12); B.yaw = 0; B.phase = 1; B.maxHp = PH[1].hp; B.hp = B.maxHp; B.posture = 0; B.postDelay = 0; B.alive = true; B.hidden = false; B.won = false; B.cd = 1; B.stepT = 0; B.flash = 0; B.flinch = 0; B.last = null; B.ghost = 1; B.grow = 1; B.windup = 0; B.cape.scale = 1; B.capeK = 1; B.ench = 1; B.swordK = 1; setMorphPhase(1); B.haloSpin = 1; B.roarT = 0; B.wingF = null; B.wf = 0; B.wb = 0; B.hoverY = 0; B.flyTarget = 0; B.flyS = 0; B.pitch = 0; B.pitchS = 0; B.wphase = 0; B.reactCd = 0; B.farT = 0; for (const g of B.halo.children) { g.userData.free = false; g.userData.s = 0; }
-  B.A.root.visible = true; B.A.mixer.stopAllAction(); B.A.cur = null; setB('sleep'); play(B.A, B.q ? 'Idle_Loop' : 'Crouch_Idle_Loop', { loop: true, fade: 0 }); if (B.q) B.headDown = 1; B.trail.clear(); B.cape.init = false; P.cape.init = false;
+  B.A.root.visible = true; B.A.mixer.stopAllAction(); B.A.cur = null; setB('sleep'); play(B.A, B.q ? 'Idle_Loop' : 'Crouch_Idle_Loop', { loop: true, fade: 0 }); if (B.q) B.headDown = 0.5; B.trail.clear(); B.cape.init = false; P.cape.init = false;
   cam.yaw = 0; cam.pitch = 0.16; cam.pivot.set(0, 1.5, 11.5); G.time = 0; G.lock = false; G.desat = 0; G.slowT = 0; G.hitstop = 0; G.dmgT = 0; G.dmgSum = 0; G.fade = 0;
   world.setMood(1, false); sfx.setPhase(1); sfx.musicVol(0.22, 1); world.setLitAll(1); world.candleLit = 1; setAssemble(1); B.soul = 1;
   world.dim = 1; B.haloK = 1; B.lift = 0; if (world.altarRing) { const hp = world.altarRing; hp.visible = true; hp.position.copy(hp.userData.home); hp.scale.setScalar(hp.userData.s); hp.rotation.set(0, 0, 0); } if (B.q) { B.q.gown.init = false; B.q.ecl.init = false; }
