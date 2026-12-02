@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.50　2026-12-02';
+const VERSION = 'v1.51　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -731,16 +731,19 @@ function startBossAtk(def) {
   if (def.clip) { B.atk.sw = B.A.swing[def.clip]; B.atk.action = play(B.A, def.clip, { fade: 0.38, speed: def.speed * def.wind }); }
 }
 function endBossAtk(extra = 0) {
-  const B = boss, c = PH[B.phase].cd, last = B.atk && B.atk.def; B.flyTarget = 0; B.pitch = 0; setB('idle'); const bonus = B.cdBonus || 0; B.cdBonus = 0; B.cd = rnd(c[0], c[1]) + extra + bonus + (last && (last.custom || last.proj) ? 0.45 : 0); B.trailOn = false; if (B.pos.y > 0 && !(B.flyS > 0.2)) B.pos.y = 0; B.wingF = null; B.haloSpin = 1;
+  const B = boss, c = PH[B.phase].cd, last = B.atk && B.atk.def; B.flyTarget = 0; B.pitch = 0; setB('idle'); const bonus = B.cdBonus || 0; B.cdBonus = 0; B.cd = rnd(c[0], c[1]) * (last && !(last.custom || last.proj) ? 0.65 : 1) + extra + bonus + (last && (last.custom || last.proj) ? 0.45 : 0); B.trailOn = false; if (B.pos.y > 0 && !(B.flyS > 0.2)) B.pos.y = 0; B.wingF = null; B.haloSpin = 1;
   // sometimes a string does not end where you expect: if you are still in his face he flows straight into a finisher
-  if (last && !B.chained && (last === BATK.combo || last === BATK.heavy || last === BATK.sweep) && dist2(B.pos, player.pos) < 5.4 * B.grow && Math.random() < 0.4 && !bonus && player.state !== 'dead') { B.chained = true; startBossAtk(Math.random() < 0.55 ? BATK.overhead : B.q ? BATK.sweep : BATK.punch); }
-  else B.chained = false;
+  // a blow is rarely alone: while you stay in reach he flows from one cut into the next - two in a row at first, three once he has changed - and only a guard held true breaks the string
+  { const d = dist2(B.pos, player.pos), n = B.chainN || 0, steel = last && last.clip && !last.proj && !extra;
+    const nx = steel && !bonus && player.state !== 'dead' && n < (B.phase === 1 ? 1 : 2) && Math.random() < [0, 0.5, 0.62, 0.72][B.phase] ? Object.values(BATK).filter(a => a.clip && !a.proj && !a.custom && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
+    if (nx.length) { B.chainN = n + 1; let tot = nx.reduce((q, a) => q + a.w, 0), r = Math.random() * tot, pick = nx[0]; for (const a of nx) { r -= a.w; if (r <= 0) { pick = a; break; } } startBossAtk(pick); }
+    else B.chainN = 0; }
 }
 function pickAtk(d) {
   const B = boss, c = Object.values(BATK).filter(a => a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && a !== B.last && (!a.ok || a.ok()));
   { const spell = a => !!(a.custom || a.proj), steel = c.filter(a => !spell(a)); // after any spell the next thing is a blow you can guard, if you are in reach of one; and blade-work is weighted up throughout
     if (steel.length && B.last && spell(B.last)) { c.length = 0; c.push(...steel); } }
-  if (!c.length) return null; const W = a => a.w * (a.custom || a.proj ? 1.3 : 0.75); let tot = c.reduce((s, a) => s + W(a), 0), r = Math.random() * tot;
+  if (!c.length) return null; const W = a => a.w * (a.custom || a.proj ? 0.95 : 1.25); let tot = c.reduce((s, a) => s + W(a), 0), r = Math.random() * tot;
   for (const a of c) { r -= W(a); if (r <= 0) return a; } return c[0];
 }
 function bMove(yaw, v, dt) { const B = boss; B.pos.addScaledVector(fwdOf(yaw, tmp), v * dt); const r = Math.hypot(B.pos.x, B.pos.z); if (r > ARENA_R - 0.5) { B.pos.x *= (ARENA_R - 0.5) / r; B.pos.z *= (ARENA_R - 0.5) / r; } }
