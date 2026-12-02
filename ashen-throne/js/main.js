@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.38　2026-12-02';
+const VERSION = 'v1.39　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -1627,7 +1627,7 @@ function enchantFx(dt, k) { // runes of light winding up around him while the cl
   tmp.lerpVectors(B.A.bb, B.A.bt, Math.min(1, k * 1.2) * Math.random()); fire.spawn(tmp.x, tmp.y, tmp.z, rnd(-0.3, 0.3), rnd(0.2, 1), rnd(-0.3, 0.3), 0.5, 0.16, c[0] * 2.5, c[1] * 2.5, c[2] * 2.5, 0.9, 0, 0.5);
 }
 function finishIntro() {
-  const B = boss; world.setLitAll(1); world.candleLit = 1; world.dim = 1; setAssemble(1); B.soul = 1; B.capeK = 1; B.ench = 1; B.swordK = 1; B.haloK = 1; B.headDown = 0; B.pos.set(0, 0, -13); B.yaw = 0; G.fade = Math.max(G.fade, 0.99);
+  const B = boss; world.setLitAll(1); world.candleLit = 1; world.dim = 1; setAssemble(1); B.soul = 1; B.capeK = 1; B.ench = 1; B.swordK = 1; B.haloK = 1; B.headDown = 0; B.lift = 0; if (G.tide && B.state === 'intro') G.tide.clear(); B.pos.set(0, 0, -13); B.yaw = 0; G.fade = Math.max(G.fade, 0.99);
   if (B.state === 'intro') { setB('sleep'); wakeBoss(); }
 }
 // Opening: the hall is dark; fires catch one after another as you walk in, the last light finds an empty suit of
@@ -1689,16 +1689,21 @@ function introCine() {
 // and puts out its rays; the fires answer; she lifts her head, stands out of the water, and the blade and mantle come to her.
 function introCineMoon() {
   const B = boss, W = world, order = W.braziers.map((b, i) => i).sort((a, b) => W.braziers[a].z - W.braziers[b].z);
-  W.setLitAll(0); W.candleLit = 0; W.dim = 0.62; B.soul = 0; B.capeK = 0; B.ench = 0; B.swordK = 0; B.haloK = 0; B.headDown = 0.5; setB('intro'); B.pos.set(0, 0, -12.5); B.yaw = 0;
-  play(B.A, 'Idle_Loop', { loop: true, fade: 0, speed: 0.5 });
+  W.setLitAll(0); W.candleLit = 0; W.dim = 0.62; B.soul = 0; B.capeK = 0; B.ench = 0; B.swordK = 0; B.haloK = 0; B.headDown = 0.16; setB('intro'); B.pos.set(0, 0, -12.5); B.yaw = 0;
+  play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0, speed: 0.4 }); B.lift = 0; B.q.gown.init = false;
   const SLOW = 1.35, T_CAND = 2.4, T_HALO = 6.6, T_FIRE = 9.4, T_RISE = 11.4, T_ENCH = 14.4, T_ROAR = 19.4, T_END = 21.2, bx = 0, bz = -12.5;
-  const Pk = [[0, 0.3, 5.2, 31], [6.3, 0.4, 2.6, 5.5], [6.5, -6.4, 2.0, -6.6], [9.3, -4.8, 2.7, -7.8], [9.5, 5.6, 1.1, -5.0], [T_ENCH, 4.6, 2.1, -5.4]];
-  const Lk = [[0, 0, 4.2, -14], [6.3, 0, 2.8, -12.5], [6.5, 0, 2.3, -12.8], [9.3, 0, 3.1, -12.9], [9.5, 0, 3.0, -12.5], [T_ENCH, 0, 4.2, -12.5]];
+  // [from time, to time, camera from, camera to, look from, look to] - every move is linear: no easing in or out, no speeding up
+  const SHOTS = [[0, 6.4, [1.0, 3.4, 28], [1.0, 2.8, 14.2], [0, 3.2, -12.5], [0, 3.0, -12.5]],          // down the nave toward a small bowed figure
+    [6.4, 11.3, [-6.2, 1.5, -7.6], [-4.9, 1.8, -8.6], [0, 1.9, -12.5], [0, 2.3, -12.5]],                // beside her, low, as the moon behind her head takes light
+    [11.3, 14.6, [3.6, 1.1, -6.6], [3.1, 1.5, -7.4], [0, 2.4, -12.5], [0, 3.6, -12.5]],                 // in front and below as she gets up off her knees
+    [14.6, 99, null, null, [0, 3.7, -12.5], [0, 3.9, -12.5]]];                                          // a slow, even quarter-circle while the glaive is made
+  const mix = (a, b, k, o) => o.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
   const ev = {}; const once = (k, t, at, fn) => { if (!ev[k] && t >= at) { ev[k] = 1; fn(); } };
   startCine(T_END * SLOW, (tr, p, l) => {
     const t = tr / SLOW;
-    if (t <= T_ENCH) { path(Pk, t, p); path(Lk, t, l); }
-    else { const k = ease((t - T_ENCH) / (T_ROAR - T_ENCH)), a = Math.atan2(4.6 - bx, -5.4 - bz) + k * Math.PI * 2, r = 8.4 - 1.2 * Math.sin(k * Math.PI), h = 2.1 + 1.7 * Math.sin(k * Math.PI); p.set(bx + Math.sin(a) * r, h, bz + Math.cos(a) * r); l.set(bx, 4.2, bz); }
+    { let sh = SHOTS[0]; for (const q of SHOTS) if (t >= q[0]) sh = q; const k = clamp((t - sh[0]) / (Math.min(sh[1], T_END) - sh[0]), 0, 1);
+      if (sh[2]) mix(sh[2], sh[3], k, p); else { const a = 0.62 - k * 1.25, r = 8.6 - 1.2 * k; p.set(bx + Math.sin(a) * r, 2.0 + 0.7 * k, bz + Math.cos(a) * r); }
+      mix(sh[4], sh[5], k, l); }
     // candles round the walls
     W.candleLit = ease((t - T_CAND) / 3.2);
     once('cand', t, T_CAND, () => { sfx.smp('spell_fire_02', 0.4, 1.5); sfx.bell(0.3, 110); if (W.ripple) W.ripple(bx, bz, 1.2); });
@@ -1709,8 +1714,12 @@ function introCineMoon() {
     if (t > T_HALO && t < T_FIRE && Math.random() < 0.7) { const h = B.A.bones.Head.getWorldPosition(tmp), a = rnd(0, 6.283), r = rnd(1.4, 3); fire.spawn(h.x + Math.sin(a) * r, h.y + 0.6 + Math.cos(a) * r, h.z - 1.2, -Math.sin(a) * 1.4, -Math.cos(a) * 1.4, 0, rnd(0.6, 1.1), rnd(0.04, 0.08), 2.2, 2.6, 3.6, 1, 0, 0.3); }
     order.forEach((bi, n) => once('b' + n, t, T_FIRE + Math.floor(n / 2) * 0.5 + (n % 2) * 0.12, () => igniteBrazier(bi)));
     // she lifts her head and stands; water runs off the hem
-    B.headDown = 0.5 * (1 - ease((t - T_RISE + 0.9) / 1.3));
-    once('rise', t, T_RISE, () => { sfx.smp('cloth', 0.8, 0.6); sfx.splash(0.7); if (W.ripple) W.ripple(bx, bz, 2.4); });
+    B.headDown = 0.16 * (1 - ease((t - T_RISE + 0.9) / 1.3)); B.lift = 0.55 * Math.sin(clamp((t - T_RISE - 0.6) / 4.2, 0, 1) * Math.PI);
+    once('stir', t, T_HALO + 0.5, () => { B.spasm = 0.45; if (W.ripple) W.ripple(bx, bz, 1.6); sfx.smp('cloth', 0.4, 0.8); });
+    once('reach', t, T_ENCH - 0.7, () => play(B.A, 'Spell_Simple_Idle_Loop', { loop: true, fade: 0.7, speed: 0.6 }));
+    once('cast', t, T_ENCH + 1.9, () => { play(B.A, 'Spell_Simple_Shoot', { fade: 0.12, speed: 0.8 }); if (G.tide) G.tide.wave(B.pos, 9, 24, { col: [0.6, 0.72, 1.0], ink: [0.1, 0.15, 0.3], hk: 0.45 }); waterBurst(B.pos, 1.3); W.flare = 1; sfx.bell(0.55, 98); sfx.bell(0.3, 196); G.trauma = Math.max(G.trauma, 0.25); });
+    once('guard', t, T_ROAR - 1.7, () => play(B.A, 'Sword_Idle', { loop: true, fade: 0.9, speed: 0.6 }));
+    once('rise', t, T_RISE, () => { play(B.A, 'Idle_Loop', { loop: true, fade: 1.7, speed: 0.5 }); sfx.smp('cloth', 0.8, 0.6); sfx.splash(0.7); if (W.ripple) W.ripple(bx, bz, 2.4); });
     if (t > T_RISE && t < T_RISE + 2.2) for (let i = 0; i < 5 * Q.parts; i++) { const a = rnd(0, 6.283), r = rnd(0.8, 2); fire.spawn(bx + Math.sin(a) * r, rnd(0.3, 2.2), bz + Math.cos(a) * r, rnd(-0.3, 0.3), rnd(-1.5, 0), rnd(-0.3, 0.3), rnd(0.4, 0.8), rnd(0.03, 0.05), 1.6, 2.0, 2.8, 0.8, 9, 0.2); }
     if (t > T_ENCH && t < T_ROAR) { const k = (t - T_ENCH) / (T_ROAR - T_ENCH - 0.4); B.swordK = ease((t - T_ENCH) / 1.3); B.capeK = ease((k - 0.22) / 0.78); B.ench = ease((k - 0.12) * 1.3); enchantFx(1 / 60, clamp(k, 0, 1));
       if (B.swordK < 1) { const h = B.A.bones.RightHand.getWorldPosition(tmp); for (let i = 0; i < 6 * Q.parts; i++) fire.spawn(h.x + rnd(-0.5, 0.5), h.y + rnd(-0.3, 2.8) * B.swordK, h.z + rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(0.5, 2), rnd(-0.5, 0.5), rnd(0.3, 0.7), rnd(0.05, 0.1), 2.4, 2.8, 4.2, 1, 0, 0.6); } }
