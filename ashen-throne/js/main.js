@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.57　2026-12-02';
+const VERSION = 'v1.58　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -592,6 +592,12 @@ const BATK = {
   sweep: { clip: 'Sword_Regular_C', speed: 0.8, wind: 0.55, dmg: 25, minD: 0, maxD: 5.8, w: 2, ph: [1, 2, 3], cut: 0.8 },
   punch: { clip: 'Melee_Hook', speed: 0.7, wind: 0.8, dmg: 13, minD: 0, maxD: 3.2, w: 1.6, ph: [1, 2], fist: true },
   heavy: { clip: 'Sword_Heavy_Combo', speed: 0.92, wind: 0.7, dmg: 25, minD: 0, maxD: 6.6, w: 3.2, ph: [2, 3] },
+  quick: { clip: 'Sword_Regular_A', speed: 0.8, wind: 0.4, dmg: 15, minD: 0, maxD: 5.2, w: 2.4, ph: [1, 2, 3] },                                   // a single fast cut from the shoulder
+  backhand: { clip: 'Sword_Regular_B', speed: 0.8, wind: 0.4, dmg: 17, minD: 0, maxD: 5.4, w: 2.2, ph: [1, 2, 3] },                               // and its answer, back across
+  twin: { clip: 'Sword_Regular_Combo', speed: 0.95, wind: 0.6, dmg: 18, minD: 0, maxD: 5.8, w: 2.4, ph: [1, 2, 3], maxW: 2 },                    // two quick cuts and out
+  stepcut: { clip: 'Sword_Regular_C', speed: 0.85, wind: 0.55, dmg: 26, minD: 5, maxD: 10, w: 2.6, ph: [1, 2, 3], lunge: 7, cut: 0.6 },           // a long step in behind a level cut
+  crush: { clip: 'Sword_Heavy_Combo', speed: 0.95, wind: 0.7, dmg: 27, knock: true, minD: 0, maxD: 6.4, w: 2.2, ph: [1], maxW: 2 },              // two heavy blows, before he has the whole flurry
+  dthrust: { clip: 'Sword_Dash', speed: 0.9, wind: 0.55, dmg: 28, knock: true, minD: 3.5, maxD: 9, w: 2.0, ph: [2, 3], lunge: 8, holdR: [0.35, 0.9] }, // the point is held back, then sent
   wave: { clip: 'Sword_Regular_B', speed: 0.5, wind: 0.6, dmg: 16, minD: 8, maxD: 30, w: 3, ph: [2, 3], proj: true },
   leap: { custom: leapAtk, dmg: 30, knock: true, unb: true, minD: 7, maxD: 30, w: 2.6, ph: [2, 3] },
   blink: { custom: blinkAtk, minD: 0, maxD: 30, w: 2.2, ph: [3] },
@@ -736,7 +742,7 @@ function startBossAtk(def) {
   { const key = Object.keys(BATK).find(k2 => BATK[k2] === def), mv2 = MOVE[key]; if (mv2) { const e = $('bmove'); e.textContent = (key === 'leap' && B.mv.wing > 0.5 ? '俯　衝' : mv2[0]) + (mv2[1] ? '　·　無法格擋' : ''); e.className = mv2[1] ? 'on unb' : 'on'; G.moveT = 2.4; } }
   B.atk = { def, wi: -1, hit: false, hold: def.holdR ? rnd(def.holdR[0], def.holdR[1]) : def === BATK.overhead && Math.random() < 0.4 ? rnd(0.35, 0.8) : 0 }; // the overhead is sometimes held at the top to catch an early roll
   sfx.smp(['giant_01', 'giant_02', 'giant_03', 'giant_04', 'giant_05', 'creature_monster_02', 'creature_monster_03'], 0.6, rnd(0.6, 0.75));
-  if (def.clip) { B.atk.sw = B.A.swing[def.clip]; B.atk.action = play(B.A, def.clip, { fade: 0.38, speed: def.speed * def.wind }); }
+  if (def.clip) { B.atk.sw = B.A.swing[def.clip]; if (def.maxW) B.atk.sw = Object.assign({}, B.atk.sw, { wins: B.atk.sw.wins.slice(0, def.maxW) }); B.atk.action = play(B.A, def.clip, { fade: 0.38, speed: def.speed * def.wind }); }
 }
 function endBossAtk(extra = 0) {
   const B = boss, c = PH[B.phase].cd, last = B.atk && B.atk.def; B.flyTarget = 0; B.pitch = 0; setB('idle'); const bonus = B.cdBonus || 0; B.cdBonus = 0; B.cd = rnd(c[0], c[1]) * (last && !(last.custom || last.proj) ? 0.3 : 1) + extra + bonus + (last && (last.custom || last.proj) ? 0.45 : 0); B.trailOn = false; if (B.pos.y > 0 && !(B.flyS > 0.2)) B.pos.y = 0; B.wingF = null; B.haloSpin = 1;
@@ -1145,7 +1151,7 @@ function warn() { // unblockable attack coming: his eyes and blade flare red, re
   fire.spawn(h.x, h.y, h.z, 0, 0, 0, 0.22, 1.5, 4, 0.2, 0.12, 0.85); G.fl.color.setRGB(1, 0.12, 0.06); G.fl.position.copy(h); G.fl.intensity = 70;
 }
 // what the player reads under the boss bar; the second value marks moves that cannot be blocked
-const MOVE = { combo: ['連　斬', 0], overhead: ['斷罪重劈', 0], thrust: ['突　刺', 0], sweep: ['迴身橫掃', 0], punch: ['重　拳', 0], heavy: ['亂　舞', 0], wave: ['劍　氣', 0], leap: ['躍　擊', 1], blink: ['影　襲', 0], nova: ['深淵爆發', 1], rain: ['地　裂', 1], volley: ['劍陣齊射', 0], cage: ['劍　牢', 1], cross: ['迴旋雙刃', 0], charge: ['衝　撞', 0], gust: ['風　壓', 0], breath: ['焚　息', 1], aerial: ['空　襲', 1], tide: ['黑　潮', 1], maelstrom: ['渦　流', 1], feint: ['遲　斬', 0], plough: ['拖劍犁地', 0], strafe: ['低空掠襲', 1], triwave: ['烈焰三連斬', 0], whirl: ['火翼旋風', 1], firewall: ['火牆分場', 1], clones: ['影分身', 0], chain: ['連續瞬斬', 0], mirror: ['鏡月步', 0], bell: ['鐘聲震波', 1], beam: ['指針光束', 1], lances: ['十字聖槍', 1], tsunami: ['潮汐巨浪', 1], blackrain: ['黑　雨', 1] };
+const MOVE = { combo: ['連　斬', 0], overhead: ['斷罪重劈', 0], thrust: ['突　刺', 0], sweep: ['迴身橫掃', 0], punch: ['重　拳', 0], heavy: ['亂　舞', 0], wave: ['劍　氣', 0], leap: ['躍　擊', 1], blink: ['影　襲', 0], nova: ['深淵爆發', 1], rain: ['地　裂', 1], volley: ['劍陣齊射', 0], cage: ['劍　牢', 1], cross: ['迴旋雙刃', 0], charge: ['衝　撞', 0], gust: ['風　壓', 0], breath: ['焚　息', 1], aerial: ['空　襲', 1], tide: ['黑　潮', 1], maelstrom: ['渦　流', 1], feint: ['遲　斬', 0], plough: ['拖劍犁地', 0], strafe: ['低空掠襲', 1], quick: ['迅　斬', 0], backhand: ['反手斬', 0], twin: ['雙連斬', 0], stepcut: ['踏前斬', 0], crush: ['重二連', 0], dthrust: ['遲　刺', 0], triwave: ['烈焰三連斬', 0], whirl: ['火翼旋風', 1], firewall: ['火牆分場', 1], clones: ['影分身', 0], chain: ['連續瞬斬', 0], mirror: ['鏡月步', 0], bell: ['鐘聲震波', 1], beam: ['指針光束', 1], lances: ['十字聖槍', 1], tsunami: ['潮汐巨浪', 1], blackrain: ['黑　雨', 1] };
 function swordFx(pos, k = 1) { const c = boss.glowC; fire.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.3, 0.3 * k, c[0], c[1], c[2], 0.6, 0, 0, -0.6); }
 // One wing beat, the way a large flier does it: a long powered down-stroke with the wing fully spread and the tips
 // trailing upward, then a quicker up-stroke with the wing half folded and the tips trailing down.  s = 0..1 through the beat.
@@ -1934,7 +1940,7 @@ function bindInput() {
     if (e.code === 'KeyH') $('keys2').classList.toggle('hide');
     if (e.code === 'Space') { if (!e.repeat) buf('roll'); e.preventDefault(); }
     if (!e.repeat) { if (e.code === 'KeyR') buf('heavy'); if (e.code === 'KeyF') buf('jump'); if (e.code === 'KeyE') buf('drink'); }
-    if (e.code === 'KeyQ' || e.code === 'Tab') { G.lock = !G.lock; e.preventDefault(); }
+    if (e.code === 'Tab') { G.lock = !G.lock; e.preventDefault(); }
   });
   addEventListener('keyup', e => { input.keys[e.code] = false; });
   addEventListener('blur', () => { input.keys = {}; input.block = false; });
@@ -1945,11 +1951,12 @@ function bindInput() {
     if (!G.noLock && document.pointerLockElement !== el) { const vb = $('vbtns'); if (!G.entered || (vb && vb.style.display === 'flex')) return; /* menus keep the cursor */ lockPointer(); return; }
     if (G.cine && G.cine.t > 0.6 && boss.state === 'intro') { G.cine.t = G.cine.dur - G.cine.blend; finishIntro(); return; }
     if (player.state === 'dead' && G.deadT > 2.5) { resetFight(); return; }
-    if (e.button === 0) buf('light'); if (e.button === 2) { input.block = true; buf('block'); if (player.state === 'block' && player.t > 0.3) player.t = 0; } if (e.button === 1) { buf('heavy'); e.preventDefault(); }
+    if (e.button === 0) buf('light'); if (e.button === 2) { input.block = true; buf('block'); if (player.state === 'block' && player.t > 0.3) player.t = 0; } if (e.button === 1) { G.lock = !G.lock; e.preventDefault(); } /* pressing the wheel takes or drops the lock */
   });
   addEventListener('mouseup', e => { if (e.button === 2) input.block = false; });
   addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('mousemove', e => { if (document.pointerLockElement === el) { cam.yaw -= e.movementX * 0.0026; cam.pitch = clamp(cam.pitch + e.movementY * 0.0022, -0.5, 1.3); G.lookT = 1.6; } });
+  const held = () => G.lock && boss && boss.alive && !boss.hidden && boss.state !== 'sleep' && player.state !== 'dead'; // locked on: the camera is his, the mouse does not turn it
+  addEventListener('mousemove', e => { if (document.pointerLockElement === el && !held()) { cam.yaw -= e.movementX * 0.0026; cam.pitch = clamp(cam.pitch + e.movementY * 0.0022, -0.5, 1.3); G.lookT = 1.6; } });
   if (G.touch) { // ---- on-screen controls: left thumb moves, right thumb looks, buttons act
     const layer = $('touch'), joy = $('joy'), knob = joy.firstElementChild; let jid = null, lid = null, jx0 = 0, jy0 = 0, lx = 0, ly = 0;
     const skipIntro = () => { if (boss.state === 'trans' && skipTrans()) return true; if (G.cine && G.cine.t > 0.6 && boss.state === 'intro') { G.cine.t = G.cine.dur - G.cine.blend; finishIntro(); return true; } return false; };
@@ -1965,6 +1972,7 @@ function bindInput() {
     });
     addEventListener('pointermove', e => {
       if (e.pointerId === jid) { let x = (e.clientX - jx0) / R(), y = (e.clientY - jy0) / R(); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } const dz = l < 0.18 ? 0 : 1; input.jx = x * dz; input.jy = y * dz; setKnob(x, y); }
+      else if (e.pointerId === lid && G.lock && boss && boss.alive && !boss.hidden && boss.state !== 'sleep') { lx = e.clientX; ly = e.clientY; }
       else if (e.pointerId === lid) { const k = 900 / Math.max(innerWidth, 500); cam.yaw -= (e.clientX - lx) * 0.0052 * k; cam.pitch = clamp(cam.pitch + (e.clientY - ly) * 0.004 * k, -0.5, 1.3); lx = e.clientX; ly = e.clientY; G.lookT = 1.6; }
     });
     const up = e => { if (e.pointerId === jid) endJoy(); if (e.pointerId === lid) lid = null; };
