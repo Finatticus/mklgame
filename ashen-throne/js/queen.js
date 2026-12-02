@@ -83,7 +83,7 @@ export class Gown {
     const { NR, NS, p, q, len, dx, dz } = this, sn = Math.sin(yaw), cs = Math.cos(yaw), W0 = 0.37 * grow, top = hip.y + 0.3 * grow, h = (L + 0.34 * grow) / (NR - 1), FL = 0.075;
     const wx = i => dx[i] * cs + dz[i] * sn, wz = i => -dx[i] * sn + dz[i] * cs, I = (j, i) => (j * NS + ((i + NS) % NS)) * 3;
     const fx = legs ? (legs[0].x + legs[7].x) / 2 : hip.x, fz = legs ? (legs[0].z + legs[7].z) / 2 : hip.z;
-    if (!this.init || this.last.distanceToSquared(hip) > 9) { // (re)hang it
+    if (!this.init || this.last.distanceToSquared(hip) > 1.2) { // (re)hang it
       for (let j = 0; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i), u = j / (NR - 1), drop = j * h * len[i], over = Math.max(0, drop - (top - FL)), r = W0 + 0.5 * grow * u + over; p[k] = q[k] = hip.x + wx(i) * r; p[k + 1] = q[k + 1] = Math.max(FL, top - drop); p[k + 2] = q[k + 2] = hip.z + wz(i) * r; }
       this.init = true;
     }

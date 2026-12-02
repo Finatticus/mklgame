@@ -64,6 +64,7 @@ async function load() {
     T('medieval_blocks_05_diff'), T('medieval_blocks_05_nor_gl'), T('medieval_blocks_05_arm'),
     P3('rock_07'), P3('boulder_01'), P3('gothic_statue')]);
   const [md, mn, ma, vd, vn, ld, ln, la] = await Promise.all([T('rusty_metal_02_diff'), T('rusty_metal_02_nor_gl'), T('rusty_metal_02_arm'), T('velour_velvet_diff'), T('velour_velvet_nor_gl'), T('brown_leather_diff'), T('brown_leather_nor_gl'), T('brown_leather_arm')]);
+  { const [sn, sr, ih] = await Promise.all([T('silk_n'), T('silk_r'), hl.loadAsync('./assets/hdr/interior.hdr')]); ih.mapping = THREE.EquirectangularReflectionMapping; assets.hdr2 = ih; for (const t of [sn, sr]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; } assets.silk = { n: sn, r: sr }; } // scanned satin and a real church interior to reflect (Poly Haven, CC0)
   ld.colorSpace = THREE.SRGBColorSpace;
   for (const t of [md, mn, ma, vd, vn, ld, ln, la]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; } md.colorSpace = vd.colorSpace = THREE.SRGBColorSpace;
   assets.ptex = { md, mn, ma, vd, vn, ld, ln, la };
@@ -102,7 +103,7 @@ function init() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   document.body.prepend(renderer.domElement);
-  scene = new THREE.Scene(); scene.background = new THREE.Color(0x06080d); scene.environment = assets.hdr;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x06080d); scene.environment = G.moon ? assets.hdr2 : assets.hdr;
   camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400);
 
   fire = new Particles(scene, 5000, true); smoke = new Particles(scene, 1200, false); rings = new Rings(scene);
@@ -133,7 +134,12 @@ function init() {
   G.smolder = []; rings.disc = (pos, r, dur) => { G.smolder.push({ pos: pos.clone(), r, t: 0, dur }); vfx.zone(pos, r, dur, boss ? G.fxC() : [2, 0.8, 0.2]); return {}; }; // every danger zone is ringed with real flame
   rings.clear = () => { G.smolder.length = 0; vfx.clear(); };
   buildPlayer(); buildBoss(); buildSoul();
-  scene.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = 0.55; });
+  if (G.moon) { // the cathedral keeps each material's own reflectance (black glass, gold and porcelain mirror the interior; stone and cloth barely do)
+    const sk = assets.silk, q = boss.q, dress = (m, ru, rv) => { const r = sk.r.clone(); r.repeat.set(ru, rv); r.needsUpdate = true; m.roughnessMap = r; m.roughness = 0.85; m.needsUpdate = true; };
+    dress(q.gown.mat, 7, 9); dress(q.parts.sleeveMat, 4, 4);
+    q.parts.head.traverse(o => { if (o.material && o.material.sheen === 1) { const n = sk.n.clone(); n.repeat.set(5, 6); n.needsUpdate = true; o.material.normalMap = n; o.material.normalScale.set(1.2, 1.2); dress(o.material, 5, 6); } });
+    scene.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial) m.envMapIntensity = Math.min(1.5, (m.envMapIntensity == null ? 1 : m.envMapIntensity) * 0.55); });
+  } else scene.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = 0.55; });
   resetFight();
   bindInput();
   $('start').style.opacity = 0; setTimeout(() => $('start').remove(), 1000);
