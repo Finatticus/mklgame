@@ -107,7 +107,7 @@ export class Gown {
     }
     if (!isFinite(p[p.length - 2])) { this.init = false; return; }
     const out = this.geo.attributes.position.array, col = this.geo.attributes.color.array, lvl = 1 - ink * 1.3;
-    for (let j = 0; j < NR; j++) { const u = j / (NR - 1), e = clamp((u - lvl + 0.16) / 0.2, 0, 1), sh = 1 - 0.975 * e * e * (3 - 2 * e); // dye climbing from the hem like ink in water
+    for (let j = 0; j < NR; j++) { const u = j / (NR - 1), e = clamp((u - lvl + 0.16) / 0.2, 0, 1), sh = (1 - 0.975 * e * e * (3 - 2 * e)) * (1 - 0.3 * clamp((u - 0.8) / 0.2, 0, 1)); // dye climbing from the hem like ink in water
       for (let i = 0; i <= NS; i++) { const k = I(j, i), o = (j * (NS + 1) + i) * 3; out[o] = p[k]; out[o + 1] = p[k + 1]; out[o + 2] = p[k + 2]; col[o] = sh; col[o + 1] = sh * (1 - 0.12 * e); col[o + 2] = sh * (1 - 0.1 * e); } }
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true; this.geo.computeVertexNormals();
     { const nr = this.geo.attributes.normal.array; for (let j = 0; j < NR; j++) { const a = j * (NS + 1) * 3, b = a + NS * 3; for (let n = 0; n < 3; n++) { const v = (nr[a + n] + nr[b + n]) * 0.5; nr[a + n] = nr[b + n] = v; } } }

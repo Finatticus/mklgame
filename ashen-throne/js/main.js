@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.44　2026-12-02';
+const VERSION = 'v1.45　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -274,7 +274,12 @@ function makeActor(scale, tune) {
   return A;
 }
 function roarPose(dt) { // chest out, head thrown back, on top of whatever the body is doing
-  const B = boss; if (B.q && B.alive && B.state !== 'down' && B.state !== 'stun') { const b = B.A.bones, ax = tmp3.set(1, 0, 0), k = B.state === 'atk' ? 0.45 : 1; for (const [n, a] of [['Spine', -0.035], ['Spine1', -0.06], ['Spine2', -0.07], ['Neck', -0.1], ['Head', 0.03]]) b[n].quaternion.multiply(_q1.setFromAxisAngle(ax, a * k)); }
+  const B = boss;
+  if (B.alive && !B.hidden && B.state !== 'sleep' && B.state !== 'intro') { // alive: the chest rises and falls, faster when he is working; and the head keeps turning to find you
+    const b = B.A.bones, Pp = player.pos, toP2 = Math.atan2(Pp.x - B.pos.x, Pp.z - B.pos.z), watch = B.state === 'idle' || B.state === 'wake' || B.state === 'recoil' || (B.state === 'atk' && B.atk && B.atk.def.custom && !(B.av && B.av.spin));
+    B.breath = (B.breath || 0) + dt * (B.state === 'atk' ? 3.4 : B.state === 'stun' || B.state === 'recoil' ? 4.6 : 1.7); b.Spine2.scale.setScalar(1 + 0.013 * Math.sin(B.breath)); b.Spine1.scale.setScalar(1 + 0.006 * Math.sin(B.breath - 0.5));
+    B.look = (B.look || 0) + ((watch ? clamp(angDiff(B.yaw, toP2), -0.8, 0.8) : 0) - (B.look || 0)) * (1 - Math.exp(-4.5 * dt));
+    b.Neck.quaternion.multiply(_q1.setFromAxisAngle(tmp3.set(0, 1, 0), B.look * 0.4)); b.Head.quaternion.multiply(_q1.setFromAxisAngle(tmp3.set(0, 1, 0), B.look * 0.6)); } if (B.q && B.alive && B.state !== 'down' && B.state !== 'stun') { const b = B.A.bones, ax = tmp3.set(1, 0, 0), k = B.state === 'atk' ? 0.45 : 1; for (const [n, a] of [['Spine', -0.035], ['Spine1', -0.06], ['Spine2', -0.07], ['Neck', -0.1], ['Head', 0.03]]) b[n].quaternion.multiply(_q1.setFromAxisAngle(ax, a * k)); }
   if (B.headDown) { const hx = tmp3.set(1, 0, 0); B.A.bones.Neck.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.3 * B.headDown)); B.A.bones.Head.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.4 * B.headDown)); B.A.bones.Spine2.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.14 * B.headDown)); }
   if (B.hunch > 0 || B.spasm > 0) { const b = B.A.bones, ax = tmp3.set(1, 0, 0), h = B.hunch || 0, sp = B.spasm > 0 ? Math.sin(B.spasm * Math.PI) : 0; if (B.spasm > 0) B.spasm -= dt * 2.4;
     for (const [n, a, c] of [['Spine', 0.1, -0.08], ['Spine1', 0.14, -0.12], ['Spine2', 0.16, -0.14], ['Neck', 0.2, -0.2], ['Head', 0.15, -0.25]]) b[n].quaternion.multiply(_q1.setFromAxisAngle(ax, a * h + c * sp)); }
@@ -808,7 +813,7 @@ function bossLogic(dt) {
         if (to === 3) { // before anything else a blast of wind and water goes out from her and drives you back down the hall: what follows happens round her, not round you
           once('blow', () => { if (G.tide) G.tide.wave(B.pos, 15, 16, { col: [0.75, 0.8, 1.0], ink: [0.2, 0.24, 0.4], hk: 0.6 }); waterBurst(B.pos, 1.8); sfx.whoosh(1, 80, 600, 1.0); sfx.boom(0.6); shake(0.6); for (let i = 0; i < 3; i++) rings.ring(B.pos, 1, 10 + i * 4, 0.6 + i * 0.2, [1.2, 1.4, 2.2], 0.7);
             if (P.state !== 'dead') { setP('hit'); P.stunDur = 1.5; play(P.A, 'Hit_Chest', { fade: 0.05, speed: 0.5 }); P.yaw = Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z); } });
-          if (t < 2.2 && P.state !== 'dead') { const dx = P.pos.x - B.pos.x, dz = P.pos.z - B.pos.z, dd = Math.hypot(dx, dz) || 0.01, want = 10.5; if (dd < want) { const sp = Math.min(16, (want - dd) * 4 + 2) * dt; P.pos.x += dx / dd * sp; P.pos.z += dz / dd * sp; const pr = Math.hypot(P.pos.x, P.pos.z); if (pr > ARENA_R) { P.pos.x *= ARENA_R / pr; P.pos.z *= ARENA_R / pr; }
+          if (t < 2.2 && P.state !== 'dead') { const dx = P.pos.x - B.pos.x, dz = P.pos.z - B.pos.z, dd = Math.hypot(dx, dz) || 0.01, want = 10.5; if (dd < want) { const sp = Math.min(16, (want - dd) * 4 + 2) * dt; P.pos.x += dx / dd * sp; P.pos.z += dz / dd * sp; const pr = Math.hypot(P.pos.x, P.pos.z); if (pr > ARENA_R) { P.pos.x *= ARENA_R / pr; P.pos.z *= ARENA_R / pr; P.pos.x += -dz / dd * sp; P.pos.z += dx / dd * sp; } // nowhere to go but the wall: then along it
               if (Math.random() < 0.6) fire.spawn(P.pos.x + rnd(-0.4, 0.4), 0.1, P.pos.z + rnd(-0.4, 0.4), -dx / dd * 2, rnd(1, 3), -dz / dd * 2, rnd(0.3, 0.6), rnd(0.02, 0.05), 0.9, 1.1, 1.5, 0.8, 9, 0.3); if (world.ripple && Math.random() < 0.3) world.ripple(P.pos.x, P.pos.z, 0.9); } }
           const hd = B.q.head; // the mask breaks, the water under her turns black and opens, and it climbs until it has closed over her
           const kc = seg('crack'); if (kc > 0 && kc < 1) { once('crack', () => { sfx.smp(['stones_01', 'stones_03'], 0.8, 1.9); sfx.glint(); shake(0.25); B.spasm = 1; });
