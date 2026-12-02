@@ -16,3 +16,4 @@
 ## Finer materials
 
 - `assets/tex/iron_*`, `gold_*`, `hide_*`, `porcelain_r.jpg` - converted from ambientCG Metal046B, Metal034, Leather037, Porcelain001, CC0. https://ambientcg.com
+- `assets/tex/weave_nor_gl.jpg`, `twill_nor_gl.jpg` - from ambientCG Fabric019, Fabric026, CC0.

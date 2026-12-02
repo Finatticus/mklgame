@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.40　2026-12-02';
+const VERSION = 'v1.41　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -43,7 +43,7 @@ G.touch = location.hash.includes('touch') || ((navigator.maxTouchPoints || 0) > 
 function uiScale() { const h = Math.min(innerWidth, innerHeight), st = document.documentElement.style; st.setProperty('--z', clamp(h / 720, 0.45, 1).toFixed(3)); st.setProperty('--zs', clamp(h / 640, 0.4, 1).toFixed(3)); st.setProperty('--b', clamp(h / 390, 0.85, 1.6).toFixed(3)); }
 if (G.touch) {
   document.body.classList.add('touch'); uiScale(); addEventListener('resize', uiScale);
-  const dpr = window.devicePixelRatio || 1; QUAL.low.pr = Math.min(dpr, 1.1); QUAL.mid.pr = Math.min(dpr, 1.25); QUAL.high.pr = Math.min(dpr, 1.5); QUAL.high.msaa = 2; Object.assign(QUAL.mid, { shadow: 1024, pr: Math.min(dpr, 1.0), msaa: 0, lights: 2, fogCards: 5, parts: 0.5, reflect: 256 }); Object.assign(QUAL.low, { shadow: 512, pr: Math.min(dpr, 0.85), lights: 2, fogCards: 4, parts: 0.35 }); Q = QUAL.mid;
+  const dpr = window.devicePixelRatio || 1; QUAL.low.pr = Math.min(dpr, 1.1); QUAL.mid.pr = Math.min(dpr, 1.25); QUAL.high.pr = Math.min(dpr, 1.5); QUAL.high.msaa = 2; Object.assign(QUAL.mid, { shadow: 1024, pr: Math.min(dpr, 1.3), msaa: 0, lights: 2, fogCards: 5, parts: 0.5, reflect: 256 }); Object.assign(QUAL.low, { shadow: 512, pr: Math.min(dpr, 0.85), lights: 2, fogCards: 4, parts: 0.35 }); Q = QUAL.mid;
   document.querySelectorAll('#qual button').forEach(x => x.classList.toggle('sel', x.dataset.q === 'mid'));
   document.querySelector('#victory .vagain').textContent = '點擊畫面　再戰一次'; $('skip').textContent = '點此略過'; $('prompt').textContent = '攻擊鍵　處決';
 }
@@ -75,8 +75,8 @@ async function load() {
   ld.colorSpace = THREE.SRGBColorSpace;
   for (const t of [md, mn, ma, vd, vn, ld, ln, la]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; } md.colorSpace = vd.colorSpace = THREE.SRGBColorSpace;
   assets.ptex = { md, mn, ma, vd, vn, ld, ln, la };
-  { const F = await Promise.all(['iron_nor_gl', 'iron_arm', 'gold_nor_gl', 'gold_arm', 'hide_nor_gl', 'hide_arm', 'porcelain_r'].map(T)); for (const t of F) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
-    assets.fine = { gn: F[2], ga: F[3] }; Object.assign(assets.ptex, { ma: F[1], ln: F[4], la: F[5], pr: F[6] }); } /* finer scans (ambientCG, CC0): worn forged iron for armour, polished gold, fine-grained hide, a porcelain glaze */
+  { const F = await Promise.all(['iron_nor_gl', 'iron_arm', 'gold_nor_gl', 'gold_arm', 'hide_nor_gl', 'hide_arm', 'porcelain_r', 'weave_nor_gl', 'twill_nor_gl'].map(T)); for (const t of F) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; }
+    assets.fine = { gn: F[2], ga: F[3], weave: F[7] }; Object.assign(assets.ptex, { ma: F[1], ln: F[4], la: F[5], pr: F[6], vn: F[8] }); } /* finer scans (ambientCG, CC0): worn forged iron for armour, polished gold, fine-grained hide, a porcelain glaze */
   // recorded CC0 sound effects (decoded once audio is allowed to start)
   const SND = ['blade_01', 'blade_02', 'blade_03', 'metal_01', 'metal_02', 'metal_03', 'creature_roar_01', 'creature_roar_02', 'creature_roar_03', 'creature_monster_01', 'creature_monster_02', 'creature_monster_03', 'creature_monster_04', 'creature_hurt_01', 'creature_hurt_02', 'creature_die_01', 'spell_fire_01', 'spell_fire_02', 'spell_fire_03', 'spell_fire_05', 'stones_01', 'stones_02', 'stones_03', 'chain_01', 'chain_02', 'swing_01.wav', 'swing_02.wav', 'swing_03.wav', 'giant_01.wav', 'giant_02.wav', 'giant_03.wav', 'giant_04.wav', 'giant_05.wav', 'bottle.wav', 'chainmail.wav', 'cloth.wav', 'bubble.wav', 'bubble2.wav'];
   assets.snd = {}; await Promise.all(SND.map(n => fetch('./assets/sfx/' + (n.includes('.') ? n : n + '.ogg')).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) assets.snd[n.split('.')[0]] = b; }).catch(() => { })));
@@ -155,7 +155,12 @@ function init() {
   if (G.moon) { // the cathedral keeps each material's own reflectance (black glass, gold and porcelain mirror the interior; stone and cloth barely do)
     const sk = assets.silk, q = boss.q, dress = (m, ru, rv) => { const r = sk.r.clone(); r.repeat.set(ru, rv); r.needsUpdate = true; m.roughnessMap = r; m.roughness = 0.85; m.needsUpdate = true; };
     dress(q.gown.mat, 7, 9); dress(q.parts.sleeveMat, 4, 4);
-    q.parts.head.traverse(o => { if (o.material && o.material.sheen === 1) { const n = sk.n.clone(); n.repeat.set(5, 6); n.needsUpdate = true; o.material.normalMap = n; o.material.normalScale.set(1.2, 1.2); dress(o.material, 5, 6); } });
+    const weaveInto = (m, S, tiles, k) => { const base = m.normalMap && m.normalMap.image, wv = assets.fine.weave.image; if (!base || !wv) return; const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; }, ca = mk(), cb = mk(), xa = ca.getContext('2d', { willReadFrequently: true }), xb = cb.getContext('2d', { willReadFrequently: true });
+      xa.drawImage(base, 0, 0, S, S); const ts = S / tiles; for (let j = 0; j < tiles; j++) for (let i = 0; i < tiles; i++) xb.drawImage(wv, i * ts, j * ts, ts, ts);
+      const A = xa.getImageData(0, 0, S, S), Bd = xb.getImageData(0, 0, S, S).data, d = A.data; for (let i = 0; i < d.length; i += 4) { let x = (d[i] / 127.5 - 1) + (Bd[i] / 127.5 - 1) * k, y = (d[i + 1] / 127.5 - 1) + (Bd[i + 1] / 127.5 - 1) * k, z = d[i + 2] / 127.5 - 1; const l = Math.hypot(x, y, z) || 1; d[i] = (x / l * 0.5 + 0.5) * 255; d[i + 1] = (y / l * 0.5 + 0.5) * 255; d[i + 2] = (z / l * 0.5 + 0.5) * 255; }
+      xa.putImageData(A, 0, 0); const t = new THREE.CanvasTexture(ca); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.copy(m.normalMap.repeat); t.anisotropy = 16; m.normalMap = t; m.needsUpdate = true; };
+    weaveInto(q.gown.mat, G.touch ? 1024 : 2048, G.touch ? 9 : 14, 0.9); weaveInto(q.parts.sleeveMat, 1024, 7, 0.9);
+    q.parts.head.traverse(o => { if (o.material && o.material.sheen === 1) { const n = assets.fine.weave.clone(); n.repeat.set(7, 8); n.needsUpdate = true; o.material.normalMap = n; o.material.normalScale.set(1.0, 1.0); dress(o.material, 5, 6); } });
     scene.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial) m.envMapIntensity = Math.min(1.5, (m.envMapIntensity == null ? 1 : m.envMapIntensity) * 0.55); });
   } else scene.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = 0.55; });
   resetFight();
@@ -565,9 +570,9 @@ function killPlayer() {
 // boss
 // =====================================================================
 const PH = {
-  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 620, glow: [0.55, 0.85, 1.9], cd: [0.8, 1.4], speed: 1.0, walk: 2.6, dmg: 1 },
-  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 760, glow: [1.9, 0.6, 0.1], cd: [0.55, 1.0], speed: 1.1, walk: 3.2, dmg: 1.15 },
-  3: { name: '深淵化身', sub: '最終型態', hp: 900, glow: [1.7, 0.1, 0.18], cd: [0.32, 0.75], speed: 1.22, walk: 4.0, dmg: 1.3 }
+  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 1100, glow: [0.55, 0.85, 1.9], cd: [0.8, 1.4], speed: 1.0, walk: 2.6, dmg: 1 },
+  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 1300, glow: [1.9, 0.6, 0.1], cd: [0.55, 1.0], speed: 1.1, walk: 3.2, dmg: 1.15 },
+  3: { name: '深淵化身', sub: '最終型態', hp: 1500, glow: [1.7, 0.1, 0.18], cd: [0.32, 0.75], speed: 1.22, walk: 4.0, dmg: 1.3 }
 };
 const BATK = {
   combo: { clip: 'Sword_Regular_Combo', speed: 0.8, wind: 0.6, dmg: 20, minD: 0, maxD: 6.0, w: 3, ph: [1, 2, 3] },
@@ -687,6 +692,7 @@ function buildBoss() {
   parts.forEach((p, i) => { const a = i * 2.4 + 0.7, d = (3.2 + i * 0.9) * A.unit / A.scale * 2.4; p.userData.home = p.position.clone(); p.userData.hq = p.quaternion.clone(); p.userData.off = new V3(Math.sin(a) * d, -0.35 * d, Math.cos(a) * d * 0.8 + d * 0.5); p.userData.ax = new V3(Math.sin(a * 1.7), 0.4, Math.cos(a * 1.3)).normalize(); p.userData.spin = 5 + i * 1.3; });
   for (const n of Object.values(BATK)) if (n.clip) analyze(A, n.clip);
   analyze(A, 'Sword_Attack');
+  { const sw = A.swing; if (sw.Shield_Dash) sw.Shield_Dash.wins = [[0.3, 0.62]]; if (sw.Sword_Attack) sw.Sword_Attack.wins = [sw.Sword_Attack.wins[0]]; } // measured by blade speed, two clips came out wrong: the shoulder charge 'hit' in its first frames, before he had moved, and the overhead cut hit a second time on the way back up
   boss = { A, pos: new V3(), yaw: 0, r: 1.25, joint, glow, light, plates: [...A.mats, plate, skirt], crackI: 0.05, glowC: [0.5, 0.8, 1.9], trail: new Trail(scene, 0xffffff, 0.3, 60), cape: moonB ? new Cape(scene, 2.0, 4.2, 0xe8dfca, 10, 16) : new Cape(scene, 2.4, 3.8, 0x3a0909, 10, 16), postureMax: 100, grow: 1, parts, soul: 1, asm: 1, capeK: 1, ench: 1, swordK: 1, headG: head, back, halo, haloGlow, wings, wounds, woundGlow, rift, riftGlow, riftLight, wingSkin, wf: 0, wb: 0, hoverY: 0, haloA: 0, haloSpin: 1, haloR: null, haloLow: 0, roarT: 0, bladeGlow, x2, x3, hipsG: hips, pauld: parts.slice(1, 3), form: 1 };
   boss.wingC0 = [0.3, 0.11, 0.085]; boss.wingC1 = [0.04, 0.015, 0.015]; boss.wingE = 0.025; boss.haloK = 1; boss.wingBone = wingBone;
   if (moonB) { // the saint wears none of the king's iron
@@ -982,10 +988,15 @@ function bossPost(dt) {
   }
   if (B.state !== 'atk' || !B.trailOn || B.atk.hit) return;
   const def = B.atk.def; let pt = null;
-  if (def.fist) { if (dist2(B.pos, P.pos) < 3.6 && Math.abs(angDiff(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z))) < 1.0) pt = tmp.copy(P.pos).setY(1.3).clone(); }
-  else if (P.y < 1.0) { pt = bladeTouch(B.A, P, 0.85, 2.7);
+  const wn = B.atk.sw && B.atk.wi >= 0 ? B.atk.sw.wins[B.atk.wi] : null, prog = wn && B.atk.action ? clamp((B.atk.action.time - wn[0]) / (wn[1] - wn[0]), 0, 1) : 1; // how far through the cutting part of the swing he is
+  if (def.fist) { if (prog > 0.4 && dist2(B.pos, P.pos) < 3.6 && Math.abs(angDiff(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z))) < 1.0) pt = tmp.copy(P.pos).setY(1.3).clone(); }
+  else if (P.y < 1.0) { pt = bladeTouch(B.A, P, 0.85, 2.05);
     // the sword is huge and often passes over a man's head: if you are inside its sweep and in front of him, it connects
-    if (!pt && B.atk.sw) { const dd = dist2(B.pos, P.pos), aa = Math.abs(angDiff(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z))); if (dd < B.atk.sw.reach * B.grow && aa < 1.2) pt = tmp.copy(P.pos).setY(1.3).clone(); } }
+    // - but only once the blade has actually come round to you: its point on your side of him and down out of the air, or the cut all but finished.  A guard or a parry can only meet a blow that has arrived.
+    let how = pt ? 'blade' : '';
+    if (!pt && B.atk.sw) { const toP2 = Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z), dd = dist2(B.pos, P.pos), aa = Math.abs(angDiff(B.yaw, toP2)), bt = B.A.bt, al = Math.abs(angDiff(Math.atan2(bt.x - B.pos.x, bt.z - B.pos.z), toP2));
+      if (dd < B.atk.sw.reach * B.grow && aa < 1.2 && ((al < 0.7 && bt.y < 1.9 * B.grow) || prog > 0.85)) { pt = tmp.copy(P.pos).setY(1.3).clone(); how = al < 0.7 ? 'arrived' : 'late'; } }
+    if (pt) G.lastHit = { how, prog: +prog.toFixed(2), tipY: +B.A.bt.y.toFixed(2) }; }
   if (pt) { if (hurtPlayer((def.dmg || 30) * PH[B.phase].dmg, B.pos, { knock: def.knock, unb: def.unb, point: pt, melee: true })) B.atk.hit = true; }
 }
 function bossRecoil(dir) { // parried: the blade is knocked wide and the boss staggers back, open to a punish
@@ -1333,7 +1344,7 @@ function chainAtk(dt, d, toP) { // gone - a cut from one side - gone - a cut fro
   const B = boss, P = player, v = B.av, CL = ['Sword_Regular_A', 'Sword_Regular_B', 'Sword_Regular_C']; B.atk.hit = true;
   if (!v.s) { v.s = 1; v.n = 0; v.t = 0; v.wait = [0.4, 0.3, Math.random() < 0.65 ? rnd(0.75, 1.1) : 0.32]; hideBoss(); }
   v.t += dt;
-  if (v.s === 1) { B.invuln = true; if (v.t > (v.n ? 0.24 : 0.42)) { placeNear(P.yaw + Math.PI + rnd(-1.7, 1.7), 3.5); showBoss(); const sw = B.A.swing[CL[v.n]]; v.hitT = v.wait[v.n]; v.reach = sw.reach; play(B.A, CL[v.n], { fade: 0.05, speed: sw.wins[0][0] / v.hitT }); v.s = 2; v.t = 0; v.hit = false; v.gl = false; } }
+  if (v.s === 1) { B.invuln = true; if (v.t > (v.n ? 0.24 : 0.42)) { placeNear(P.yaw + Math.PI + rnd(-1.7, 1.7), 3.5); showBoss(); const sw = B.A.swing[CL[v.n]]; v.hitT = v.wait[v.n]; v.reach = sw.reach; play(B.A, CL[v.n], { fade: 0.05, speed: (sw.wins[0][0] + 0.6 * (sw.wins[0][1] - sw.wins[0][0])) / v.hitT }); /* timed so the blade is well into its cut, not just starting, at the moment the blow counts */ v.s = 2; v.t = 0; v.hit = false; v.gl = false; } }
   else if (v.s === 2) { if (v.t < v.hitT) B.yaw = turn(B.yaw, toP, 5 * dt); B.windup = clamp(v.t / v.hitT, 0, 1);
     if (!v.gl && v.t > v.hitT - 0.16) { v.gl = true; sfx.glint(); const t2 = B.A.bt; fire.spawn(t2.x, t2.y, t2.z, 0, 0, 0, 0.2, 0.7, 4, 3.5, 3, 1); }
     if (v.t >= v.hitT && v.t < v.hitT + 0.2) { B.trailOn = true; if (!v.sw) { v.sw = true; sfx.smp(['swing_01', 'swing_02', 'swing_03'], 1, 0.55); } if (!v.hit && d < v.reach * B.grow && Math.abs(angDiff(B.yaw, toP)) < 1.2 && hurtPlayer(24 * PH[B.phase].dmg, B.pos, { melee: true })) v.hit = true; }
@@ -1363,7 +1374,7 @@ function mirrorAtk(dt, d, toP) { // she goes down into her own reflection; the w
   else if (v.s === 2) { B.invuln = true; const bx = P.pos.x - Math.sin(P.yaw) * 3.3, bz = P.pos.z - Math.cos(P.yaw) * 3.3; if (v.t < 1.15) { const k = v.t < 0.45 ? 1 : 1 - Math.exp(-5 * dt); v.tx += (bx - v.tx) * k; v.tz += (bz - v.tz) * k; }
     if (v.t > 0.45) { if (world.ripple && Math.random() < 0.5) world.ripple(v.tx + rnd(-0.7, 0.7), v.tz + rnd(-0.7, 0.7), 1.3); if (Math.random() < 0.7) fire.spawn(v.tx + rnd(-0.6, 0.6), 0.1, v.tz + rnd(-0.6, 0.6), 0, rnd(0.8, 2.4), 0, rnd(0.4, 0.8), rnd(0.03, 0.06), 1.2, 1.6, 2.6, 0.9, -0.2, 0.2); }
     if (v.t > 1.5) { B.pos.set(v.tx, 0, v.tz); const r = Math.hypot(v.tx, v.tz); if (r > ARENA_R - 1) B.pos.multiplyScalar((ARENA_R - 1) / r); B.yaw = Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z); showBoss(); waterBurst(B.pos, 1.7); const sw = B.A.swing.Sword_Dash; play(B.A, 'Sword_Dash', { fade: 0.05, speed: sw.wins[0][0] / 0.42 }); sfx.glint(); v.s = 3; v.t = 0; } }
-  else { if (v.t < 0.42) B.yaw = turn(B.yaw, toP, 4 * dt); if (v.t > 0.36 && v.t < 0.66) { bMove(B.yaw, 9, dt); B.trailOn = true; if (!v.hit && d < 3.7 && Math.abs(angDiff(B.yaw, toP)) < 1.1 && hurtPlayer(28 * PH[B.phase].dmg, B.pos, { melee: true, knock: true })) v.hit = true; } if (v.t > 1.6) return true; }
+  else { if (v.t < 0.42) B.yaw = turn(B.yaw, toP, 4 * dt); if (v.t > 0.36 && v.t < 0.72) bMove(B.yaw, 9, dt); if (v.t > 0.47 && v.t < 0.74) { B.trailOn = true; if (!v.hit && d < 3.7 && Math.abs(angDiff(B.yaw, toP)) < 1.1 && hurtPlayer(28 * PH[B.phase].dmg, B.pos, { melee: true, knock: true })) v.hit = true; } if (v.t > 1.6) return true; }
 }
 function bellAtk(dt, d, toP) { // the bell of the cathedral tolls three times, never to the same count, and each stroke sends a ring out across the water from where she stands
   const B = boss, v = B.av; B.atk.hit = true;
@@ -1909,7 +1920,7 @@ function hud(dt) {
   const ph = P.hp / P.maxHp, bh = B.hp / B.maxHp;
   P.ghost = ph > P.ghost ? ph : P.ghost + (ph - P.ghost) * (1 - Math.exp(-2.2 * dt)); B.ghost = bh > B.ghost ? bh : B.ghost + (bh - B.ghost) * (1 - Math.exp(-2.2 * dt));
   bar('php', ph); bar('phpG', P.ghost); bar('pst', P.st / P.maxSt); bar('bhp', bh); bar('bhpG', B.ghost); bar('bpo', B.posture / B.postureMax);
-  $('skip').style.visibility = B.state === 'intro' || (B.state === 'trans' && B.t > 1.2) ? 'visible' : 'hidden';
+  { const sk2 = $('skip'), show = !!G.cine && (B.state === 'intro' || (B.state === 'trans' && B.t > 1.2)); sk2.style.transition = 'none'; sk2.style.visibility = show ? 'visible' : 'hidden'; sk2.style.opacity = show ? 0.95 : 0; sk2.style.pointerEvents = show && G.touch ? 'auto' : 'none'; } /* set outright, not left to a style rule and a fade */
   $('fn').textContent = P.flasks; $('hpn').textContent = Math.max(0, Math.ceil(P.hp)) + ' / ' + P.maxHp; $('stn').textContent = Math.ceil(P.st);
   G.stFlash = Math.max(0, (G.stFlash || 0) - dt); $('pst').parentElement.style.boxShadow = G.stFlash > 0 ? '0 0 12px 2px #ff3020' : ''; G.dodgeT = (G.dodgeT || 0) - dt;
   $('php').parentElement.style.boxShadow = P.healLeft > 0 ? '0 0 14px 3px #ff4a3a' : '';
