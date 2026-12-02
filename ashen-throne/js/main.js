@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.54　2026-12-02';
+const VERSION = 'v1.55　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -1490,9 +1490,11 @@ function blowPiece(objs, big, bone) { // a piece of his armour bursts off him in
 function updateDebris(dt) { for (const d of G.debris) { if (d.rest) continue; d.v.y -= 20 * dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt; d.m.rotation.z += d.w.z * dt;
     if (d.hot > 0 && Math.random() < 0.5) { d.hot -= dt * 0.5; fire.spawn(d.m.position.x, d.m.position.y, d.m.position.z, rnd(-0.3, 0.3), rnd(0.3, 1.2), rnd(-0.3, 0.3), rnd(0.3, 0.6), rnd(0.06, 0.14), 3.4, 1.4, 0.3, 0.8, 0, 0.6, -0.6); }
     if (d.m.position.y < 0.05) { d.m.position.y = 0.05; if (d.v.y < -4) { d.v.y *= -0.3; d.v.x *= 0.5; d.v.z *= 0.5; d.w.multiplyScalar(0.4); sparks(d.m.position, 6, [3, 1.8, 0.7], 3); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.3, rnd(1.2, 1.6)); } else { d.rest = true; d.m.rotation.x = 0; d.m.rotation.z = 0; } } } }
-function dropGlaive() { // she opens her hand and walks away from it: the glaive is left standing in the water
+function dropGlaive() { // she opens her hand and walks away from it: the glaive tips out of her fingers, falls, and lies in the water
   const B = boss, sg = B.A.sword.group; sg.updateWorldMatrix(true, true); const cl = sg.clone(true), rm = []; cl.traverse(o => { if (o.isLight) rm.push(o); if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.3); } }); rm.forEach(o => o.parent.remove(o));
-  sg.matrixWorld.decompose(cl.position, cl.quaternion, cl.scale); const piv = new THREE.Group(), base = B.A.base.getWorldPosition(new V3()); piv.position.set(base.x, 0.05, base.z); scene.add(piv); piv.attach(cl); G.planted = piv; G.glaiveFall = { done: true }; waterBurst(piv.position, 0.7, true); /* it stays where she let go of it, upright in the water */ B.swordK = 0; sfx.smp(['metal_01', 'metal_02'], 0.5, 1.3);
+  sg.matrixWorld.decompose(cl.position, cl.quaternion, cl.scale); const piv = new THREE.Group(); scene.add(piv); piv.add(cl); cl.updateWorldMatrix(true, true); G.planted = piv;
+  { const ax = new V3(0, 1, 0).applyQuaternion(cl.quaternion).normalize(), bc = new THREE.Box3().setFromObject(cl).getCenter(new V3()), c0 = cl.position.clone().addScaledVector(ax, bc.sub(cl.position).dot(ax)) /* the middle of the shaft itself */, flat = ax.clone().setY(0); if (flat.lengthSq() < 0.02) flat.copy(fwdOf(B.yaw + 1.2, new V3())); flat.normalize();
+    G.glaiveFall = { t: 0, cl, c0, c1: new V3(c0.x + flat.x * 0.5, 0.09, c0.z + flat.z * 0.5), off: cl.position.clone().sub(c0), q0: cl.quaternion.clone(), qa: new THREE.Quaternion().setFromUnitVectors(ax, flat), done: false }; } B.swordK = 0; sfx.smp(['metal_01', 'metal_02'], 0.5, 1.3);
 }
 function bossDeath(dt, toP) {
   const B = boss, t = B.t, m = B.mv, fx = B.fxOnce, once = (key, at, fn) => { if (!fx[key] && t >= at) { fx[key] = 1; fn(); } }, c = B.glowC, Q2 = B.q;
@@ -1519,7 +1521,9 @@ function bossDeath(dt, toP) {
   } else { // ---- the Saint: she lets the glaive go, turns her back on you and goes toward the altar, kneels as she knelt when you found her - and the bell tolls three times: for the rings, for the mask, for her
     B.dg = 1; const al = world.altarRing ? world.altarRing.userData.home : tmp3.set(0, 0, -30), aA = Math.atan2(al.x - B.pos.x, al.z - B.pos.z), bl = G.bell;
     once('drop', 1.2, () => { dropGlaive(); play(B.A, 'Idle_Loop', { loop: true, fade: 0.8, speed: 0.5 }); });
-    if (G.glaiveFall && !G.glaiveFall.done) { const gf = G.glaiveFall; gf.t += dt; if (gf.t > 0.5) { gf.w += 2.6 * dt * (0.15 + Math.sin(gf.a)); gf.a = Math.min(1.5, gf.a + gf.w * dt); G.planted.quaternion.setFromAxisAngle(gf.ax, gf.a); if (gf.a >= 1.5) { gf.done = true; const tp = fwdOf(B.yaw, new V3()).multiplyScalar(3).add(G.planted.position); waterBurst(tp, 1.3); waterBurst(G.planted.position, 0.6, true); sfx.smp(['metal_01', 'metal_03'], 0.7, 0.8); } } }
+    if (G.glaiveFall && !G.glaiveFall.done) { const gf = G.glaiveFall; gf.t += dt; const k0 = clamp((gf.t - 0.12) / 0.85, 0, 1), k = k0 * k0, q = _q1.identity().slerp(gf.qa, k), c = tmp.lerpVectors(gf.c0, gf.c1, k); // it leaves her hand slowly and lands fast
+      gf.cl.position.copy(gf.off).applyQuaternion(q).add(c); gf.cl.quaternion.copy(q).multiply(gf.q0);
+      if (k0 >= 1) { gf.done = true; waterBurst(gf.c1, 1.3); waterBurst(gf.c1, 0.7, true); if (world.ripple) world.ripple(gf.c1.x, gf.c1.z, 2.2); sfx.smp(['metal_01', 'metal_03'], 0.8, 0.8); sfx.clang(0.35, 0.7); } }
     if (t > 1.8 && t < 5.2) { B.yaw = turn(B.yaw, aA, 1.5 * dt); if (t > 2.6 && Math.abs(angDiff(B.yaw, aA)) < 0.9) { bMove(B.yaw, 1.5, dt); if (world.ripple && Math.random() < 0.15) world.ripple(B.pos.x, B.pos.z, 1.1); } }
     if (t > 2) { m.pool = Math.max(0, m.pool - dt * 0.3); m.dark = Math.max(0, m.dark - dt * 0.22); }
     once('kneel', 5.2, () => { play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 1.0, speed: 0.4 }); waterBurst(B.pos, 0.9); });
