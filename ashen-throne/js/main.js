@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.41　2026-12-02';
+const VERSION = 'v1.42　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -146,6 +146,7 @@ function init() {
       if (i % 3 === 0) fire.spawn(pos.x + sx * r0, rnd(0.1, 0.6), pos.z + cz * r0, sx * v * 1.15, rnd(0.5, 2.5), cz * v * 1.15, dur * rnd(0.8, 1.3), rnd(0.05, 0.1), color[0], color[1], color[2], op, 6, 1.6); }
   };
   vfx = new FireFx(scene, G.moon); vfx.boost = G.moon ? 1.6 : 1; vfx.real = G.real = new RealFx(scene, assets.vfx, Q.parts); if (G.moon) for (const sp of [G.real.flames, G.real.balls, G.real.explo]) { sp.mesh.material.uniforms.uGain.value *= 1.35; if (sp.mesh.material.uniforms.uOcc) sp.mesh.material.uniforms.uOcc.value = 0.7; } G.real.dimFlash = G.moon; /* her hall is bright: the flame has to be brighter to read against white marble */   { const c2 = document.createElement('canvas'); c2.width = c2.height = 256; const x2 = c2.getContext('2d'); x2.fillStyle = '#808080'; x2.fillRect(0, 0, 256, 256); for (let i = 0; i < 520; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = rnd(5, 26), v = Math.floor(Math.random() * 256), gr = x2.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.9)'); gr.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)'); x2.fillStyle = gr; x2.fillRect(px - r, py - r, r * 2, r * 2); } G.dzTex = new THREE.CanvasTexture(c2); G.dzTex.wrapS = G.dzTex.wrapT = THREE.RepeatWrapping; G.dzTex.repeat.set(2, 2); }
+  G.debris = []; G.debrisGeo = new THREE.BoxGeometry(1, 1, 1); G.debrisMat = steelMat(0x2a2a30, 0.5, 1);
   G.walls = []; if (G.moon) { G.tide = new Tide(scene); buildSaintProps(); } { const cm = crescent(); cm.visible = false; scene.add(cm); } G.fxC = () => { const c = boss.glowC; return boss.q && boss.phase === 1 ? [c[0] * 0.3, c[1] * 0.7, c[2] * 1.6] : c; };
   G.smolder = []; rings.disc = (pos, r, dur) => { G.smolder.push({ pos: pos.clone(), r, t: 0, dur }); vfx.zone(pos, r, dur, boss ? G.fxC() : [2, 0.8, 0.2]); return {}; }; // every danger zone is ringed with real flame
   rings.clear = () => { G.smolder.length = 0; vfx.clear(); };
@@ -570,9 +571,9 @@ function killPlayer() {
 // boss
 // =====================================================================
 const PH = {
-  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 1100, glow: [0.55, 0.85, 1.9], cd: [0.8, 1.4], speed: 1.0, walk: 2.6, dmg: 1 },
-  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 1300, glow: [1.9, 0.6, 0.1], cd: [0.55, 1.0], speed: 1.1, walk: 3.2, dmg: 1.15 },
-  3: { name: '深淵化身', sub: '最終型態', hp: 1500, glow: [1.7, 0.1, 0.18], cd: [0.32, 0.75], speed: 1.22, walk: 4.0, dmg: 1.3 }
+  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 1500, glow: [0.55, 0.85, 1.9], cd: [0.8, 1.4], speed: 1.0, walk: 2.6, dmg: 1 },
+  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 1800, glow: [1.9, 0.6, 0.1], cd: [0.55, 1.0], speed: 1.1, walk: 3.2, dmg: 1.15 },
+  3: { name: '深淵化身', sub: '最終型態', hp: 2100, glow: [1.7, 0.1, 0.18], cd: [0.32, 0.75], speed: 1.22, walk: 4.0, dmg: 1.3 }
 };
 const BATK = {
   combo: { clip: 'Sword_Regular_Combo', speed: 0.8, wind: 0.6, dmg: 20, minD: 0, maxD: 6.0, w: 3, ph: [1, 2, 3] },
@@ -1449,46 +1450,85 @@ function dropMask() { // what is left of the mask comes away whole and falls int
   const m = new THREE.Mesh(src.geometry, mt); src.matrixWorld.decompose(m.position, m.quaternion, m.scale); scene.add(m); G.maskProp = { m, vy: 0.6, t: 0 }; B.maskOff = true;
   sfx.smp(['stones_01', 'stones_03'], 0.7, 2.0); sfx.glint();
 }
+function blowPiece(objs, big, bone) { // a piece of his armour bursts off him in fire: the piece is gone, burning scraps of it fly, and he reels
+  const B = boss, list = (Array.isArray(objs) ? objs : [objs]).filter(o => o && o.visible !== false); if (!list.length && !bone) return;
+  const p = (list[0] || B.A.bones[bone]).getWorldPosition(new V3()), T = G.real.tint(B.glowC), out = tmp2.subVectors(p, B.pos).setY(0); if (out.lengthSq() < 0.01) fwdOf(B.yaw + Math.PI, out); out.normalize();
+  for (const o of list) { o.visible = false; (B.blown = B.blown || []).push(o); }
+  G.real.explode(p, big ? 4.2 : 2.6, T, p.y); for (let i = 0; i < (big ? 5 : 3); i++) G.real.lick(p.x, p.y, p.z, out.x * rnd(2, 6) + rnd(-2, 2), rnd(1, 5), out.z * rnd(2, 6) + rnd(-2, 2), rnd(0.8, 1.4), rnd(0.5, 0.8), T, { a: 0.6 });
+  sparks(p, big ? 90 : 50, [3.6, 2.0, 0.8], 11, out); G.real.soot(p.x, p.y + 0.4, p.z, big ? 2.4 : 1.6, 2.2, 0.35);
+  for (let i = 0; i < (big ? 6 : 4); i++) { const m = new THREE.Mesh(G.debrisGeo, G.debrisMat); m.scale.set(rnd(0.12, 0.3), rnd(0.03, 0.07), rnd(0.12, 0.26)).multiplyScalar(B.grow); m.position.copy(p); m.castShadow = true; scene.add(m);
+    G.debris.push({ m, v: new V3(out.x * rnd(2, 7) + rnd(-2.5, 2.5), rnd(3, 8), out.z * rnd(2, 7) + rnd(-2.5, 2.5)), w: new V3(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)), hot: 1 }); }
+  B.spasm = 1; B.kb = big ? 3.2 : 1.8; B.kbYaw = Math.atan2(-out.x, -out.z); G.fl.color.setRGB(1, 0.6, 0.3); G.fl.position.copy(p); G.fl.intensity = big ? 90 : 55;
+  sfx.boom(big ? 0.8 : 0.5); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.9, rnd(0.6, 0.9)); sfx.smp(['spell_fire_03', 'spell_fire_05'], 0.7, 1.1); sfx.smp(['creature_hurt_01', 'creature_hurt_02'], 0.7, 0.5); shake(big ? 0.7 : 0.45);
+}
+function updateDebris(dt) { for (const d of G.debris) { if (d.rest) continue; d.v.y -= 20 * dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt; d.m.rotation.z += d.w.z * dt;
+    if (d.hot > 0 && Math.random() < 0.5) { d.hot -= dt * 0.5; fire.spawn(d.m.position.x, d.m.position.y, d.m.position.z, rnd(-0.3, 0.3), rnd(0.3, 1.2), rnd(-0.3, 0.3), rnd(0.3, 0.6), rnd(0.06, 0.14), 3.4, 1.4, 0.3, 0.8, 0, 0.6, -0.6); }
+    if (d.m.position.y < 0.05) { d.m.position.y = 0.05; if (d.v.y < -4) { d.v.y *= -0.3; d.v.x *= 0.5; d.v.z *= 0.5; d.w.multiplyScalar(0.4); sparks(d.m.position, 6, [3, 1.8, 0.7], 3); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.3, rnd(1.2, 1.6)); } else { d.rest = true; d.m.rotation.x = 0; d.m.rotation.z = 0; } } } }
+function dropGlaive() { // she opens her hand and walks away from it: the glaive is left standing in the water
+  const B = boss, sg = B.A.sword.group; sg.updateWorldMatrix(true, true); const cl = sg.clone(true), rm = []; cl.traverse(o => { if (o.isLight) rm.push(o); if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.3); } }); rm.forEach(o => o.parent.remove(o));
+  sg.matrixWorld.decompose(cl.position, cl.quaternion, cl.scale); const piv = new THREE.Group(), base = B.A.base.getWorldPosition(new V3()); piv.position.set(base.x, 0.05, base.z); scene.add(piv); piv.attach(cl); G.planted = piv; G.glaiveFall = { done: true }; waterBurst(piv.position, 0.7, true); /* it stays where she let go of it, upright in the water */ B.swordK = 0; sfx.smp(['metal_01', 'metal_02'], 0.5, 1.3);
+}
 function bossDeath(dt, toP) {
   const B = boss, t = B.t, m = B.mv, fx = B.fxOnce, once = (key, at, fn) => { if (!fx[key] && t >= at) { fx[key] = 1; fn(); } }, c = B.glowC, Q2 = B.q;
   B.invuln = true; B.flyTarget = 0; B.pitch = 0; m.hover = Math.max(0, m.hover - dt * 1.4); m.halo = Math.max(0, m.halo - dt * 0.9); B.wingF = 0.25; B.coc = 0;
   if (B.pos.y > 0) B.pos.y = Math.max(0, B.pos.y - 6 * dt);
-  const DS = Q2 ? 9.6 : 6.6, DE = Q2 ? 14.6 : 12.2, TG = Q2 ? 16.4 : 14.8, bones = B.A.bones, BN = ['Head', 'Spine2', 'Spine', 'Hips', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftHand', 'RightHand'];
+  const DS = Q2 ? 10.4 : 9.2, DE = Q2 ? 15.0 : 13.8, TG = Q2 ? 16.6 : 15.6, bones = B.A.bones, BN = ['Head', 'Spine2', 'Spine', 'Hips', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftHand', 'RightHand'];
   once('stagger', 0, () => { play(B.A, 'Hit_Chest', { fade: 0.1, speed: 0.3 }); B.kb = 4; B.kbYaw = B.yaw + Math.PI; });
-  if (t < 1.6) { bMove(B.kbYaw, B.kb, dt); B.kb *= Math.exp(-3 * dt); }
-  if (!Q2) { // ---- the knight: the sword into the floor, down on one knee behind it, the fires in the armour going out seam by seam, and then ash
-    once('kneel', 1.8, () => { play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.9, speed: 0.5 }); sfx.smp(['giant_02', 'giant_04'], 0.8, 0.5); });
-    once('plant', 2.5, () => plantSword());
-    if (t > 2.5) B.headDown = Math.min(1, (B.headDown || 0) + dt * 0.5);
-    B.dg = t < 2.8 ? 1 : Math.max(0, 1 - (t - 2.8) / 3.6) * (0.72 + 0.28 * Math.sin(t * 11) * Math.sin(t * 6.7));
-    B.crackI = Math.max(0, B.crackI - dt * 0.15);
-    if (t > 2.8 && t < 6.4 && Math.random() < 0.06) { const b = bones[BN[Math.random() * BN.length | 0]].getWorldPosition(tmp2); sparks(b, 6, [c[0] * 2, c[1] * 2, c[2] * 2], 3); smoke.spawn(b.x, b.y, b.z, rnd(-0.3, 0.3), rnd(0.6, 1.4), rnd(-0.3, 0.3), 1.4, 0.4, 0.05, 0.04, 0.04, 0.35, 0, 0.4, 1.8); sfx.smp(['spell_fire_01', 'spell_fire_02'], 0.25, 1.6); } // a seam gutters and goes dark
-    if (t > 4.6) { m.tatter = Math.min(1, m.tatter + dt * 0.45); m.rift = Math.max(0, m.rift - dt * 0.4); m.dark = Math.max(0, m.dark - dt * 0.3); }
-    once('relight', 12.8, () => { world.setMood(1); for (const b of world.braziers) b.pop = 1; sfx.bell(0.5, 73); });
-  } else { // ---- the Saint: to her knees in the water; the mask falls; the black drains out of the robe; the shadow comes off the moon; she looks up, and goes up to it
-    B.dg = 1;
-    once('kneel', 1.5, () => { play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 1.0, speed: 0.5 }); waterBurst(B.pos, 0.9); });
-    if (t > 1.5 && t < 7.6) B.headDown = Math.min(0.35, (B.headDown || 0) + dt * 0.4);
-    if (t > 2) { m.pool = Math.max(0, m.pool - dt * 0.24); m.dark = Math.max(0, m.dark - dt * 0.2); }
-    once('mask', 3.6, () => dropMask());
-    if (G.maskProp) { const mp = G.maskProp; mp.t += dt; mp.vy -= 6 * dt; mp.m.position.y += mp.vy * dt; mp.m.position.x += Math.sin(B.yaw) * 0.5 * dt; mp.m.position.z += Math.cos(B.yaw) * 0.5 * dt; mp.m.rotateX(1.6 * dt); mp.m.rotateZ(0.5 * dt); if (mp.m.position.y < 0.12) { waterBurst(mp.m.position, 0.7); scene.remove(mp.m); G.maskProp = null; } }
-    if (B.maskOff && t < DE && Math.random() < 0.7) { const h = Q2.head; fire.spawn(h.x + rnd(-0.08, 0.08), h.y + 0.1 + rnd(-0.08, 0.08), h.z + rnd(-0.08, 0.08), rnd(-0.2, 0.2), rnd(0.1, 0.6), rnd(-0.2, 0.2), rnd(0.5, 1.0), rnd(0.05, 0.1), 1.6, 1.9, 2.8, 0.7, -0.1, 0.2); } // where the face was there is only light
-    once('moon', 6.2, () => { world.setMood(1); world.dim = 1; sfx.bell(0.5, 147); sfx.bell(0.35, 220); });
-    if (t > 7.6) B.headDown = Math.max(-0.75, (B.headDown || 0) - dt * 0.55);
+  if (B.kb > 0.05) { bMove(B.kbYaw, B.kb, dt); B.kb *= Math.exp(-3.5 * dt); }
+  updateDebris(dt);
+  if (!Q2) { // ---- the knight: the armour bursts off him plate by plate, each one staggering him; then the sword into the floor, down on one knee behind it, the last fire in him going out - and ash
+    once('p1', 1.2, () => blowPiece(B.x2[1], false, 'LeftForeArm')); once('p2', 1.9, () => blowPiece(B.x2[2], false, 'RightForeArm'));
+    once('p3', 2.7, () => blowPiece(B.pauld[0])); once('p4', 3.4, () => blowPiece(B.pauld[1]));
+    once('p5', 4.2, () => blowPiece([...B.x3, B.back], false, 'Spine1'));
+    once('p6', 5.0, () => { blowPiece([B.x2[0], B.rift], true); m.rift = 0; startRoar(1.3); sfx.roar(0.6, 1.4, 0.6); });
+    once('p7', 5.9, () => blowPiece([B.headG, B.hipsG], true));
+    if (t > 1.2 && t < 6.2 && Math.random() < 0.3) { const b = bones[BN[Math.random() * BN.length | 0]].getWorldPosition(tmp2); fire.spawn(b.x, b.y, b.z, rnd(-0.5, 0.5), rnd(0.5, 2), rnd(-0.5, 0.5), rnd(0.3, 0.7), rnd(0.2, 0.4), c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.6, 0, 0.6, -0.6); }
+    once('kneel', 6.5, () => { play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.8, speed: 0.5 }); sfx.smp(['giant_02', 'giant_04'], 0.8, 0.5); });
+    once('plant', 7.2, () => plantSword());
+    if (t > 7.2) B.headDown = Math.min(1, (B.headDown || 0) + dt * 0.5);
+    B.dg = t < 7.2 ? 1 : Math.max(0, 1 - (t - 7.2) / 2.2) * (0.72 + 0.28 * Math.sin(t * 11) * Math.sin(t * 6.7));
+    B.crackI = Math.max(0, B.crackI - dt * 0.12);
+    if (t > 5) { m.tatter = Math.min(1, m.tatter + dt * 0.45); m.dark = Math.max(0, m.dark - dt * 0.3); }
+    once('relight', DE + 0.3, () => { world.setMood(1); for (const b of world.braziers) b.pop = 1; sfx.bell(0.5, 73); });
+  } else { // ---- the Saint: she lets the glaive go, turns her back on you and goes toward the altar, kneels as she knelt when you found her - and the bell tolls three times: for the rings, for the mask, for her
+    B.dg = 1; const al = world.altarRing ? world.altarRing.userData.home : tmp3.set(0, 0, -30), aA = Math.atan2(al.x - B.pos.x, al.z - B.pos.z), bl = G.bell;
+    once('drop', 1.2, () => { dropGlaive(); play(B.A, 'Idle_Loop', { loop: true, fade: 0.8, speed: 0.5 }); });
+    if (G.glaiveFall && !G.glaiveFall.done) { const gf = G.glaiveFall; gf.t += dt; if (gf.t > 0.5) { gf.w += 2.6 * dt * (0.15 + Math.sin(gf.a)); gf.a = Math.min(1.5, gf.a + gf.w * dt); G.planted.quaternion.setFromAxisAngle(gf.ax, gf.a); if (gf.a >= 1.5) { gf.done = true; const tp = fwdOf(B.yaw, new V3()).multiplyScalar(3).add(G.planted.position); waterBurst(tp, 1.3); waterBurst(G.planted.position, 0.6, true); sfx.smp(['metal_01', 'metal_03'], 0.7, 0.8); } } }
+    if (t > 1.8 && t < 5.2) { B.yaw = turn(B.yaw, aA, 1.5 * dt); if (t > 2.6 && Math.abs(angDiff(B.yaw, aA)) < 0.9) { bMove(B.yaw, 1.5, dt); if (world.ripple && Math.random() < 0.15) world.ripple(B.pos.x, B.pos.z, 1.1); } }
+    if (t > 2) { m.pool = Math.max(0, m.pool - dt * 0.3); m.dark = Math.max(0, m.dark - dt * 0.22); }
+    once('kneel', 5.2, () => { play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 1.0, speed: 0.4 }); waterBurst(B.pos, 0.9); });
+    if (t > 5.2) B.headDown = Math.min(0.16, (B.headDown || 0) + dt * 0.3);
+    if (bl) { const k = clamp((t - 5.8) / 0.8, 0, 1) * clamp((DE - t) / 1.2, 0, 1); B.bsw = Math.max(0, (B.bsw || 0) - dt * 1.3); bl.visible = k > 0.01; bl.position.set(B.pos.x, 9.6, B.pos.z); bl.rotation.z = Math.sin(t * 5.5) * (0.06 + 0.5 * B.bsw); bl.userData.shell.material.opacity = (0.2 + 0.5 * B.bsw) * k; bl.userData.rim.material.opacity = (0.5 + 0.5 * B.bsw) * k; }
+    const toll = n => { B.bsw = 1; sfx.bell(0.8, [98, 82, 110][n]); sfx.bell(0.45, [196, 164, 220][n]); shake(0.3); if (G.tide) G.tide.wave(B.pos, 10, 22, { col: [0.6, 0.72, 1.0], ink: [0.1, 0.15, 0.3], hk: 0.4 }); G.flash = 0.3; grade.uniforms.uFlash.value.set(0.6, 0.7, 1, 0); };
+    const motes = (p, n, r) => { for (let i = 0; i < n * Q.parts; i++) fire.spawn(p.x + rnd(-r, r), p.y + rnd(-r, r), p.z + rnd(-r, r), rnd(-0.5, 0.5), rnd(0.8, 3), rnd(-0.5, 0.5), rnd(1.4, 3), rnd(0.03, 0.07), 1.5, 1.8, 2.7, 0.9, -0.3, 0.15); };
+    once('toll1', 6.8, () => { toll(0); world.setMood(1); world.dim = 1; motes(Q2.ecl.pos, 160, 2.4); });        // the first: the rings and the dark thing in front of the moon go up as light
+    if (t > 6.8) { m.wing = Math.max(0, m.wing - dt * 1.2); m.spread = Math.max(0, m.spread - dt * 1.2); B.haloK = Math.max(0, B.haloK - dt * 0.9); }
+    once('toll2', 8.5, () => { toll(1); B.maskOff = true; motes(Q2.head, 110, 0.3); sfx.glint(); });                 // the second: the mask
+    if (B.maskOff && t < DE && Math.random() < 0.7) { const h = Q2.head; fire.spawn(h.x + rnd(-0.08, 0.08), h.y + 0.1 + rnd(-0.08, 0.08), h.z + rnd(-0.08, 0.08), rnd(-0.2, 0.2), rnd(0.1, 0.6), rnd(-0.2, 0.2), rnd(0.5, 1.0), rnd(0.05, 0.1), 1.6, 1.9, 2.8, 0.7, -0.1, 0.2); }
+    once('toll3', 10.2, () => toll(2));                                                                              // the third: herself
     if (world.ripple && Math.random() < 0.05) world.ripple(B.pos.x + rnd(-1.5, 1.5), B.pos.z + rnd(-1.5, 1.5), 1);
   }
   once('dz', DS, () => { dissolveStart(); sfx.whoosh(0.6, 400, 120, 4); });
   if (t > DS && B.dz) { const k = clamp((t - DS) / (DE - DS), 0, 1); for (const mt of B.dz) mt.alphaTest = 0.02 + 1.02 * k; if (Q2) B.dg = 1 - k; else m.wing = Math.max(0, 1 - k * 1.6);
     if (k < 1) for (let i = 0; i < 5 * Q.parts; i++) { const b = bones[BN[Math.random() * BN.length | 0]].getWorldPosition(tmp2);
-      if (Q2) fire.spawn(b.x + rnd(-0.4, 0.4), b.y + rnd(-0.4, 0.5), b.z + rnd(-0.4, 0.4), rnd(-0.3, 0.3), rnd(1.2, 3.2), rnd(-0.3, 0.3) - 0.6, rnd(1.6, 3.2), rnd(0.03, 0.07), 1.5, 1.8, 2.7, 0.9, -0.3, 0.15); // motes of moonlight, rising toward the window
-      else smoke.spawn(b.x + rnd(-0.4, 0.4), b.y + rnd(-0.4, 0.5), b.z + rnd(-0.4, 0.4), 1.6 + rnd(-0.4, 0.8), rnd(0.1, 0.9), rnd(-0.5, 0.5), rnd(1.4, 2.6), rnd(0.05, 0.16), 0.22, 0.2, 0.19, 0.8, 0.4, 0.3, 1.5); } } // ash, carried off sideways on the draught
+      if (Q2) fire.spawn(b.x + rnd(-0.4, 0.4), b.y + rnd(-0.4, 0.5), b.z + rnd(-0.4, 0.4), rnd(-0.3, 0.3), rnd(1.2, 3.2), rnd(-0.3, 0.3) - 0.6, rnd(1.6, 3.2), rnd(0.03, 0.07), 1.5, 1.8, 2.7, 0.9, -0.3, 0.15);
+      else smoke.spawn(b.x + rnd(-0.4, 0.4), b.y + rnd(-0.4, 0.5), b.z + rnd(-0.4, 0.4), 1.6 + rnd(-0.4, 0.8), rnd(0.1, 0.9), rnd(-0.5, 0.5), rnd(1.4, 2.6), rnd(0.05, 0.16), 0.22, 0.2, 0.19, 0.8, 0.4, 0.3, 1.5); } }
   once('won', TG, () => { B.won = true; victory(); });
 }
-function deathCine() { // one take: it starts wide and comes slowly in, drifting a little to one side, and never cuts
-  const B = boss, P = player, a0 = Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z), tp = new V3(), tq = new V3(); let first = true;
-  startCine(B.q ? 17.4 : 15.8, (t, p, l) => { const a = a0 + 0.5 - t * 0.024, r = 9.8 - Math.min(t, 11) * 0.38, up = B.q ? clamp((t - 10.4) / 5.5, 0, 1) : 0;
-    tp.set(B.pos.x + Math.sin(a) * r, 1.6 + up * 0.8, B.pos.z + Math.cos(a) * r); tq.set(B.pos.x, 1.55 + up * up * 8.5, B.pos.z);
-    const rr = Math.hypot(tp.x, tp.z); if (rr > 22) { tp.x *= 22 / rr; tp.z *= 22 / rr; } p.lerp(tp, first ? 1 : 0.05); l.lerp(tq, first ? 1 : 0.05); first = false;
+// which way to look from: the first of a few bearings round the subject from which nothing in the hall stands between it and the lens
+function clearBearing(c, a0, r, y, drift = 0) {
+  if (!G.occ) { const skip = new Set(); for (const A of [player.A, boss.A]) A.root.traverse(o => skip.add(o)); G.occ = []; scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.frustumCulled && !skip.has(o) && o.material && !o.material.transparent && !o.material.isShaderMaterial && o.visible) G.occ.push(o); }); G.ray = new THREE.Raycaster(); }
+  const from = new V3(c.x, 1.9, c.z), to = new V3(), d = new V3(), blocked = a => { let rr = r; to.set(c.x + Math.sin(a) * rr, y, c.z + Math.cos(a) * rr); const h = Math.hypot(to.x, to.z); if (h > 22) { to.x *= 22 / h; to.z *= 22 / h; } d.subVectors(to, from); const L = d.length(); if (L < 4) return true; G.ray.set(from, d.multiplyScalar(1 / L)); G.ray.far = L + 0.6; return G.ray.intersectObjects(G.occ, false).length > 0; };
+  for (const da of [0.5, -0.5, 0.95, -0.95, 0.1, 1.5, -1.5, 2.2, -2.2, 3.0]) if (!blocked(a0 + da) && !blocked(a0 + da + drift) && !blocked(a0 + da + drift * 0.5)) return a0 + da;
+  return a0 + 0.5;
+}
+function deathCine() { // one take, never a cut: it starts wide and comes slowly in, drifting a little to one side
+  const B = boss, P = player, a0 = Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z), tp = new V3(), tq = new V3(), c = new V3().copy(B.pos), aK = B.q ? 0 : clearBearing(B.pos, a0, 10.4, 1.8, -0.36); let first = true, aQ = null;
+  startCine(B.q ? 17.6 : 16.6, (t, p, l) => { c.lerp(B.pos, first ? 1 : 0.04); // follows her as she walks, without jolting when he is knocked about
+    if (B.q) { const al = world.altarRing ? world.altarRing.userData.home : tq.set(0, 0, -30), aA = Math.atan2(al.x - c.x, al.z - c.z), k = ease(clamp((t - 1.5) / 4.5, 0, 1)), a = a0 + angDiff(a0, (aQ == null ? (aQ = clearBearing(tp.set(c.x + Math.sin(aA) * 3.4, 0, c.z + Math.cos(aA) * 3.4), aA + 0.4, 8, 1.7, -0.14)) : aQ)) * k - (t > 6 ? (t - 6) * 0.012 : 0), r = 9.6 - Math.min(t, 10) * 0.33, up = clamp((t - 11.2) / 5, 0, 1); // it comes round as she turns, so that when she kneels to the altar you are looking at her face, not her back
+      tp.set(c.x + Math.sin(a) * r, 1.7 + up * 0.8, c.z + Math.cos(a) * r); tq.set(c.x, 1.7 + up * up * 8, c.z); }
+    else { const a = aK - t * 0.022, r = 10.4 - Math.min(t, 11) * 0.4; tp.set(c.x + Math.sin(a) * r, 1.8, c.z + Math.cos(a) * r); tq.set(c.x, 1.7, c.z); }
+    const rr = Math.hypot(tp.x, tp.z); if (rr > 22) { tp.x *= 22 / rr; tp.z *= 22 / rr; } p.lerp(tp, first ? 1 : 0.06); l.lerp(tq, first ? 1 : 0.06); first = false;
   }, 0.2, () => { if (boss.won) victoryCine(); });
 }
 // ---- the Saint's answer to distance: not a dive, a sentence passed from above
@@ -1794,6 +1834,10 @@ function updateSoul(dt) {
 function victory() {
   const P = player, st = G.stat, mm = Math.floor(st.time / 60), ss = Math.floor(st.time % 60);
   $('vstat').innerHTML = '<span>戰鬥時間</span><b>' + mm + ' 分 ' + (ss < 10 ? '0' : '') + ss + ' 秒</b><span>受到攻擊</span><b>' + st.hits + ' 次</b><span>彈反成功</span><b>' + st.parry + ' 次</b><span>飲用紅藥水</span><b>' + (4 - P.flasks) + ' 瓶</b>';
+  { const v = $('victory'); let b = $('vbtns'); if (!b) { b = document.createElement('div'); b.id = 'vbtns'; b.style.cssText = 'display:flex;gap:18px;justify-content:center;flex-wrap:nowrap;pointer-events:auto;position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom, 0px));z-index:40'; /* pinned to the bottom of the screen: on a phone held sideways the tally is taller than the screen, and buttons below it could not be reached */
+      const mk = (txt, fn) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = txt; e.style.cssText = 'font:inherit;font-size:16px;letter-spacing:.3em;padding:12px 22px;color:#e2cf9c;background:rgba(0,0,0,.7);border:1px solid rgba(226,207,156,.6);cursor:pointer;min-width:150px;pointer-events:auto;touch-action:manipulation'; for (const ev of ['mousedown', 'touchstart', 'pointerdown']) e.addEventListener(ev, x => x.stopPropagation()); e.addEventListener('click', x => { x.stopPropagation(); fn(); }); b.appendChild(e); };
+      mk('再　戰　一　次', () => { resetFight(); if (!G.noLock && !G.touch) lockPointer(); }); mk('回　主　選　單', () => location.reload()); document.body.appendChild(b); const ag = v.querySelector('.vagain'); if (ag) ag.style.display = 'none'; const vh = v.querySelector('.vhint'); if (vh) vh.textContent = G.moon ? '鐘聲止息，月光重新照進聖堂。' : '火盆重新亮起，劍仍立在原地。'; }
+    b.style.display = 'flex'; if (document.pointerLockElement) document.exitPointerLock(); }
   $('victory').classList.add('on'); $('boss').classList.remove('on'); sfx.victory(); G.deadT = 0; world.setMood(1); world.vglow = 1;
   play(P.A, 'Idle_Loop', { loop: true, fade: 1.6, speed: 0.8 }); P.loco = 'Idle_Loop';
   if (!G.cine) victoryCine();
@@ -1826,13 +1870,13 @@ function waterFx(dt) { // the floor of the cathedral is a pool: anything that to
   G.wf.bp.copy(B.pos);
 }
 function resetFight() {
-  const P = player, B = boss; clearHazards(); G.stat = { time: 0, hits: 0, parry: 0 }; if (G.soul) { G.soul.on = false; G.soul.mesh.visible = false; G.soul.light.intensity = 0; } $('victory').classList.remove('on'); document.body.classList.remove('vict'); world.vglow = 0; B.headDown = 0; B.shakeX = 0; B.dg = 1;
+  const P = player, B = boss; clearHazards(); G.stat = { time: 0, hits: 0, parry: 0 }; if (G.soul) { G.soul.on = false; G.soul.mesh.visible = false; G.soul.light.intensity = 0; } $('victory').classList.remove('on'); { const vb = $('vbtns'); if (vb) vb.style.display = 'none'; } document.body.classList.remove('vict'); world.vglow = 0; B.headDown = 0; B.shakeX = 0; B.dg = 1;
   P.lastBP = -9; P.noParry = false; P.blockWas = false; P.pos.set(0, 0, 11.5); P.yaw = Math.PI; P.hp = P.maxHp; P.st = P.maxSt; P.flasks = 4; P.imp.set(0, 0, 0); P.inv = 0; P.healLeft = 0; P.stDelay = 0; P.y = 0; P.ghost = 1; P.A.mixer.stopAllAction(); P.A.cur = null; setP('free'); P.trail.clear();
   endCine(); B.pos.set(0, 0, -12); B.yaw = 0; B.phase = 1; B.maxHp = PH[1].hp; B.hp = B.maxHp; B.posture = 0; B.postDelay = 0; B.alive = true; B.hidden = false; B.won = false; B.cd = 1; B.stepT = 0; B.flash = 0; B.flinch = 0; B.last = null; B.ghost = 1; B.grow = 1; B.windup = 0; B.cape.scale = 1; B.capeK = 1; B.ench = 1; B.swordK = 1; setMorphPhase(1); B.haloSpin = 1; B.roarT = 0; B.wingF = null; B.wf = 0; B.wb = 0; B.hoverY = 0; B.flyTarget = 0; B.flyS = 0; B.pitch = 0; B.pitchS = 0; B.wphase = 0; B.reactCd = 0; B.farT = 0; for (const g of B.halo.children) { g.userData.free = false; g.userData.s = 0; }
   B.A.root.visible = true; B.A.mixer.stopAllAction(); B.A.cur = null; setB('sleep'); play(B.A, B.q ? 'Idle_Loop' : 'Crouch_Idle_Loop', { loop: true, fade: 0 }); if (B.q) B.headDown = 0.5; B.trail.clear(); B.cape.init = false; P.cape.init = false;
   cam.yaw = 0; cam.pitch = 0.16; cam.pivot.set(0, 1.5, 11.5); G.time = 0; G.lock = false; G.desat = 0; G.slowT = 0; G.hitstop = 0; G.dmgT = 0; G.dmgSum = 0; G.fade = 0;
   world.setMood(1, false); sfx.setPhase(1); sfx.musicVol(0.22, 1); world.setLitAll(1); world.candleLit = 1; setAssemble(1); B.soul = 1;
-  world.dim = 1; B.haloK = 1; B.lift = 0; B.hunch = 0; B.coc = 0; B.spasm = 0; B.shardN = 0; B.postureMax = 100; B.poiseT = 0; B.cdBonus = 0; dissolveEnd(); B.maskOff = false; if (G.planted) { scene.remove(G.planted); G.planted = null; } if (G.maskProp) { scene.remove(G.maskProp.m); G.maskProp = null; } if (G.bell) G.bell.visible = false; if (G.beam) G.beam.visible = false; if (G.safe) for (const s2 of G.safe) s2.visible = false; if (G.tide) G.tide.clear(); if (world.altarRing) { const hp = world.altarRing; hp.visible = true; hp.position.copy(hp.userData.home); hp.scale.setScalar(hp.userData.s); hp.rotation.set(0, 0, 0); } if (B.q) { B.q.gown.init = false; B.q.ecl.init = false; }
+  world.dim = 1; B.haloK = 1; B.lift = 0; B.hunch = 0; B.coc = 0; B.spasm = 0; B.shardN = 0; B.postureMax = 100; B.poiseT = 0; B.cdBonus = 0; dissolveEnd(); B.maskOff = false; B.bsw = 0; G.glaiveFall = null; if (B.blown) { for (const o of B.blown) o.visible = true; B.blown = null; } if (G.debris) { for (const d of G.debris) scene.remove(d.m); G.debris.length = 0; } if (G.planted) { scene.remove(G.planted); G.planted = null; } if (G.maskProp) { scene.remove(G.maskProp.m); G.maskProp = null; } if (G.bell) G.bell.visible = false; if (G.beam) G.beam.visible = false; if (G.safe) for (const s2 of G.safe) s2.visible = false; if (G.tide) G.tide.clear(); if (world.altarRing) { const hp = world.altarRing; hp.visible = true; hp.position.copy(hp.userData.home); hp.scale.setScalar(hp.userData.s); hp.rotation.set(0, 0, 0); } if (B.q) { B.q.gown.init = false; B.q.ecl.init = false; }
   if (!G.noCine) (G.moon ? introCineMoon : introCine)();
   $('bn').textContent = PH[1].name; $('bsub').textContent = ''; $('boss').classList.remove('on'); $('banner').style.opacity = 0; bannerT = 0; updatePips();
 }
@@ -1856,7 +1900,7 @@ function bindInput() {
     if (!G.noLock) sfx.init();
     if (!G.noLock && document.pointerLockElement !== el) { lockPointer(); return; }
     if (G.cine && G.cine.t > 0.6 && boss.state === 'intro') { G.cine.t = G.cine.dur - G.cine.blend; finishIntro(); return; }
-    if ((player.state === 'dead' || boss.won) && G.deadT > 2.5) { resetFight(); return; }
+    if (player.state === 'dead' && G.deadT > 2.5) { resetFight(); return; }
     if (e.button === 0) buf('light'); if (e.button === 2) { input.block = true; buf('block'); if (player.state === 'block' && player.t > 0.3) player.t = 0; } if (e.button === 1) { buf('heavy'); e.preventDefault(); }
   });
   addEventListener('mouseup', e => { if (e.button === 2) input.block = false; });
@@ -1870,7 +1914,7 @@ function bindInput() {
     const endJoy = () => { jid = null; input.jx = input.jy = 0; joy.classList.remove('on'); joy.style.left = joy.style.top = joy.style.bottom = ''; setKnob(0, 0); };
     layer.addEventListener('pointerdown', e => {
       e.preventDefault(); if (!G.noLock) sfx.init(); if (e.target !== layer) return;
-      if ((player.state === 'dead' || boss.won) && G.deadT > 2.5) { resetFight(); return; }
+      if (player.state === 'dead' && G.deadT > 2.5) { resetFight(); return; }
       if (G.cine) return;
       if (e.clientX < innerWidth * 0.45 && jid === null) { jid = e.pointerId; jx0 = e.clientX; jy0 = e.clientY; const r = joy.offsetWidth / 2; joy.style.left = (jx0 - r) + 'px'; joy.style.top = (jy0 - r) + 'px'; joy.style.bottom = 'auto'; joy.classList.add('on'); }
       else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; }
@@ -1882,7 +1926,7 @@ function bindInput() {
     const up = e => { if (e.pointerId === jid) endJoy(); if (e.pointerId === lid) lid = null; };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     const btn = (id, down, rel) => { const el2 = $(id); let pid = null;
-      el2.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.cine) return; if ((player.state === 'dead' || boss.won) && G.deadT > 2.5) { resetFight(); return; } pid = e.pointerId; el2.classList.add('dn'); down(); });
+      el2.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.cine) return; if (player.state === 'dead' && G.deadT > 2.5) { resetFight(); return; } pid = e.pointerId; el2.classList.add('dn'); down(); });
       const r = e => { if (e.pointerId !== pid) return; pid = null; el2.classList.remove('dn'); if (rel) rel(); }; addEventListener('pointerup', r); addEventListener('pointercancel', r); };
     btn('tatk', () => buf('light')); btn('theavy', () => buf('heavy')); btn('tjump', () => buf('jump')); btn('tflask', () => buf('drink')); btn('tlock', () => { G.lock = !G.lock; });
     btn('troll', () => { buf('roll'); input.keys.ShiftLeft = true; }, () => { input.keys.ShiftLeft = false; });
@@ -1953,7 +1997,7 @@ function frame(now) {
 }
 G.step = (n = 1, dt = 1 / 60, nr = false) => { G.manual = true; for (let i = 0; i < n; i++) { G.fakeNow = (G.fakeNow || 0) + dt * 1000; tick(dt, G.fakeNow, nr || i < n - 1); } };
 function tick(dtR, now, skipRender) {
-  const paused = !G.noLock && !G.touch && document.pointerLockElement !== renderer.domElement;
+  const paused = !G.noLock && !G.touch && document.pointerLockElement !== renderer.domElement && !(boss && boss.won); // the tally screen frees the mouse for its buttons: that is not a pause
   $('pause').style.display = paused ? 'flex' : 'none';
   if (!G.entered && !G.manual) return; // still on the loading page
   if (paused) { composer.render(); return; }
