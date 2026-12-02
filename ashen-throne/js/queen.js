@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 const V3 = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const QUEEN = {
-  raise: 1.15, upper: 0.9, head: 0.7,
+  raise: 1.15, upper: 0.9, head: 0.74,
   ph: {
     1: { name: '蝕月聖女・伊瑟琳', sub: '', glow: [1.05, 1.25, 1.6] },
     2: { name: '金環之主・伊瑟琳', sub: '第二型態・金環蝕', glow: [2.0, 1.4, 0.42] },
@@ -246,14 +246,16 @@ export function buildQueenParts(ctx) {
     const gc = document.createElement('canvas'); gc.width = gc.height = 256; { const gx = gc.getContext('2d'); gx.fillStyle = '#808080'; gx.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const v = Math.floor(90 + Math.random() * 80); gx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; gx.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5); } }
     const grainN = heightToNormal(gc, 1.4); grainN.repeat.set(5, 5);
     const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, normalMap: grainN, normalScale: new THREE.Vector2(0.35, 0.35), color: 0xb2aa9a, roughness: 0.58, metalness: 0, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(1, 0.9, 0.76), envMapIntensity: 0.45 });
-    const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.126, 0.186, 0.19); mask.position.set(0, 0.076, 0.03); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
-    for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.043, 0.109, 0.196); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
-    const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.156, 0.214); mark.rotation.z = Math.PI * 1.4; head.add(mark);
+    const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.104, 0.162, 0.128); mask.position.set(0, 0.082, -0.004); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
+    for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.0355, 0.109, 0.118); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
+    const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.152, 0.127); mark.rotation.z = Math.PI * 1.4; head.add(mark);
     }
   { const vn = ptex.vn.clone(); vn.repeat.set(3, 3); vn.wrapS = vn.wrapT = THREE.RepeatWrapping; vn.needsUpdate = true;
     const hoodMat = new THREE.MeshPhysicalMaterial({ color: 0xc9c1b0, roughness: 0.62, side: THREE.DoubleSide, normalMap: vn, normalScale: new THREE.Vector2(0.8, 0.8), sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.6, 0.56, 0.48) });
-    const cap = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.0, 0.292], [0.05, 0.283], [0.095, 0.258], [0.122, 0.225], [0.133, 0.19]]), 32), hoodMat); cap.scale.z = 1.1; cap.castShadow = true; head.add(cap);
-    const fall = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.133, 0.195], [0.142, 0.11], [0.147, 0.02], [0.158, -0.08], [0.19, -0.26], [0.235, -0.46], [0.275, -0.66], [0.3, -0.8]]), 32, Math.PI * 0.3, Math.PI * 1.4), hoodMat); fall.scale.z = 1.1; fall.castShadow = true; head.add(fall); // wraps the back and sides, 0.42pi clear either side of the nose
+    const cap = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.0, 0.292], [0.05, 0.283], [0.095, 0.258], [0.122, 0.225], [0.133, 0.19]]), 32), hoodMat); cap.scale.z = 1.14; cap.castShadow = true; head.add(cap);
+    const fall = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.133, 0.195], [0.142, 0.11], [0.147, 0.02], [0.158, -0.08], [0.19, -0.26], [0.235, -0.46], [0.275, -0.66], [0.3, -0.8]]), 40, Math.PI * 0.235, Math.PI * 1.53), hoodMat); fall.scale.z = 1.14; fall.castShadow = true; head.add(fall);
+    for (const sd of [-1, 1]) { const a = sd * Math.PI * 0.235, roll = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.62, 8), hoodMat); roll.position.set(Math.sin(a) * 0.15, -0.1, Math.cos(a) * 0.15 * 1.14); roll.rotation.z = -sd * 0.09; roll.castShadow = true; head.add(roll); }
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: 0x14110d, roughness: 1 })); inner.scale.set(0.118, 0.16, 0.13); inner.position.set(0, 0.08, -0.03); head.add(inner); // wraps the back and sides, 0.42pi clear either side of the nose
   }
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.011, 6, 36), gold); band.rotation.x = Math.PI / 2; band.scale.y = 1.1; band.position.y = 0.195; head.add(band);
   const band2 = new THREE.Mesh(new THREE.TorusGeometry(0.137, 0.005, 6, 36), gold); band2.rotation.x = Math.PI / 2; band2.scale.y = 1.1; band2.position.y = 0.172; head.add(band2);

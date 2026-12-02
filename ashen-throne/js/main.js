@@ -568,7 +568,7 @@ function buildBoss() {
   const moonB = G.moon;
   const A = makeActor(2.4, moonB ? (m => { m.color.setRGB(0.62, 0.59, 0.53); m.metalness = 0.3; m.roughness = 0.42; m.envMapIntensity = 0.8; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; })
     : (m => { m.color.setScalar(0.3); m.metalness = 0.85; m.roughness = 0.5; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; }));
-  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.bones.Head.scale.z *= 0.58; A.bones.Head.position.y += 0.075 * A.unit; A.bones.Neck.position.y += 0.02 * A.unit; A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
+  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.bones.Head.position.y += 0.075 * A.unit; A.bones.Neck.position.y += 0.02 * A.unit; A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
   const plate = steelMat(0x3a3a42, 0.55, 2, { emissive: new THREE.Color(0xffffff), emissiveMap: crack });
   const skirt = steelMat(0x34343c, 0.6, 3, { emissive: new THREE.Color(0xffffff), emissiveMap: crack, side: THREE.DoubleSide, flatShading: true });
   const trim = steelMat(0xb08a3a, 0.42, 1), horn = new THREE.MeshStandardMaterial({ color: 0x2b241b, metalness: 0.2, roughness: 0.55, normalMap: assets.ptex.mn });
@@ -639,6 +639,7 @@ function buildBoss() {
   if (moonB) { // the saint wears none of the king's iron
     head.visible = false; hips.visible = false; for (const g of boss.pauld) g.visible = false;
     const qp = buildQueenParts({ A, pieceU, steelMat, glow, ptex: assets.ptex });
+    { const hb = A.bones.Head, keep = hb.scale.x; hb.scale.setScalar(0.03); qp.head.scale.multiplyScalar(keep / 0.03); }
     for (const g of boss.wounds) g.visible = false; for (const w of boss.wings) w.holder.visible = false;
     boss.q = { gown: new Gown(scene), ecl: new Eclipse(scene, qp.gold), sleeves: [new Sleeve(scene, qp.sleeveMat), new Sleeve(scene, qp.sleeveMat)], parts: qp, hip: new V3(), head: new V3(), rip: 0, legs: Array.from({ length: 14 }, () => new V3()) };
     boss.wingC0 = [0.86, 0.8, 0.62]; boss.wingC1 = [0.05, 0.03, 0.035]; boss.wingE = 0.09; wingBone.color.setHex(0x9a7a34); wingBone.metalness = 0.9; wingBone.roughness = 0.35;
