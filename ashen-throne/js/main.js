@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.52　2026-12-02';
+const VERSION = 'v1.53　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -992,7 +992,7 @@ function bossPost(dt) {
     const q = B.q, m = B.mv, g = B.grow, dead = (B.state === 'dead' ? B.dg : 1) * B.soul; B.A.bones.Hips.getWorldPosition(q.hip); B.A.bones.Head.getWorldPosition(q.head);
     q.gown.mesh.visible = !B.hidden; q.ecl.group.visible = !B.hidden;
     if (!B.hidden) { let li = 0; for (const sd of ['Left', 'Right']) { const a = B.A.bones[sd + 'UpLeg'].getWorldPosition(tmp), b = B.A.bones[sd + 'Leg'].getWorldPosition(tmp2), c = B.A.bones[sd + 'Foot'].getWorldPosition(tmp3), d = B.A.bones[sd + 'ToeBase'].getWorldPosition(q.legs[li++]); for (let i = 1; i <= 3; i++) { q.legs[li++].lerpVectors(a, b, i / 3); q.legs[li++].lerpVectors(b, c, i / 3); } }
-      q.gown.update(dt, q.hip, B.yaw, B.A.hipY0 * QUEEN.raise * g + 0.26 * g, g, G.time, q.legs, m.dark);
+      q.gown.update(dt, q.hip, B.yaw, B.A.hipY0 * QUEEN.raise * g + 0.26 * g, g, G.time, q.legs, m.dark, (q.lean || (q.lean = new V3())).subVectors(B.A.bones.Spine1.getWorldPosition(tmp2), q.hip).normalize());
       q.ecl.update(dt, tmp.set(B.pos.x, B.pos.y + (B.hoverY || 0) + 4.7 * g, B.pos.z), B.yaw, g, m.ecx, m.ecs, m.cor, B.haloK, B.glowC, dead, B.state === 'dead' && B.t > 8.6, G.time, 0.03 + 0.22 * m.dark, m.wing, m.spread, m.tatter, B.flyS || 0);
       ['Left', 'Right'].forEach((sd, i) => q.sleeves[i].update(dt, B.A.bones[sd + 'Arm'].getWorldPosition(tmp), B.A.bones[sd + 'ForeArm'].getWorldPosition(tmp2), B.A.bones[sd + 'Hand'].getWorldPosition(tmp3), 2.4 * QUEEN.upper * g)); }
     else { q.gown.init = false; q.ecl.init = false; }
@@ -1663,7 +1663,7 @@ function path(keys, t, out) { // smooth camera rail through timed points [t, x, 
 }
 function wakeBoss() {
   const B = boss; if (B.state !== 'sleep') return;
-  setB('wake'); play(B.A, B.q ? 'Idle_Loop' : 'Sword_Idle', { loop: true, fade: 0.7, speed: 0.6 }); B.headDown = 0; if (!B.q) startRoar(2.3); sfx.roar(0.5, 2.2, 0.9); sfx.smp('creature_roar_02', 1, 0.5); sfx.bell(0.6, 73); shake(0.5); $('boss').classList.add('on'); sfx.musicVol(0.5, 3);
+  setB('wake'); G.lock = true; play(B.A, B.q ? 'Idle_Loop' : 'Sword_Idle', { loop: true, fade: 0.7, speed: 0.6 }); B.headDown = 0; if (!B.q) startRoar(2.3); sfx.roar(0.5, 2.2, 0.9); sfx.smp('creature_roar_02', 1, 0.5); sfx.bell(0.6, 73); shake(0.5); $('boss').classList.add('on'); sfx.musicVol(0.5, 3);
   rings.ring(B.pos, 1, 14, 1.2, [0.5, 0.8, 1.6], 0.5); dustBurst(B.pos, 30, 6); banner(PH[1].name, 'phase', G.moon ? QUEEN.intro : '王座廳的守墓者', 3.4);
 }
 const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
