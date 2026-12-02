@@ -221,15 +221,15 @@ export function buildQueenParts(ctx) {
   // A porcelain face: brow, closed lids, the line of the nose, lips, chin - shaped on a sphere, one unbroken surface.
   { const geo = new THREE.SphereGeometry(1, 72, 56), pa = geo.attributes.position, G2 = (a, b) => Math.exp(-(a * a + b * b)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     for (let i = 0; i < pa.count; i++) { let x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); if (z > -0.15) { const ax = Math.abs(x), f = sm(-0.15, 0.25, z); let d = 0;
-        d += 0.07 * G2((y - 0.31) / 0.085, x / 0.6) + 0.035 * G2((ax - 0.36) / 0.2, (y - 0.33) / 0.06);                     // brow
-        d -= 0.115 * G2((ax - 0.34) / 0.165, (y - 0.17) / 0.085); d += 0.062 * G2((ax - 0.34) / 0.125, (y - 0.165) / 0.05);   // sockets, and the closed lids within them
-        { const t = clamp((0.34 - y) / 0.44, 0, 1), hgt = (0.03 + 0.2 * Math.pow(t, 1.4)) * (y < -0.1 ? Math.exp(-Math.pow((y + 0.1) / 0.045, 2)) : 1) * (y > 0.34 ? 0 : 1); d += hgt * Math.exp(-Math.pow(x / (0.055 + 0.055 * t), 2)); } // nose
-        d += 0.045 * G2((ax - 0.085) / 0.045, (y + 0.1) / 0.04);                                                                // wings of the nose
-        d += 0.05 * G2((ax - 0.5) / 0.2, (y + 0.02) / 0.17);                                                                    // cheekbones
-        d += 0.05 * G2(x / 0.19, (y + 0.275) / 0.03) * (1 - 0.35 * G2(x / 0.035, 0)) + 0.058 * G2(x / 0.16, (y + 0.36) / 0.036); // lips, with the dip of the bow
-        d -= 0.04 * G2(x / 0.21, (y + 0.315) / 0.013); d -= 0.02 * G2(x / 0.1, (y + 0.44) / 0.03);                             // the line between them; the hollow under the lower lip
-        d += 0.07 * G2(x / 0.2, (y + 0.62) / 0.13);                                                                             // chin
-        x *= 1 - 0.3 * sm(0.05, -0.95, y); z = z * (0.9 + 0.1 * (1 - f)) + d * 1.4 * f; }
+        d += 0.085 * G2((y - 0.31) / 0.075, x / 0.6) + 0.05 * G2((ax - 0.36) / 0.2, (y - 0.33) / 0.055);                     // brow
+        d -= 0.16 * G2((ax - 0.34) / 0.16, (y - 0.175) / 0.085); d += 0.075 * G2((ax - 0.34) / 0.12, (y - 0.16) / 0.048); d -= 0.03 * G2((ax - 0.34) / 0.13, (y - 0.115) / 0.012);   // sockets, and the closed lids within them
+        { const t = clamp((0.34 - y) / 0.44, 0, 1), hgt = (0.035 + 0.125 * Math.pow(t, 1.6)) * (y < -0.1 ? Math.exp(-Math.pow((y + 0.1) / 0.045, 2)) : 1) * (y > 0.34 ? 0 : 1); d += hgt * Math.exp(-Math.pow(x / (0.055 + 0.055 * t), 2)); } // nose
+        d += 0.03 * G2((ax - 0.075) / 0.04, (y + 0.1) / 0.035);                                                                // wings of the nose
+        d += 0.07 * G2((ax - 0.5) / 0.18, (y + 0.0) / 0.15); d -= 0.045 * G2((ax - 0.42) / 0.16, (y + 0.3) / 0.14);                                                                    // cheekbones
+        d += 0.065 * G2(x / 0.18, (y + 0.275) / 0.03) * (1 - 0.4 * G2(x / 0.035, 0)) + 0.075 * G2(x / 0.15, (y + 0.36) / 0.036); // lips, with the dip of the bow
+        d -= 0.055 * G2(x / 0.2, (y + 0.315) / 0.012); d -= 0.035 * G2(x / 0.1, (y + 0.44) / 0.03); d -= 0.03 * G2(x / 0.03, (y + 0.2) / 0.05);                             // the line between them; the hollow under the lower lip
+        d += 0.085 * G2(x / 0.19, (y + 0.62) / 0.12); d += 0.03 * G2((ax - 0.42) / 0.12, (y + 0.52) / 0.1);                                                                             // chin
+        x *= 1 - 0.3 * sm(0.05, -0.95, y); z = z * (0.9 + 0.1 * (1 - f)) + d * 1.75 * f; }
       pa.setXYZ(i, x, y, z); }
     geo.computeVertexNormals();
     const FS = 1024, fc = document.createElement('canvas'), fm = document.createElement('canvas'); fc.width = fc.height = fm.width = fm.height = FS; const fx = fc.getContext('2d'), mx = fm.getContext('2d');
@@ -243,7 +243,9 @@ export function buildQueenParts(ctx) {
       line([[sd * 0.36, 0.07], [sd * 0.37, -0.1], [sd * 0.35, -0.3], [sd * 0.3, -0.5]], 4.5); line([[sd * 0.44, 0.08], [sd * 0.47, -0.06], [sd * 0.46, -0.2]], 3);                                  // tear tracks down the cheeks
       line([[sd * 0.12, 0.4], [sd * 0.25, 0.44], [sd * 0.4, 0.42], [sd * 0.54, 0.34]], 3.5); }                   // the arch of the brow
     const ft = new THREE.CanvasTexture(fc), mt = new THREE.CanvasTexture(fm); ft.colorSpace = THREE.SRGBColorSpace; ft.anisotropy = mt.anisotropy = 8;
-    const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, color: 0xc9c1b0, roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(1, 0.92, 0.8), envMapIntensity: 0.9 });
+    const gc = document.createElement('canvas'); gc.width = gc.height = 256; { const gx = gc.getContext('2d'); gx.fillStyle = '#808080'; gx.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const v = Math.floor(90 + Math.random() * 80); gx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; gx.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5); } }
+    const grainN = heightToNormal(gc, 1.4); grainN.repeat.set(5, 5);
+    const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, normalMap: grainN, normalScale: new THREE.Vector2(0.35, 0.35), color: 0xb2aa9a, roughness: 0.58, metalness: 0, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(1, 0.9, 0.76), envMapIntensity: 0.45 });
     const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.126, 0.186, 0.19); mask.position.set(0, 0.076, 0.03); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
     for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.043, 0.109, 0.196); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
     const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.156, 0.214); mark.rotation.z = Math.PI * 1.4; head.add(mark);
