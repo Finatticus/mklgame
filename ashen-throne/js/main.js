@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.48　2026-12-02';
+const VERSION = 'v1.49　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -1660,7 +1660,7 @@ function path(keys, t, out) { // smooth camera rail through timed points [t, x, 
 }
 function wakeBoss() {
   const B = boss; if (B.state !== 'sleep') return;
-  setB('wake'); play(B.A, B.q ? 'Idle_Loop' : 'Sword_Idle', { loop: true, fade: 0.7, speed: 0.6 }); B.headDown = 0; startRoar(2.3); sfx.roar(0.5, 2.2, 0.9); sfx.smp('creature_roar_02', 1, 0.5); sfx.bell(0.6, 73); shake(0.5); $('boss').classList.add('on'); sfx.musicVol(0.5, 3);
+  setB('wake'); play(B.A, B.q ? 'Idle_Loop' : 'Sword_Idle', { loop: true, fade: 0.7, speed: 0.6 }); B.headDown = 0; if (!B.q) startRoar(2.3); sfx.roar(0.5, 2.2, 0.9); sfx.smp('creature_roar_02', 1, 0.5); sfx.bell(0.6, 73); shake(0.5); $('boss').classList.add('on'); sfx.musicVol(0.5, 3);
   rings.ring(B.pos, 1, 14, 1.2, [0.5, 0.8, 1.6], 0.5); dustBurst(B.pos, 30, 6); banner(PH[1].name, 'phase', G.moon ? QUEEN.intro : '王座廳的守墓者', 3.4);
 }
 const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -1782,10 +1782,10 @@ function introCineMoon() {
     order.forEach((bi, n) => once('b' + n, t, T_FIRE + Math.floor(n / 2) * 0.5 + (n % 2) * 0.12, () => igniteBrazier(bi)));
     // she lifts her head and stands; water runs off the hem
     B.headDown = 0.12 * (1 - ease((t - T_RISE + 0.9) / 1.3)); B.lift = 0.55 * Math.sin(clamp((t - T_RISE - 0.6) / 4.2, 0, 1) * Math.PI);
-    once('stir', t, T_HALO + 0.5, () => { B.spasm = 0.45; if (W.ripple) W.ripple(bx, bz, 1.6); sfx.smp('cloth', 0.4, 0.8); });
+    once('stir', t, T_HALO + 0.5, () => { if (W.ripple) W.ripple(bx, bz, 1.6); sfx.smp('cloth', 0.4, 0.8); });
     once('reach', t, T_ENCH - 0.7, () => play(B.A, 'Spell_Simple_Idle_Loop', { loop: true, fade: 0.7, speed: 0.6 }));
     once('cast', t, T_ENCH + 1.9, () => { play(B.A, 'Spell_Simple_Shoot', { fade: 0.12, speed: 0.8 }); if (G.tide) G.tide.wave(B.pos, 9, 24, { col: [0.6, 0.72, 1.0], ink: [0.1, 0.15, 0.3], hk: 0.45 }); waterBurst(B.pos, 1.3); W.flare = 1; sfx.bell(0.55, 98); sfx.bell(0.3, 196); G.trauma = Math.max(G.trauma, 0.25); });
-    once('guard', t, T_ROAR - 1.7, () => play(B.A, 'Sword_Idle', { loop: true, fade: 0.9, speed: 0.6 }));
+    once('guard', t, T_ROAR - 1.7, () => play(B.A, 'Idle_Loop', { loop: true, fade: 1.1, speed: 0.5 })); /* she lowers her hand and simply stands, straight */
     once('rise', t, T_RISE, () => { sfx.smp('cloth', 0.8, 0.6); sfx.splash(0.7); if (W.ripple) W.ripple(bx, bz, 2.4); });
     if (t > T_RISE && t < T_RISE + 2.2) for (let i = 0; i < 5 * Q.parts; i++) { const a = rnd(0, 6.283), r = rnd(0.8, 2); fire.spawn(bx + Math.sin(a) * r, rnd(0.3, 2.2), bz + Math.cos(a) * r, rnd(-0.3, 0.3), rnd(-1.5, 0), rnd(-0.3, 0.3), rnd(0.4, 0.8), rnd(0.03, 0.05), 1.6, 2.0, 2.8, 0.8, 9, 0.2); }
     if (t > T_ENCH && t < T_ROAR) { const k = (t - T_ENCH) / (T_ROAR - T_ENCH - 0.4); B.swordK = ease((t - T_ENCH) / 1.3); B.capeK = ease((k - 0.22) / 0.78); B.ench = ease((k - 0.12) * 1.3); enchantFx(1 / 60, clamp(k, 0, 1));
