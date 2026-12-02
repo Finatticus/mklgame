@@ -65,43 +65,52 @@ function sleeveTextures() {
 const silkMat = (t, rep) => { for (const k of ['map', 'metal', 'normal']) t[k].repeat.set(rep[0], rep[1]);
   return new THREE.MeshPhysicalMaterial({ map: t.map, normalMap: t.normal, normalScale: new THREE.Vector2(1.1, 1.1), metalnessMap: t.metal, metalness: 1, roughness: 0.52, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0.55, 0.52, 0.45), emissiveMap: t.metal, emissive: new THREE.Color(0, 0, 0), side: THREE.DoubleSide, envMapIntensity: 0.9 }); };
 
-// The gown: a stack of rings hung from the hips.  Each ring follows the one above a little late, so the silk trails
-// when she moves, swings when she turns, lies out on the water behind her, and settles in a heap when she kneels.
+// The robe: real cloth.  A tube of silk pinned round the waist and left to gravity - it hangs close down the legs, lies
+// over a knee when she bends one, breaks on the floor and trails out behind her as a train (the back is cut longer).
 export class Gown {
   constructor(scene) {
-    this.NR = 16; this.NS = 96; const { NR, NS } = this, n = NR * (NS + 1), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
+    this.NR = 20; this.NS = 40; const { NR, NS } = this, n = NR * (NS + 1), uv = new Float32Array(n * 2), idx = [];
     for (let j = 0; j < NR; j++) for (let i = 0; i <= NS; i++) { const k = j * (NS + 1) + i; uv[k * 2] = i / NS; uv[k * 2 + 1] = 1 - j / (NR - 1); }
     for (let j = 0; j < NR - 1; j++) for (let i = 0; i < NS; i++) { const a = j * (NS + 1) + i, b = a + NS + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
-    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
-    this.mat = silkMat(gownTextures(), [1, 1]);
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+    this.mat = silkMat(gownTextures(), [1, 1]); this.mat.vertexColors = true;
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; scene.add(this.mesh);
-    this.c = Array.from({ length: NR }, () => new V3()); this.r = new Float32Array(NR); this.init = false; this.hem = new V3(); this.hemR = 1.5; this.prevY = 0; this.vy = 0;
-    this.sph = Array.from({ length: NR }, () => ({ c: new V3(), r: 0 })); this.bA = new Float32Array(16); this.bD = new Float32Array(16);
+    this.p = new Float32Array(NR * NS * 3); this.q = new Float32Array(NR * NS * 3); this.len = new Float32Array(NS); this.dx = new Float32Array(NS); this.dz = new Float32Array(NS);
+    for (let i = 0; i < NS; i++) { const th = i / NS * Math.PI * 2 + Math.PI, bk = Math.max(0, -Math.cos(th)); this.dx[i] = Math.sin(th); this.dz[i] = Math.cos(th); this.len[i] = 1 + 0.5 * bk * bk * bk; } // seam at the back; back columns longer = the train
+    this.init = false; this.hem = new V3(); this.hemR = 1; this.last = new V3(); this.sph = Array.from({ length: 6 }, () => ({ c: new V3(), r: 0 }));
   }
-  update(dt, hip, yaw, L, grow, time, legs) {
-    const { NR, NS, c } = this, p = this.geo.attributes.position.array, sn = Math.sin(yaw), cs = Math.cos(yaw);
-    this.vy += ((hip.y - this.prevY) / Math.max(dt, 1e-3) - this.vy) * Math.min(1, 8 * dt); this.prevY = hip.y; const lift = clamp(-this.vy * 0.06, -0.25, 0.5); // falling: the skirt fills with air; rising: it draws in
-    for (let j = 0; j < NR; j++) {
-      const u = j / (NR - 1), tr = 0.85 * grow * Math.pow(u, 2.2), tx = hip.x - sn * tr, tz = hip.z - cs * tr, k = this.init ? 1 - Math.exp(-dt * (34 - 30 * u)) : 1;
-      c[j].x += (tx - c[j].x) * k; c[j].z += (tz - c[j].z) * k;
-      let y = hip.y + 0.26 * grow - u * L; const over = Math.max(0, 0.07 - y); y = Math.max(0.07 + 0.011 * (NR - 1 - j), y); c[j].y = y;
-      let r = (0.42 + (0.34 * u + 0.66 * Math.pow(u, 2.3)) * (1 + lift * u)) * grow + Math.min(over, 1.6) * 0.42 + (j === NR - 1 ? 0.16 * grow : 0); // the last ring is the hem lying out on the water
-      let nb = 0; const bA = this.bA, bD = this.bD; // bumps: where a knee or shin stands out at this height the cloth is pushed out over it, in that direction only
-      if (legs) for (let q = 0; q < legs.length; q++) { const lp = legs[q]; if (Math.abs(lp.y - y) < 0.55 * grow || (over > 0 && lp.y < 0.7 * grow)) { const ox = lp.x - c[j].x, oz = lp.z - c[j].z, d = Math.hypot(ox, oz) + 0.3 * grow; if (d > r) { bA[nb] = Math.atan2(ox * cs - oz * sn, ox * sn + oz * cs); bD[nb++] = d; } } }
-      this.r[j] = r;
-      for (let i = 0; i <= NS; i++) {
-        const th = i / NS * Math.PI * 2 + Math.PI, bk = Math.max(0, -Math.cos(th)); // seam at the back
-        const fold = Math.sin(th * 16 + Math.sin(th * 3) * 0.8 + j * 0.22), fold2 = Math.sin(th * 37 + j * 0.6);
-        let rb = r; for (let q = 0; q < nb; q++) { let da = th - bA[q]; da -= Math.round(da / (Math.PI * 2)) * Math.PI * 2; const w = Math.cos(clamp(da * 1.15, -Math.PI / 2, Math.PI / 2)), v = r + (bD[q] - r) * w * w; if (v > rb) rb = v; }
-        const rr = rb * (1 + (0.015 + 0.07 * u) * fold + 0.012 * u * fold2 + 0.025 * u * Math.sin(th * 4 - time * 1.3 + j * 0.5)) * (1 + 0.6 * u * u * bk * bk);
-        const dx = Math.sin(th), dz = Math.cos(th), o = (j * (NS + 1) + i) * 3;
-        p[o] = c[j].x + (dx * cs + dz * sn) * rr; p[o + 1] = y + (j === NR - 1 ? 0 : 0.012 * u * grow * fold); p[o + 2] = c[j].z + (-dx * sn + dz * cs) * rr;
-      }
-      const s = this.sph[j]; s.c.set(c[j].x - sn * 0.25 * r * u, y, c[j].z - cs * 0.25 * r * u); s.r = r * (1.05 + 0.25 * u * u); // what the mantle must lie over
+  update(dt, hip, yaw, L, grow, time, legs, ink = 0) {
+    const { NR, NS, p, q, len, dx, dz } = this, sn = Math.sin(yaw), cs = Math.cos(yaw), W0 = 0.37 * grow, top = hip.y + 0.3 * grow, h = (L + 0.34 * grow) / (NR - 1), FL = 0.075;
+    const wx = i => dx[i] * cs + dz[i] * sn, wz = i => -dx[i] * sn + dz[i] * cs, I = (j, i) => (j * NS + ((i + NS) % NS)) * 3;
+    const fx = legs ? (legs[0].x + legs[7].x) / 2 : hip.x, fz = legs ? (legs[0].z + legs[7].z) / 2 : hip.z;
+    if (!this.init || this.last.distanceToSquared(hip) > 9) { // (re)hang it
+      for (let j = 0; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i), u = j / (NR - 1), drop = j * h * len[i], over = Math.max(0, drop - (top - FL)), r = W0 + 0.5 * grow * u + over; p[k] = q[k] = hip.x + wx(i) * r; p[k + 1] = q[k + 1] = Math.max(FL, top - drop); p[k + 2] = q[k + 2] = hip.z + wz(i) * r; }
+      this.init = true;
     }
-    this.init = true; this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals();
-    { const nr = this.geo.attributes.normal.array; for (let j = 0; j < NR; j++) { const a = j * (NS + 1) * 3, b = a + NS * 3; for (let q = 0; q < 3; q++) { const v = (nr[a + q] + nr[b + q]) * 0.5; nr[a + q] = nr[b + q] = v; } } }
-    this.hem.copy(c[NR - 1]); this.hemR = this.r[NR - 1];
+    this.last.copy(hip);
+    const steps = 2, sdt = Math.min(dt, 1 / 30) / steps, g = -15 * sdt * sdt, damp = 0.972;
+    const link = (a, b, rest, pinA, soft) => { const ex = p[b] - p[a], ey = p[b + 1] - p[a + 1], ez = p[b + 2] - p[a + 2], d = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1e-6; if (soft && d < rest) return; const f = (d - rest) / d * (pinA ? 1 : 0.5); if (!pinA) { p[a] += ex * f; p[a + 1] += ey * f; p[a + 2] += ez * f; } p[b] -= ex * f; p[b + 1] -= ey * f; p[b + 2] -= ez * f; };
+    for (let st = 0; st < steps; st++) {
+      for (let j = 1; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i); let vx = (p[k] - q[k]) * damp, vy = (p[k + 1] - q[k + 1]) * damp, vz = (p[k + 2] - q[k + 2]) * damp; const sp = Math.sqrt(vx * vx + vy * vy + vz * vz); if (sp > 0.25) { const f = 0.25 / sp; vx *= f; vy *= f; vz *= f; }
+        q[k] = p[k]; q[k + 1] = p[k + 1]; q[k + 2] = p[k + 2]; const fl = Math.sin(time * 1.7 + i * 0.8 + j * 0.4) * sdt * sdt * 0.5 * (j / NR); p[k] += vx + wx(i) * fl; p[k + 1] += vy + g; p[k + 2] += vz + wz(i) * fl; }
+      for (let it = 0; it < 5; it++) {
+        for (let i = 0; i < NS; i++) { const k = I(0, i), e = 1 + 0.16 * Math.abs(dx[i]); p[k] = hip.x + wx(i) * W0 * e; p[k + 1] = top; p[k + 2] = hip.z + wz(i) * W0 * e; } // the waistband
+        for (let j = 0; j < NR; j++) { const u = j / (NR - 1), rest = 2 * Math.PI * (W0 * 1.08 + 0.56 * grow * Math.pow(u, 1.15)) / NS;
+          for (let i = 0; i < NS; i++) { const k = I(j, i); if (j < NR - 1) link(k, I(j + 1, i), h * len[i], j === 0, false); if (j > 0) { link(k, I(j, i + 1), rest * (0.5 + 0.5 * len[i]), false, true); if (j < NR - 1 && it % 2 === 0) link(k, I(j + 1, i + 1), Math.hypot(rest, h * len[i]) * 1.03, false, true); } } }
+        for (let j = 1; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i);
+          { const v = clamp((top - p[k + 1]) / Math.max(top, 0.5), 0, 1), ax = hip.x + (fx - hip.x) * v, az = hip.z + (fz - hip.z) * v, ox = p[k] - ax, oz = p[k + 2] - az, d = Math.sqrt(ox * ox + oz * oz) || 1e-4, rin = (0.3 + 0.13 * v) * grow; if (d < rin) { p[k] = ax + ox / d * rin; p[k + 2] = az + oz / d * rin; } } // she is inside it
+          if (legs) for (let n = 0; n < legs.length; n++) { const lp = legs[n], ox = p[k] - lp.x, oy = p[k + 1] - lp.y, oz = p[k + 2] - lp.z, d2 = ox * ox + oy * oy + oz * oz, r = 0.27 * grow; if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2), f = (r - d) / d; p[k] += ox * f; p[k + 1] += oy * f; p[k + 2] += oz * f; } } // and so are her legs
+          const fy = FL + 0.0035 * (NR - 1 - j); if (p[k + 1] < fy) { p[k + 1] = fy; p[k] -= (p[k] - q[k]) * 0.55; p[k + 2] -= (p[k + 2] - q[k + 2]) * 0.55; } } // lying on the wet floor it drags
+      }
+    }
+    if (!isFinite(p[p.length - 2])) { this.init = false; return; }
+    const out = this.geo.attributes.position.array, col = this.geo.attributes.color.array, lvl = 1 - ink * 1.3;
+    for (let j = 0; j < NR; j++) { const u = j / (NR - 1), e = clamp((u - lvl + 0.16) / 0.2, 0, 1), sh = 1 - 0.93 * e * e * (3 - 2 * e); // dye climbing from the hem like ink in water
+      for (let i = 0; i <= NS; i++) { const k = I(j, i), o = (j * (NS + 1) + i) * 3; out[o] = p[k]; out[o + 1] = p[k + 1]; out[o + 2] = p[k + 2]; col[o] = sh; col[o + 1] = sh * (1 - 0.12 * e); col[o + 2] = sh * (1 - 0.1 * e); } }
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true; this.geo.computeVertexNormals();
+    { const nr = this.geo.attributes.normal.array; for (let j = 0; j < NR; j++) { const a = j * (NS + 1) * 3, b = a + NS * 3; for (let n = 0; n < 3; n++) { const v = (nr[a + n] + nr[b + n]) * 0.5; nr[a + n] = nr[b + n] = v; } } }
+    const ring = (j, c) => { let x = 0, y = 0, z = 0; for (let i = 0; i < NS; i++) { const k = I(j, i); x += p[k]; y += p[k + 1]; z += p[k + 2]; } c.set(x / NS, y / NS, z / NS); let r = 0; for (let i = 0; i < NS; i++) { const k = I(j, i); r += Math.hypot(p[k] - c.x, p[k + 2] - c.z); } return r / NS; };
+    this.hemR = ring(NR - 1, this.hem); this.sph.forEach((sp, n) => { sp.r = ring(3 + n * 3, sp.c) * 1.08; });
   }
 }
 
@@ -206,14 +215,32 @@ export function makeGlaive(steel, gold, glowMat) {
 export function buildQueenParts(ctx) {
   const { A, pieceU, steelMat, glow, ptex } = ctx;
   const gold = steelMat(0xd2a84e, 0.26, 1, { envMapIntensity: 1.7 }), enamel = steelMat(0xb9b3a5, 0.34, 2, { metalness: 0.2, envMapIntensity: 1.0, side: THREE.DoubleSide });
-  const head = new THREE.Group(), L2 = pts => pts.map(q => new THREE.Vector2(q[0], q[1]));
+  const head = new THREE.Group(), L2 = pts => pts.map(q => new THREE.Vector2(q[0], q[1])), parts = {};
   // The knight's own helm stays - it is real armour, properly made - under a silk hood: a close cap over the crown of the
   // skull and a long curtain falling from the brow band to the shoulders, open at the face.
-  const eye = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.008, 0.02), glow); eye.position.set(0, 0.095, 0.119); head.add(eye);
+  // A porcelain face: brow, closed lids, the line of the nose, lips, chin - shaped on a sphere, one unbroken surface.
+  { const geo = new THREE.SphereGeometry(1, 72, 56), pa = geo.attributes.position, G2 = (a, b) => Math.exp(-(a * a + b * b)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    for (let i = 0; i < pa.count; i++) { let x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); if (z > -0.15) { const ax = Math.abs(x), f = sm(-0.15, 0.25, z); let d = 0;
+        d += 0.07 * G2((y - 0.31) / 0.085, x / 0.6) + 0.035 * G2((ax - 0.36) / 0.2, (y - 0.33) / 0.06);                     // brow
+        d -= 0.115 * G2((ax - 0.34) / 0.165, (y - 0.17) / 0.085); d += 0.062 * G2((ax - 0.34) / 0.125, (y - 0.165) / 0.05);   // sockets, and the closed lids within them
+        { const t = clamp((0.34 - y) / 0.44, 0, 1), hgt = (0.03 + 0.2 * Math.pow(t, 1.4)) * (y < -0.1 ? Math.exp(-Math.pow((y + 0.1) / 0.045, 2)) : 1) * (y > 0.34 ? 0 : 1); d += hgt * Math.exp(-Math.pow(x / (0.055 + 0.055 * t), 2)); } // nose
+        d += 0.045 * G2((ax - 0.085) / 0.045, (y + 0.1) / 0.04);                                                                // wings of the nose
+        d += 0.05 * G2((ax - 0.5) / 0.2, (y + 0.02) / 0.17);                                                                    // cheekbones
+        d += 0.05 * G2(x / 0.19, (y + 0.275) / 0.03) * (1 - 0.35 * G2(x / 0.035, 0)) + 0.058 * G2(x / 0.16, (y + 0.36) / 0.036); // lips, with the dip of the bow
+        d -= 0.04 * G2(x / 0.21, (y + 0.315) / 0.013); d -= 0.02 * G2(x / 0.1, (y + 0.44) / 0.03);                             // the line between them; the hollow under the lower lip
+        d += 0.07 * G2(x / 0.2, (y + 0.62) / 0.13);                                                                             // chin
+        x *= 1 - 0.3 * sm(0.05, -0.95, y); z = z * (0.9 + 0.1 * (1 - f)) + d * f; }
+      pa.setXYZ(i, x, y, z); }
+    geo.computeVertexNormals();
+    const porcelain = new THREE.MeshPhysicalMaterial({ color: 0xd9d1c0, roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(1, 0.92, 0.8), envMapIntensity: 0.9 });
+    const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.116, 0.158, 0.14); mask.position.set(0, 0.112, 0.024); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
+    for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.04, 0.141, 0.152); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
+    const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.18, 0.163); mark.rotation.z = Math.PI * 1.4; head.add(mark);
+    const tear = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.07, 0.004), gold); tear.position.set(0, 0.02, 0.156); tear.rotation.x = 0.42; head.add(tear); }
   { const vn = ptex.vn.clone(); vn.repeat.set(3, 3); vn.wrapS = vn.wrapT = THREE.RepeatWrapping; vn.needsUpdate = true;
     const hoodMat = new THREE.MeshPhysicalMaterial({ color: 0xc9c1b0, roughness: 0.62, side: THREE.DoubleSide, normalMap: vn, normalScale: new THREE.Vector2(0.8, 0.8), sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.6, 0.56, 0.48) });
     const cap = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.0, 0.292], [0.05, 0.283], [0.095, 0.258], [0.122, 0.225], [0.133, 0.19]]), 32), hoodMat); cap.scale.z = 1.1; cap.castShadow = true; head.add(cap);
-    const fall = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.133, 0.195], [0.142, 0.11], [0.147, 0.02], [0.158, -0.08], [0.19, -0.26], [0.235, -0.46], [0.275, -0.66], [0.3, -0.8]]), 32, Math.PI * 0.42, Math.PI * 1.16), hoodMat); fall.scale.z = 1.1; fall.castShadow = true; head.add(fall); // wraps the back and sides, 0.42pi clear either side of the nose
+    const fall = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.133, 0.195], [0.142, 0.11], [0.147, 0.02], [0.158, -0.08], [0.19, -0.26], [0.235, -0.46], [0.275, -0.66], [0.3, -0.8]]), 32, Math.PI * 0.3, Math.PI * 1.4), hoodMat); fall.scale.z = 1.1; fall.castShadow = true; head.add(fall); // wraps the back and sides, 0.42pi clear either side of the nose
   }
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.011, 6, 36), gold); band.rotation.x = Math.PI / 2; band.scale.y = 1.1; band.position.y = 0.195; head.add(band);
   const band2 = new THREE.Mesh(new THREE.TorusGeometry(0.137, 0.005, 6, 36), gold); band2.rotation.x = Math.PI / 2; band2.scale.y = 1.1; band2.position.y = 0.172; head.add(band2);
@@ -229,5 +256,5 @@ export function buildQueenParts(ctx) {
   { const g = new THREE.Group(), collar = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.075, -0.02], [0.085, 0.03], [0.11, 0.075]]), 24), enamel); g.add(collar);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.006, 5, 28), gold); rim.rotation.x = Math.PI / 2; rim.position.y = 0.075; g.add(rim); pieceU(A, 'Neck', g); }
   const sleeveMat = silkMat(sleeveTextures(), [1, 1]);
-  return { gold, enamel, head, sleeveMat };
+  return { gold, enamel, head, sleeveMat, porcelain: parts.porcelain };
 }

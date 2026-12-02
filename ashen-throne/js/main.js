@@ -724,16 +724,22 @@ function bossLogic(dt) {
       const seg = key => { const sg = tl.t[key]; return sg ? clamp((t - sg[0]) / (sg[1] - sg[0]), 0, 1) : -1; }, once = (key, fn) => { if (!fx[key]) { fx[key] = 1; fn(); } };
       for (const key in MORPH) { const sg = tl.t[key], a = MORPH[key][to - 2], b = MORPH[key][to - 1]; m[key] = sg ? a + (b - a) * ease((t - sg[0]) / (sg[1] - sg[0])) : (t > tl.roar ? b : a); }
       B.yaw = turn(B.yaw, toP, 0.6 * dt);
+      if (B.q) { // her change is an eclipse, not a burning: the hall darkens, she is lifted off the water, and the great hoop over the altar comes down to her
+        const up = ease(t / 3.2) * (1 - ease((t - tl.roar - 0.6) / 2.2)); B.lift = (to === 2 ? 2.3 : 1.4) * up; world.dim = 1 - 0.5 * ease(t / 3) * (1 - ease((t - tl.roar) / 1.2));
+        if (world.ripple && Math.random() < 0.07) world.ripple(B.pos.x, B.pos.z, 1.4 + up);
+        if (t < tl.roar && Math.random() < 0.8 * Q.parts) { const a = rnd(0, 6.28), r = rnd(0.6, 2.6); fire.spawn(B.pos.x + Math.sin(a) * r, 0.1, B.pos.z + Math.cos(a) * r, 0, rnd(1.2, 3.4), 0, rnd(0.8, 1.6), rnd(0.03, 0.06), c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.9, -0.2, 0.2); } // drops lifted off the floor round her, lit
+        const hoop = world.altarRing; if (hoop && to === 2 && hoop.visible) { const k = ease((t - 3.6) / 6.2), hm = hoop.userData; if (k > 0) { tmp2.copy(B.q.ecl.pos); hoop.position.lerpVectors(hm.home, tmp2, k); hoop.scale.setScalar(hm.s * (1 - 0.62 * k)); hoop.rotation.y = k * Math.PI * 3; hoop.rotation.x = Math.sin(k * Math.PI) * 0.7; once('hoop', () => { sfx.smp(['chain_01', 'metal_02'], 0.8, 0.6); sfx.bell(0.4, 98); }); if (k >= 1) { hoop.visible = false; sparks(tmp2.clone(), 60, [3, 2.2, 0.8], 9); sfx.clang(0.5, 1.4); sfx.glint(); } } }
+      }
       const sn = Math.sin(B.yaw), cs = Math.cos(B.yaw), chest = B.A.bones.spine_03.getWorldPosition(tmp).clone(), backP = chest.clone(); backP.x -= sn * 0.75; backP.z -= cs * 0.75;
-      if (!B.stood && t > 2.0) { B.stood = true; play(B.A, 'Sword_Idle', { loop: true, fade: 1.3, speed: 0.45 }); }
+      if (!B.stood && t > 2.0) { B.stood = true; play(B.A, B.q ? 'Spell_Simple_Idle_Loop' : 'Sword_Idle', { loop: true, fade: 1.3, speed: 0.45 }); }
       if (t < tl.roar && Math.random() < 0.4) { const a = rnd(0, 6.28), r = rnd(4, 9); fire.spawn(B.pos.x + Math.sin(a) * r, rnd(0.2, 4), B.pos.z + Math.cos(a) * r, -Math.sin(a) * r * 1.1, rnd(-0.5, 0.5), -Math.cos(a) * r * 1.1, 0.85, 0.12, c[0] * 2, c[1] * 2, c[2] * 2, 1); }
       if (to === 2) {
-        if (t < tl.roar) { // every flame in the hall bends toward him and gutters as he drinks it
+        if (t < tl.roar && !B.q) { // every flame in the hall bends toward him and gutters as he drinks it
           const k = clamp(t / 3, 0, 1); for (const b of world.braziers) { b.lit = Math.max(0.14, 1 - k * 1.05); if (Math.random() < 0.6 * Q.parts) { const dx = B.pos.x - b.x, dz = B.pos.z - b.z; fire.spawn(b.x + rnd(-0.3, 0.3), 2.2 + rnd(0, 0.6), b.z + rnd(-0.3, 0.3), dx / 1.1, rnd(0.4, 1.8), dz / 1.1, 1.1, rnd(0.25, 0.5), 4.2, 1.2, 0.2, 0.8, 0, 0, -0.5); } }
           B.crackI = Math.max(B.crackI, clamp(t / tl.roar, 0, 1) * 1.0);
         }
         const kc = seg('cape'); // the cloak catches at the hem and burns upward in a line of fire
-        if (kc > 0 && kc < 1) { once('cape', () => sfx.smp(['spell_fire_03', 'spell_fire_05'], 0.9, 0.8)); if (Math.random() < 0.03) sfx.smp(['spell_fire_01', 'spell_fire_02'], 0.4, 1.2);
+        if (kc > 0 && kc < 1 && !B.q) { once('cape', () => sfx.smp(['spell_fire_03', 'spell_fire_05'], 0.9, 0.8)); if (Math.random() < 0.03) sfx.smp(['spell_fire_01', 'spell_fire_02'], 0.4, 1.2);
           const Lc = 3.6 * (1 - B.cape.burn);
           for (let i = 0; i < 14 * Q.parts; i++) { const uu = rnd(-1.3, 1.3), x = backP.x - sn * 0.3 + cs * uu, z = backP.z - cs * 0.3 - sn * uu, y = Math.max(0.1, chest.y + 0.5 - Lc + rnd(-0.15, 0.25));
             fire.spawn(x, y, z, rnd(-0.6, 0.6), rnd(1, 4), rnd(-0.6, 0.6), rnd(0.4, 0.9), rnd(0.3, 0.7), 4.4, 1.3, 0.25, 0.75, 0, 0.8, -0.6);
@@ -751,13 +757,13 @@ function bossLogic(dt) {
       } else {
         if (t < tl.roar) { const k = clamp(t / 3, 0, 1); for (const b of world.braziers) b.lit = Math.max(0.08, 1 - k * 1.15); world.candleLit = Math.max(0.12, 1 - k); }
         const kr = seg('rift'); // the breastplate cracks down the middle and light pours out
-        if (kr > 0 && kr < 1) { once('rift', () => { sfx.smp(['stones_01', 'stones_03'], 0.9, 1.4); sfx.smp(['metal_01', 'metal_03'], 0.8, 0.5); startRoar(1.6); shake(0.4); }); if (Math.random() < 0.06) { sfx.smp(['stones_01', 'stones_02', 'stones_03'], 0.4, 1.7); shake(0.2); }
+        if (kr > 0 && kr < 1 && !B.q) { once('rift', () => { sfx.smp(['stones_01', 'stones_03'], 0.9, 1.4); sfx.smp(['metal_01', 'metal_03'], 0.8, 0.5); startRoar(1.6); shake(0.4); }); if (Math.random() < 0.06) { sfx.smp(['stones_01', 'stones_02', 'stones_03'], 0.4, 1.7); shake(0.2); }
           const p = chest.clone(); p.x += sn * 0.55; p.z += cs * 0.55; for (let i = 0; i < 4 * Q.parts; i++) fire.spawn(p.x + rnd(-0.15, 0.15), p.y + rnd(-0.6, 0.6), p.z + rnd(-0.15, 0.15), sn * rnd(1, 5) + rnd(-1, 1), rnd(-1, 2), cs * rnd(1, 5) + rnd(-1, 1), rnd(0.3, 0.8), rnd(0.04, 0.09), c[0] * 2.5, c[1] * 2.5, c[2] * 2.5, 1, 4, 0.8); }
         const kt = seg('tatter'); // the wings scorch through: holes spread across the hide until only burning rags are left
         if (kt > 0 && kt < 1) { once('tatter', () => sfx.smp(['spell_fire_03', 'spell_fire_05'], 0.9, 0.7)); B.wingF = null;
           for (const sd of B.q ? [] : [1, -1]) for (let i = 0; i < 8 * Q.parts; i++) { const w = Math.random(), ox = sd * (0.5 + w * 3.6), p = backP.clone(); p.x += cs * ox - sn * w; p.z += -sn * ox - cs * w; p.y += 0.4 + w * 1.6 - w * w * 1.7 + rnd(-0.6, 0.6);
             fire.spawn(p.x, p.y, p.z, rnd(-0.6, 0.6), rnd(0.5, 3), rnd(-0.6, 0.6), rnd(0.4, 1), rnd(0.2, 0.5), c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.7, 0, 0.8, -0.6); if (i % 3 === 0) smoke.spawn(p.x, p.y, p.z, 0, rnd(0.5, 1.6), 0, rnd(0.8, 1.6), rnd(0.4, 0.8), 0.02, 0, 0.01, 0.4, 0, 0.3, 1.8); } }
-        const kd = seg('dark'); if (kd > 0 && kd < 1) soulSmoke(dt, 0.25 + 0.6 * kd);
+        const kd = seg('dark'); if (kd > 0 && kd < 1 && !B.q) soulSmoke(dt, 0.25 + 0.6 * kd);
         const kb = seg('blade'); if (kb > 0 && kb < 1) { once('blade', () => { sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.7, 0.5); sfx.glint(); }); tmp2.lerpVectors(B.A.bb, B.A.bt, Math.random()); for (let i = 0; i < 4; i++) fire.spawn(tmp2.x, tmp2.y, tmp2.z, rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), rnd(0.3, 0.6), 0.1, c[0] * 2.5, c[1] * 2.5, c[2] * 2.5, 1, 0, 1); }
         const kh = seg('hover'); if (kh > 0) once('hover', () => { B.wingBeat = 1; sfx.whoosh(0.8, 60, 300, 0.9); dustBurst(B.pos, 40, 8); });
         if (kh > 0 && kh < 1 && Math.floor(t / 0.5) !== B.fxBeat) { B.fxBeat = Math.floor(t / 0.5); B.wingBeat = 1; sfx.whoosh(0.5, 60, 260, 0.5); dustBurst(B.pos, 14, 6); }
@@ -765,9 +771,9 @@ function bossLogic(dt) {
       G.trauma = Math.max(G.trauma, 0.05 + 0.1 * clamp(t / tl.roar, 0, 1));
       if (!B.roared && t > tl.roar) {
         B.roared = true; B.phase = to; const np = PH[to]; B.maxHp = np.hp; B.hpFill = true; B.posture = 0; startRoar(2.8); B.wingBeat = 1;
-        if (to === 2) { for (let i = 0; i < world.braziers.length; i++) world.braziers[i].lit = 0, igniteBrazier(i); for (let i = 0; i < 260 * Q.parts; i++) { const a = rnd(0, 6.283), r = rnd(0, 1.6); fire.spawn(B.pos.x + Math.sin(a) * r, rnd(0, 1), B.pos.z + Math.cos(a) * r, Math.sin(a) * 1.5, rnd(6, 22), Math.cos(a) * 1.5, rnd(0.5, 1.3), rnd(0.4, 0.9), 4.6, 1.2, 0.15, 0.8, 0, 0.9, -0.5); } sfx.smp(['spell_fire_03', 'spell_fire_05'], 1, 0.7); }
+        if (to === 2) { for (let i = 0; i < world.braziers.length; i++) world.braziers[i].lit = 0, igniteBrazier(i); for (let i = 0; i < (B.q ? 0 : 260) * Q.parts; i++) { const a = rnd(0, 6.283), r = rnd(0, 1.6); fire.spawn(B.pos.x + Math.sin(a) * r, rnd(0, 1), B.pos.z + Math.cos(a) * r, Math.sin(a) * 1.5, rnd(6, 22), Math.cos(a) * 1.5, rnd(0.5, 1.3), rnd(0.4, 0.9), 4.6, 1.2, 0.15, 0.8, 0, 0.9, -0.5); } sfx.smp(['spell_fire_03', 'spell_fire_05'], 1, 0.7); }
         else { world.setLitAll(0); for (let i = 0; i < world.braziers.length; i++) igniteBrazier(i); world.candleLit = 1; sfx.smp(['stones_01', 'stones_03'], 1, 0.5); dustBurst(B.pos, 80, 12); for (let i = 0; i < 4; i++) rings.ring(B.pos, 1, 10 + i * 5, 0.6 + i * 0.3, [2.6, 0.15, 0.3], 1); }
-        sfx.roar(0.6, 2.6, to === 3 ? 0.7 : 0.85); sfx.smp(to === 3 ? 'creature_roar_03' : 'creature_roar_01', 1, to === 3 ? 0.4 : 0.5); sfx.smp('stones_02', 1, 0.6); sfx.boom(1); sfx.setPhase(to); world.setMood(to); world.flare = 1;
+        if (B.q) { sfx.bell(0.7, to === 3 ? 73 : 110); sfx.bell(0.5, to === 3 ? 110 : 165); sfx.bell(0.35, to === 3 ? 147 : 220); sfx.glint(); } else { sfx.roar(0.6, 2.6, to === 3 ? 0.7 : 0.85); sfx.smp(to === 3 ? 'creature_roar_03' : 'creature_roar_01', 1, to === 3 ? 0.4 : 0.5); } sfx.smp('stones_02', 1, 0.6); sfx.boom(1); sfx.setPhase(to); world.setMood(to); world.flare = 1;
         shake(1); G.flash = 0.7; grade.uniforms.uFlash.value.set(np.glow[0] * 0.4, np.glow[1] * 0.4, np.glow[2] * 0.4, 0);
         for (let i = 0; i < 3; i++) rings.ring(B.pos, 1, 16 + i * 5, 0.8 + i * 0.35, np.glow.map(v => v * 2), 0.9);
         dustBurst(B.pos, 60, 9); burst(tmp.copy(B.pos).setY(2), 160, np.glow.map(v => v * 2), 14, 0.16);
@@ -775,7 +781,7 @@ function bossLogic(dt) {
         $('bn').textContent = np.name; $('bsub').textContent = np.sub; updatePips(); banner(np.name, 'phase', np.sub, 3.6);
       }
       if (B.hpFill) { B.hp = Math.min(B.maxHp, B.hp + B.maxHp * dt / 2); }
-      if (t > tl.dur) { B.hpFill = false; B.hp = B.maxHp; setMorphPhase(to); B.wingF = null; setB('idle'); B.cd = 0.4; }
+      if (t > tl.dur) { B.lift = 0; if (B.q) world.dim = 1; B.hpFill = false; B.hp = B.maxHp; setMorphPhase(to); B.wingF = null; setB('idle'); B.cd = 0.4; }
       break;
     }
     case 'dead': { // the fall of the king: staggers, kneels, refuses it, tries one last time, fails, and the thing inside him leaves
@@ -870,12 +876,12 @@ function bossLogic(dt) {
       if (i % 2) smoke.spawn(bx, chest.y + oy, bz, -sn * 0.8, rnd(-0.3, 0.7), -cs * 0.8, rnd(0.5, 1), rnd(0.3, 0.7), 0.02, 0.0, 0.01, 0.38, 0, 0.6, 1.6);
       else fire.spawn(bx, chest.y + oy, bz, rnd(-0.5, 0.5), rnd(0.2, 1.4), rnd(-0.5, 0.5), rnd(0.5, 1.1), rnd(0.05, 0.1), gc[0] * 2, gc[1] * 2, gc[2] * 2, 1, -0.2, 0.4); }
     // ---- the split breastplate
-    B.rift.scale.setScalar(Math.max(0.0001, B.rift.userData.base * m.rift)); B.rift.visible = m.rift > 0.003;
+    B.rift.scale.setScalar(Math.max(0.0001, B.rift.userData.base * m.rift)); B.rift.visible = m.rift > 0.003 && !B.q;
     if (B.rift.visible) { const fl = 0.8 + 0.2 * Math.sin(G.time * 13) * Math.sin(G.time * 7.7); B.riftGlow.color.setRGB(gc[0] * 1.5 * fl * dead, gc[1] * 1.5 * fl * dead, gc[2] * 1.5 * fl * dead); B.riftLight.color.setRGB(gc[0], gc[1], gc[2]); B.riftLight.intensity = 12 * m.rift * fl * dead;
       B.rift.children.forEach(c => { const d = c.userData; if (d && d.r) { const a = d.a + G.time * 0.6 * d.s; c.position.set(Math.sin(a) * d.r, d.y + Math.sin(G.time * 1.3 + d.a) * 0.03, 0.06 + Math.abs(Math.cos(a)) * 0.07); c.rotation.set(G.time * d.s, a, 0); } }); }
     // ---- he leaves the floor
     { const grounded = ['dead', 'down', 'stun'].includes(B.state), bob = (cyc.lift * 0.5 + 0.1) * flyK * (0.28 + 0.3 * B.flyS); // the body rides up on the down-stroke and sags on the recovery
-      B.hoverY += ((grounded ? 0 : m.hover * 0.6 + bob) - B.hoverY) * (1 - Math.exp(-(grounded ? 2.5 : 9) * dt)); }
+      B.hoverY += ((grounded ? 0 : m.hover * 0.6 + bob) + (B.lift || 0) - B.hoverY) * (1 - Math.exp(-(grounded ? 2.5 : 9) * dt)); }
     if (B.hoverY > 0.15 && Math.random() < 0.5) smoke.spawn(B.pos.x + rnd(-0.8, 0.8), 0.1, B.pos.z + rnd(-0.8, 0.8), rnd(-1.2, 1.2), rnd(0.1, 0.5), rnd(-1.2, 1.2), rnd(0.6, 1.1), rnd(0.5, 0.9), 0.03, 0.01, 0.02, 0.3, 0, 1.2, 1.8);
     // ---- the eight swords
     const hv = B.halo, n = hv.children.length, R = 3.1 * m.grow;
@@ -895,7 +901,7 @@ function bossLogic(dt) {
         g.rotation.set(Math.PI + 0.25 * Math.sin(G.time + i), -a, 0); g.scale.setScalar(Math.max(0.0001, ud.s * m.grow));
       }
     });
-    if (B.q) { const d = m.dark; for (const mm of B.A.mats) mm.color.setRGB(0.62 - 0.54 * d, 0.59 - 0.52 * d, 0.53 - 0.45 * d); B.q.gown.mat.color.setRGB(0.74 - 0.66 * d, 0.73 - 0.66 * d, 0.7 - 0.62 * d); for (const sl of B.q.sleeves) sl.mesh.material.color.copy(B.q.gown.mat.color); const e = (0.04 + 0.3 * d) * dead; B.q.gown.mat.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); B.q.parts.enamel.color.setRGB(0.72 - 0.5 * d, 0.7 - 0.5 * d, 0.65 - 0.47 * d); B.q.parts.sleeveMat.emissive.copy(B.q.gown.mat.emissive); }
+    if (B.q) { const d = m.dark; for (const mm of B.A.mats) mm.color.setRGB(0.62 - 0.54 * d, 0.59 - 0.52 * d, 0.53 - 0.45 * d); B.q.gown.mat.color.setRGB(0.74, 0.73, 0.7); for (const sl of B.q.sleeves) sl.mesh.material.color.setRGB(0.74 - 0.6 * d, 0.73 - 0.61 * d, 0.7 - 0.57 * d); if (B.q.parts.porcelain) B.q.parts.porcelain.color.setRGB(0.85 - 0.2 * d, 0.82 - 0.3 * d, 0.75 - 0.3 * d); const e = (0.04 + 0.3 * d) * dead; B.q.gown.mat.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); B.q.parts.enamel.color.setRGB(0.72 - 0.5 * d, 0.7 - 0.5 * d, 0.65 - 0.47 * d); B.q.parts.sleeveMat.emissive.copy(B.q.gown.mat.emissive); }
     else for (const mm of B.A.mats) mm.color.setScalar(0.3 - 0.17 * m.dark);
   }
   B.trail.mat.uniforms.uColor.value.setRGB(B.glowC[0], B.glowC[1], B.glowC[2]); B.trail.mat.uniforms.uGain.value = B.q ? 0.2 : 0.55;
@@ -913,7 +919,7 @@ function bossPost(dt) {
     const q = B.q, m = B.mv, g = B.grow, dead = (B.state === 'dead' ? B.dg : 1) * B.soul; B.A.bones.Hips.getWorldPosition(q.hip); B.A.bones.Head.getWorldPosition(q.head);
     q.gown.mesh.visible = !B.hidden; q.ecl.group.visible = !B.hidden;
     if (!B.hidden) { let li = 0; for (const sd of ['Left', 'Right']) { const a = B.A.bones[sd + 'UpLeg'].getWorldPosition(tmp), b = B.A.bones[sd + 'Leg'].getWorldPosition(tmp2), c = B.A.bones[sd + 'Foot'].getWorldPosition(tmp3), d = B.A.bones[sd + 'ToeBase'].getWorldPosition(q.legs[li++]); for (let i = 1; i <= 3; i++) { q.legs[li++].lerpVectors(a, b, i / 3); q.legs[li++].lerpVectors(b, c, i / 3); } }
-      q.gown.update(dt, q.hip, B.yaw, B.A.hipY0 * QUEEN.raise * g + 0.26 * g, g, G.time, q.legs);
+      q.gown.update(dt, q.hip, B.yaw, B.A.hipY0 * QUEEN.raise * g + 0.26 * g, g, G.time, q.legs, m.dark);
       q.ecl.update(dt, tmp.set(B.pos.x, B.pos.y + (B.hoverY || 0) + 4.7 * g, B.pos.z), B.yaw, g, m.ecx, m.ecs, m.cor, B.haloK, B.glowC, dead, B.state === 'dead' && B.t > 8.6, G.time, 0.03 + 0.22 * m.dark, m.wing, m.spread, m.tatter, B.flyS || 0);
       ['Left', 'Right'].forEach((sd, i) => q.sleeves[i].update(dt, B.A.bones[sd + 'Arm'].getWorldPosition(tmp), B.A.bones[sd + 'ForeArm'].getWorldPosition(tmp2), B.A.bones[sd + 'Hand'].getWorldPosition(tmp3), 2.4 * QUEEN.upper * g)); }
     else { q.gown.init = false; q.ecl.init = false; }
@@ -957,7 +963,7 @@ function hurtBoss(dmg, post, pt, heavy) {
   G.dmgSum = (G.dmgT > 0 ? G.dmgSum : 0) + dmg; G.dmgT = 2.2;
   if (B.hp <= 0) {
     B.hp = 0; B.trailOn = false; B.hidden = false; B.A.root.visible = true; B.pos.y = 0;
-    if (B.phase < 3) { B.transTo = B.phase + 1; transCine(B.transTo); setB('trans'); B.roared = false; B.stood = false; B.capeSnd = false; B.bladeSnd = false; B.haloSpin = 1; B.wingF = null; B.flyTarget = 0; B.pitch = 0; B.fxOnce = {}; play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.6 }); G.slowT = 1.1; G.slowF = 0.3; sfx.roar(0.6, 1.6, 0.6); shake(0.6); clearHazards(); }
+    if (B.phase < 3) { B.transTo = B.phase + 1; transCine(B.transTo); setB('trans'); B.roared = false; B.stood = false; B.capeSnd = false; B.bladeSnd = false; B.haloSpin = 1; B.wingF = null; B.flyTarget = 0; B.pitch = 0; B.fxOnce = {}; play(B.A, B.q ? 'Idle_Loop' : 'Crouch_Idle_Loop', { loop: true, fade: 0.6 }); G.slowT = 1.1; G.slowF = 0.3; sfx.roar(0.6, 1.6, 0.6); shake(0.6); clearHazards(); }
     else { B.alive = false; setB('dead'); B.fxOnce = {}; B.dg = 1; B.headDown = 0; B.pos.y = 0; B.wingF = 0.3; deathCine(); G.slowT = 1.4; G.slowF = 0.25; sfx.roar(0.8, 2.2, 0.6); sfx.boom(1); shake(1); sfx.musicVol(0.0001, 5); clearHazards(); G.lock = false; }
   }
 }
@@ -1262,7 +1268,7 @@ function path(keys, t, out) { // smooth camera rail through timed points [t, x, 
 }
 function wakeBoss() {
   const B = boss; if (B.state !== 'sleep') return;
-  setB('wake'); play(B.A, 'Sword_Idle', { loop: true, fade: 0.7, speed: 0.6 }); startRoar(2.3); sfx.roar(0.5, 2.2, 0.9); sfx.smp('creature_roar_02', 1, 0.5); sfx.bell(0.6, 73); shake(0.5); $('boss').classList.add('on'); sfx.musicVol(0.5, 3);
+  setB('wake'); play(B.A, B.q ? 'Idle_Loop' : 'Sword_Idle', { loop: true, fade: 0.7, speed: 0.6 }); B.headDown = 0; startRoar(2.3); sfx.roar(0.5, 2.2, 0.9); sfx.smp('creature_roar_02', 1, 0.5); sfx.bell(0.6, 73); shake(0.5); $('boss').classList.add('on'); sfx.musicVol(0.5, 3);
   rings.ring(B.pos, 1, 14, 1.2, [0.5, 0.8, 1.6], 0.5); dustBurst(B.pos, 30, 6); banner(PH[1].name, 'phase', G.moon ? QUEEN.intro : '王座廳的守墓者', 3.4);
 }
 const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -1359,9 +1365,9 @@ function introCine() {
 function introCineMoon() {
   const B = boss, W = world, order = W.braziers.map((b, i) => i).sort((a, b) => W.braziers[a].z - W.braziers[b].z);
   W.setLitAll(0); W.candleLit = 0; W.dim = 0.62; B.soul = 0; B.capeK = 0; B.ench = 0; B.swordK = 0; B.haloK = 0; B.headDown = 1; setB('intro'); B.pos.set(0, 0, -12.5); B.yaw = 0;
-  play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0, speed: 0.35 });
+  play(B.A, 'Idle_Loop', { loop: true, fade: 0, speed: 0.5 });
   const SLOW = 1.35, T_CAND = 2.4, T_HALO = 6.6, T_FIRE = 9.4, T_RISE = 11.4, T_ENCH = 14.4, T_ROAR = 19.4, T_END = 21.2, bx = 0, bz = -12.5;
-  const Pk = [[0, 3.0, 1.0, 27], [6.3, 2.2, 1.5, 3.5], [6.5, -6.4, 2.0, -6.6], [9.3, -4.8, 2.7, -7.8], [9.5, 5.6, 1.1, -5.0], [T_ENCH, 4.6, 2.1, -5.4]];
+  const Pk = [[0, 0.3, 5.2, 31], [6.3, 0.4, 2.6, 5.5], [6.5, -6.4, 2.0, -6.6], [9.3, -4.8, 2.7, -7.8], [9.5, 5.6, 1.1, -5.0], [T_ENCH, 4.6, 2.1, -5.4]];
   const Lk = [[0, 0, 4.2, -14], [6.3, 0, 2.8, -12.5], [6.5, 0, 2.3, -12.8], [9.3, 0, 3.1, -12.9], [9.5, 0, 3.0, -12.5], [T_ENCH, 0, 4.2, -12.5]];
   const ev = {}; const once = (k, t, at, fn) => { if (!ev[k] && t >= at) { ev[k] = 1; fn(); } };
   startCine(T_END * SLOW, (tr, p, l) => {
@@ -1379,7 +1385,7 @@ function introCineMoon() {
     order.forEach((bi, n) => once('b' + n, t, T_FIRE + Math.floor(n / 2) * 0.5 + (n % 2) * 0.12, () => igniteBrazier(bi)));
     // she lifts her head and stands; water runs off the hem
     B.headDown = 1 - ease((t - T_RISE + 0.9) / 1.3);
-    once('rise', t, T_RISE, () => { play(B.A, 'Sword_Idle', { loop: true, fade: 2.0, speed: 0.5 }); sfx.smp('cloth', 0.8, 0.6); sfx.splash(0.7); if (W.ripple) W.ripple(bx, bz, 2.4); });
+    once('rise', t, T_RISE, () => { sfx.smp('cloth', 0.8, 0.6); sfx.splash(0.7); if (W.ripple) W.ripple(bx, bz, 2.4); });
     if (t > T_RISE && t < T_RISE + 2.2) for (let i = 0; i < 5 * Q.parts; i++) { const a = rnd(0, 6.283), r = rnd(0.8, 2); fire.spawn(bx + Math.sin(a) * r, rnd(0.3, 2.2), bz + Math.cos(a) * r, rnd(-0.3, 0.3), rnd(-1.5, 0), rnd(-0.3, 0.3), rnd(0.4, 0.8), rnd(0.03, 0.05), 1.6, 2.0, 2.8, 0.8, 9, 0.2); }
     if (t > T_ENCH && t < T_ROAR) { const k = (t - T_ENCH) / (T_ROAR - T_ENCH - 0.4); B.swordK = ease((t - T_ENCH) / 1.3); B.capeK = ease((k - 0.22) / 0.78); B.ench = ease((k - 0.12) * 1.3); enchantFx(1 / 60, clamp(k, 0, 1));
       if (B.swordK < 1) { const h = B.A.bones.RightHand.getWorldPosition(tmp); for (let i = 0; i < 6 * Q.parts; i++) fire.spawn(h.x + rnd(-0.5, 0.5), h.y + rnd(-0.3, 2.8) * B.swordK, h.z + rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(0.5, 2), rnd(-0.5, 0.5), rnd(0.3, 0.7), rnd(0.05, 0.1), 2.4, 2.8, 4.2, 1, 0, 0.6); } }
@@ -1478,10 +1484,10 @@ function resetFight() {
   const P = player, B = boss; clearHazards(); G.stat = { time: 0, hits: 0, parry: 0 }; if (G.soul) { G.soul.on = false; G.soul.mesh.visible = false; G.soul.light.intensity = 0; } $('victory').classList.remove('on'); document.body.classList.remove('vict'); world.vglow = 0; B.headDown = 0; B.shakeX = 0; B.dg = 1;
   P.pos.set(0, 0, 11.5); P.yaw = Math.PI; P.hp = P.maxHp; P.st = P.maxSt; P.flasks = 4; P.imp.set(0, 0, 0); P.inv = 0; P.healLeft = 0; P.stDelay = 0; P.y = 0; P.ghost = 1; P.A.mixer.stopAllAction(); P.A.cur = null; setP('free'); P.trail.clear();
   endCine(); B.pos.set(0, 0, -12); B.yaw = 0; B.phase = 1; B.maxHp = PH[1].hp; B.hp = B.maxHp; B.posture = 0; B.postDelay = 0; B.alive = true; B.hidden = false; B.won = false; B.cd = 1; B.stepT = 0; B.flash = 0; B.flinch = 0; B.last = null; B.ghost = 1; B.grow = 1; B.windup = 0; B.cape.scale = 1; B.capeK = 1; B.ench = 1; B.swordK = 1; setMorphPhase(1); B.haloSpin = 1; B.roarT = 0; B.wingF = null; B.wf = 0; B.wb = 0; B.hoverY = 0; B.flyTarget = 0; B.flyS = 0; B.pitch = 0; B.pitchS = 0; B.wphase = 0; B.reactCd = 0; B.farT = 0; for (const g of B.halo.children) { g.userData.free = false; g.userData.s = 0; }
-  B.A.root.visible = true; B.A.mixer.stopAllAction(); B.A.cur = null; setB('sleep'); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0 }); B.trail.clear(); B.cape.init = false; P.cape.init = false;
+  B.A.root.visible = true; B.A.mixer.stopAllAction(); B.A.cur = null; setB('sleep'); play(B.A, B.q ? 'Idle_Loop' : 'Crouch_Idle_Loop', { loop: true, fade: 0 }); if (B.q) B.headDown = 1; B.trail.clear(); B.cape.init = false; P.cape.init = false;
   cam.yaw = 0; cam.pitch = 0.16; cam.pivot.set(0, 1.5, 11.5); G.time = 0; G.lock = false; G.desat = 0; G.slowT = 0; G.hitstop = 0; G.dmgT = 0; G.dmgSum = 0; G.fade = 0;
   world.setMood(1, false); sfx.setPhase(1); sfx.musicVol(0.22, 1); world.setLitAll(1); world.candleLit = 1; setAssemble(1); B.soul = 1;
-  world.dim = 1; B.haloK = 1; if (B.q) { B.q.gown.init = false; B.q.ecl.init = false; }
+  world.dim = 1; B.haloK = 1; B.lift = 0; if (world.altarRing) { const hp = world.altarRing; hp.visible = true; hp.position.copy(hp.userData.home); hp.scale.setScalar(hp.userData.s); hp.rotation.set(0, 0, 0); } if (B.q) { B.q.gown.init = false; B.q.ecl.init = false; }
   if (!G.noCine) (G.moon ? introCineMoon : introCine)();
   $('bn').textContent = PH[1].name; $('bsub').textContent = ''; $('boss').classList.remove('on'); $('banner').style.opacity = 0; bannerT = 0; updatePips();
 }

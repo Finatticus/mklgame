@@ -210,7 +210,7 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
   // reredos: three gilded arches behind the altar
   for (const [ox, hh] of [[-7.2, 7.5], [-3.6, 10.5], [0, 14], [3.6, 10.5], [7.2, 7.5]]) { const s = lancet(1.5, hh, 2.4); s.holes.push(holeOf(lancet(1.15, hh - 0.4, 2.0, 0, 0.5))); add(new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false, curveSegments: 12 }), goldMat, ox, AY, -ZE + 0.7, 0, true); add(new THREE.ShapeGeometry(lancet(1.15, hh - 0.4, 2.0), 12), new THREE.MeshStandardMaterial({ color: 0x16223c, roughness: 0.6, metalness: 0.2 }), ox, AY + 0.5, -ZE + 0.95, 0, false); }
   // the eclipse ring: a great gilded hoop hanging in front of the rose
-  { const g = new THREE.Group(); g.position.set(0, 21.5, -ZE + 3.4); g.scale.setScalar(1.7); scene.add(g); g.add(new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.13, 10, 64), goldMat), new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.04, 6, 64), goldMat));
+  { const g = new THREE.Group(); g.position.set(0, 21.5, -ZE + 3.4); g.scale.setScalar(1.7); scene.add(g); W.altarRing = g; g.userData.home = g.position.clone(); g.userData.s = 1.7; g.add(new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.13, 10, 64), goldMat), new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.04, 6, 64), goldMat));
     for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283, c = new THREE.Mesh(new THREE.ConeGeometry(0.05, k % 2 ? 0.5 : 1.0, 5), goldMat); c.position.set(Math.sin(a) * (2.75 + (k % 2 ? 0.25 : 0.5)), Math.cos(a) * (2.75 + (k % 2 ? 0.25 : 0.5)), 0); c.rotation.z = -a; g.add(c); }
     g.traverse(o => { if (o.isMesh) o.castShadow = true; }); for (const ox of [-2.2, 2.2]) add(new THREE.CylinderGeometry(0.04, 0.04, 26, 5), ironMat, ox * 1.7, 38.5, -ZE + 3.4, 0, false); }
   // west end
@@ -254,17 +254,15 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
   for (let r = 0; r < 6; r++) for (const sd of [-1, 1]) { const z = 22.5 + r * 2.15; if (r === 2 && sd === 1) pew(sd * 6.4, z + 0.4, Math.PI + 0.35, 0.5); else pew(sd * 5.3, z, Math.PI + rnd(-0.04, 0.04)); }
   for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) { const z = -24 + k * 11 + srr(-2, 2); if (sd === 1 && k === 3) continue; pew(sd * (PX + 4.6 + srr(-0.6, 0.6)), z, sd * Math.PI / 2 + srr(-0.5, 0.5), k % 2 ? srr(0.3, 1.3) : 0, 4.4); }
 
-  // ---------- fallen masonry and the saints ----------
-  if (props) {
-    const prep = (o, shadow) => o.traverse(m => { if (m.isMesh) { m.castShadow = shadow; m.receiveShadow = true; m.material = m.material.clone(); m.material.color.setRGB(2.1, 1.95, 1.62); m.material.roughness = 0.5; m.material.metalness = 0; m.material.envMapIntensity = 0.5; } });
-    const heap = [[PX + 2.5, 14], [PX + 4, 10.5], [PX - 1, 17.5], [PX + 5.5, 16], [-PX - 4, -4], [PX + 1, 21], [16, 28], [-26, 30]];
-    heap.forEach((h, i) => { const o = (i % 3 ? props.rock : props.boulder).clone(), sc = i % 3 ? rnd(2, 4.2) : rnd(0.9, 1.5); o.scale.setScalar(sc); o.position.set(h[0], -0.03 * sc, h[1]); o.rotation.y = rnd(0, 6.283); prep(o, false); scene.add(o); });
-    const place = (x, z, ry, lying) => { const o = props.statue.clone(); prep(o, true); const holder = new THREE.Group(); holder.add(o); scene.add(holder);
-      const bx = new THREE.Box3().setFromObject(o), size = bx.getSize(new THREE.Vector3()), sc = (lying ? 6 : 15) / Math.max(size.x, size.y, size.z); holder.scale.setScalar(sc);
-      if (lying) { holder.rotation.set(-Math.PI / 2 + 0.12, 0, ry); bx.setFromObject(holder); holder.position.set(x - (bx.min.x + bx.max.x) / 2, -bx.min.y - 0.35, z - (bx.min.z + bx.max.z) / 2); }
-      else { holder.rotation.y = ry; bx.setFromObject(holder); holder.position.set(x - (bx.min.x + bx.max.x) / 2, -bx.min.y + 4.6, z - (bx.min.z + bx.max.z) / 2); add(new THREE.CylinderGeometry(3.0, 3.4, 3.4, 8), marbleMat, x, 2.9, z, Math.PI / 8); add(new THREE.TorusGeometry(3.05, 0.09, 6, 24).rotateX(Math.PI / 2), goldMat, x, 4.55, z, 0, false); } };
-    place(-15.5, -ZE + 7.5, 0.3, false); place(15.5, -ZE + 7.5, -0.3, false); place(-PX - 4.5, 14, 0.9, true);
-  }
+  // ---------- the moon stelae: two needles of black glass either side of the altar, each inlaid with the moon in all its phases ----------
+  for (const sd of [-1, 1]) { const x = sd * 15.5, z = -ZE + 7.5, H = 21;
+    box(4.8, 1.2, 4.8, trimMat, x, 0.6, z, 0, true, 3); box(3.7, 0.5, 3.7, pierMat, x, 1.45, z, 0, true, 3);
+    add(new THREE.CylinderGeometry(0.78, 1.45, H, 4, 1), pierMat, x, 1.7 + H / 2, z, Math.PI / 4); add(new THREE.ConeGeometry(0.82, 2.2, 4), goldMat, x, 1.7 + H + 1.1, z, Math.PI / 4);
+    for (let k = 0; k < 7; k++) { const y = 4.2 + k * 2.5, r = 1.45 - (y - 1.7) / H * 0.67, zz = z + r * 0.7071 + 0.012, ph = k / 6, dsc = 0.36 + 0.14 * (1 - k / 6);
+      add(new THREE.CircleGeometry(dsc, 32), trimMat, x, y, zz, 0, false); const sh = add(new THREE.CircleGeometry(dsc * 0.97, 32), pierMat, x + (ph - 0.5) * dsc * 2.6, y, zz + 0.008, 0, false); sh.visible = k !== 0 && k !== 6; add(new THREE.TorusGeometry(dsc + 0.045, 0.03, 6, 32), goldMat, x, y, zz + 0.012, 0, false); }
+    for (const yy of [2.4, 1.7 + H - 0.2]) { const r = 1.45 - (yy - 1.7) / H * 0.67; add(new THREE.TorusGeometry(r * 1.02, 0.06, 4, 4).rotateX(Math.PI / 2), goldMat, x, yy, z, Math.PI / 4, false); } }
+  // ---------- what has fallen: blocks of ivory facing and shards of the black glass ----------
+  for (const [hx, hz] of [[PX + 2.5, 14], [PX + 4, 10.5], [PX - 0.5, 17.5], [PX + 5.5, 16], [-PX - 4, -4], [PX + 1, 21], [16, 28.5], [-26, 30]]) for (let k = 0; k < 5; k++) { const sc2 = rnd(0.5, 1.6), m = k % 2 === 0 ? box(sc2 * 1.5, sc2 * 0.8, sc2, trimMat, hx + rnd(-1.6, 1.6), sc2 * 0.3, hz + rnd(-1.6, 1.6), rnd(0, 3), true, 2) : add(new THREE.TetrahedronGeometry(sc2 * 0.9), pierMat, hx + rnd(-1.6, 1.6), sc2 * 0.25, hz + rnd(-1.6, 1.6), rnd(0, 3)); m.rotation.x = rnd(-0.5, 0.5); m.rotation.z = rnd(-0.4, 0.4); }
 
   // ---------- lights ----------
   const hemi = W.hemi = new THREE.HemisphereLight(0x8ea6dc, 0x3a3630, 0.8); scene.add(hemi);
@@ -316,7 +314,7 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
     { const gk = cur.glass * (0.55 + 0.45 * dim) * (1 + 0.3 * vg), mc = cur.moon; for (const gm of glassMats) { const v = gk * gm.userData.k; gm.color.setRGB(v * (0.6 + 0.4 * mc.r), v * (0.6 + 0.4 * mc.g), v * (0.6 + 0.4 * mc.b)); } for (const pm of pools) pm.opacity = pm.userData.o * cur.glass * dim; }
     beamMat.uniforms.uColor.value.copy(cur.moon); beamMat.uniforms.uI.value = (0.085 + 0.01 * Math.sin(W.t * 0.7)) * (1 + vg) * dim;
     { const ex = cur.ecx + vg * 2.4; mDark.position.x = ex * 15; mDark.scale.setScalar(cur.ecs); mBright.material.color.setRGB(cur.moon.r * 2.6, cur.moon.g * 2.6, cur.moon.b * 2.6); mHalo.material.color.copy(cur.moon); mHalo.material.opacity = 0.42 + 0.2 * vg; }
-    if (W.mirror) { const u = W.mirror.material.uniforms; u.uFog.value = cur.dens; u.uTime.value = W.t; for (let i = 0; i < NR; i++) { const r = rips[i]; r.age += dt; const v = u.uRip.value[i]; v.z = r.age; if (r.age > 4.5) v.w = 0; } }
+    if (W.mirror) { const u = W.mirror.material.uniforms; u.uFog.value = cur.dens; u.color.value.setRGB(0.83 * (0.5 + 0.5 * cur.moon.r), 0.86 * (0.35 + 0.65 * cur.moon.g), 0.92 * (0.3 + 0.7 * cur.moon.b)); u.uTime.value = W.t; for (let i = 0; i < NR; i++) { const r = rips[i]; r.age += dt; const v = u.uRip.value[i]; v.z = r.age; if (r.age > 4.5) v.w = 0; } }
     { const lv = Math.max(0.03, W.braziers.reduce((a, b) => a + b.lit, 0) / W.braziers.length); coalMat.color.setRGB(cur.fire[0] * 1.1 * lv, cur.fire[1] * 1.1 * lv, cur.fire[2] * 1.1 * lv); }
     W.flare = Math.max(0, W.flare - dt * 0.6);
     const f = cur.fire, fl = 1 + W.flare * 2.5;
