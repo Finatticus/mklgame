@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.43　2026-12-02';
+const VERSION = 'v1.44　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -805,7 +805,12 @@ function bossLogic(dt) {
         if (world.ripple && Math.random() < 0.07) world.ripple(B.pos.x, B.pos.z, 1.4 + up);
         if (t < tl.roar && Math.random() < 0.8 * Q.parts) { const a = rnd(0, 6.28), r = rnd(0.6, 2.6); fire.spawn(B.pos.x + Math.sin(a) * r, 0.1, B.pos.z + Math.cos(a) * r, 0, rnd(1.2, 3.4), 0, rnd(0.8, 1.6), rnd(0.03, 0.06), c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.9, -0.2, 0.2); } // drops lifted off the floor round her, lit
         const hoop = world.altarRing; if (hoop && to === 2 && hoop.visible) { const k = ease((t - 3.6) / 6.2), hm = hoop.userData; if (k > 0) { tmp2.copy(B.q.ecl.pos); hoop.position.lerpVectors(hm.home, tmp2, k); hoop.scale.setScalar(hm.s * (1 - 0.62 * k)); hoop.rotation.y = k * Math.PI * 3; hoop.rotation.x = Math.sin(k * Math.PI) * 0.7; once('hoop', () => { sfx.smp(['chain_01', 'metal_02'], 0.8, 0.6); sfx.bell(0.4, 98); }); if (k >= 1) { hoop.visible = false; sparks(tmp2.clone(), 60, [3, 2.2, 0.8], 9); sfx.clang(0.5, 1.4); sfx.glint(); } } }
-        if (to === 3) { const hd = B.q.head; // the mask breaks, the water under her turns black and opens, and it climbs until it has closed over her
+        if (to === 3) { // before anything else a blast of wind and water goes out from her and drives you back down the hall: what follows happens round her, not round you
+          once('blow', () => { if (G.tide) G.tide.wave(B.pos, 15, 16, { col: [0.75, 0.8, 1.0], ink: [0.2, 0.24, 0.4], hk: 0.6 }); waterBurst(B.pos, 1.8); sfx.whoosh(1, 80, 600, 1.0); sfx.boom(0.6); shake(0.6); for (let i = 0; i < 3; i++) rings.ring(B.pos, 1, 10 + i * 4, 0.6 + i * 0.2, [1.2, 1.4, 2.2], 0.7);
+            if (P.state !== 'dead') { setP('hit'); P.stunDur = 1.5; play(P.A, 'Hit_Chest', { fade: 0.05, speed: 0.5 }); P.yaw = Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z); } });
+          if (t < 2.2 && P.state !== 'dead') { const dx = P.pos.x - B.pos.x, dz = P.pos.z - B.pos.z, dd = Math.hypot(dx, dz) || 0.01, want = 10.5; if (dd < want) { const sp = Math.min(16, (want - dd) * 4 + 2) * dt; P.pos.x += dx / dd * sp; P.pos.z += dz / dd * sp; const pr = Math.hypot(P.pos.x, P.pos.z); if (pr > ARENA_R) { P.pos.x *= ARENA_R / pr; P.pos.z *= ARENA_R / pr; }
+              if (Math.random() < 0.6) fire.spawn(P.pos.x + rnd(-0.4, 0.4), 0.1, P.pos.z + rnd(-0.4, 0.4), -dx / dd * 2, rnd(1, 3), -dz / dd * 2, rnd(0.3, 0.6), rnd(0.02, 0.05), 0.9, 1.1, 1.5, 0.8, 9, 0.3); if (world.ripple && Math.random() < 0.3) world.ripple(P.pos.x, P.pos.z, 0.9); } }
+          const hd = B.q.head; // the mask breaks, the water under her turns black and opens, and it climbs until it has closed over her
           const kc = seg('crack'); if (kc > 0 && kc < 1) { once('crack', () => { sfx.smp(['stones_01', 'stones_03'], 0.8, 1.9); sfx.glint(); shake(0.25); B.spasm = 1; });
             if (Math.random() < 0.04) { sfx.smp(['stones_01', 'stones_02', 'stones_03'], 0.3, 2.2); B.spasm = Math.max(B.spasm || 0, 0.5); }
             if (Math.random() < 0.6 * Q.parts) fire.spawn(hd.x + rnd(-0.15, 0.15), hd.y + rnd(-0.1, 0.2), hd.z + rnd(-0.15, 0.15), rnd(-0.6, 0.6), rnd(-0.2, 0.8), rnd(-0.6, 0.6), rnd(0.6, 1.1), rnd(0.012, 0.03), 1.3, 1.25, 1.2, 0.9, 9, 0.3);
