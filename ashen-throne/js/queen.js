@@ -79,6 +79,8 @@ export class Gown {
     for (let i = 0; i < NS; i++) { const th = i / NS * Math.PI * 2 + Math.PI, bk = Math.max(0, -Math.cos(th)); this.dx[i] = Math.sin(th); this.dz[i] = Math.cos(th); this.len[i] = 1 + 0.5 * bk * bk * bk; } // seam at the back; back columns longer = the train
     this.belt = new THREE.Group(); { const gm = new THREE.MeshStandardMaterial({ color: 0xd2a84e, metalness: 1, roughness: 0.28, envMapIntensity: 1.4 }); for (const [y, t] of [[0.03, 0.05], [-0.07, 0.022], [0.11, 0.018]]) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, t, 8, 48), gm); r.rotation.x = Math.PI / 2; r.position.y = y; r.castShadow = true; this.belt.add(r); }
       const clasp = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 24), gm); clasp.position.set(0, 0.02, 1.02); this.belt.add(clasp); const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), gm); drop.scale.y = 2; drop.position.set(0, -0.2, 1.04); this.belt.add(drop); scene.add(this.belt); } // the girdle the robe hangs from
+    // under the robe: a plain close underskirt, so there is always a body inside the cloth - when the silk swings wide or trails behind her, what shows is a figure, not air
+    { const ug = new THREE.CylinderGeometry(0.27, 0.46, 1, 28, 8, true); ug.translate(0, -0.5, 0); this.under = new THREE.Mesh(ug, new THREE.MeshStandardMaterial({ color: 0xb9b3a6, map: this.mat.map, normalMap: this.mat.normalMap, roughness: 0.7, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.5 })); this.under.castShadow = true; this.under.frustumCulled = false; this.mesh.add(this.under); this._ud = new V3(); this._uq = new THREE.Quaternion(); }
     this.init = false; this.hem = new V3(); this.hemR = 1; this.last = new V3(); this.sph = Array.from({ length: 6 }, () => ({ c: new V3(), r: 0 }));
   }
   update(dt, hip, yaw, L, grow, time, legs, ink = 0) {
@@ -89,6 +91,7 @@ export class Gown {
       for (let j = 0; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i), u = j / (NR - 1), drop = j * h * len[i], over = Math.max(0, drop - (top - FL)), r = W0 + 0.42 * grow * u + over; p[k] = q[k] = hip.x + wx(i) * r; p[k + 1] = q[k + 1] = Math.max(FL, top - drop); p[k + 2] = q[k + 2] = hip.z + wz(i) * r; }
       this.init = true;
     }
+    { const mx = hip.x - this.last.x, my = hip.y - this.last.y, mz = hip.z - this.last.z; if (mx * mx + my * my + mz * mz > 1e-6) for (let j = 1; j < NR; j++) { const f = 0.9 - 0.3 * j / (NR - 1); for (let i = 0; i < NS; i++) { const k = I(j, i); p[k] += mx * f; q[k] += mx * f; p[k + 1] += my * f; q[k + 1] += my * f; p[k + 2] += mz * f; q[k + 2] += mz * f; } } } // the robe is on her: it goes where she goes, and only the rest of the motion is left for the cloth to trail
     this.last.copy(hip); this.belt.position.set(hip.x, top, hip.z); this.belt.rotation.y = yaw; this.belt.scale.set(W0 * 1.15, W0 * 1.05, W0 * 1.04); this.belt.visible = this.mesh.visible;
     const steps = this.lite ? 1 : 2, iters = this.lite ? 3 : 5, sdt = Math.min(dt, 1 / 30) / steps, g = -15 * sdt * sdt, damp = 0.972;
     const link = (a, b, rest, pinA, soft) => { const ex = p[b] - p[a], ey = p[b + 1] - p[a + 1], ez = p[b + 2] - p[a + 2], d = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1e-6; if (soft && d < rest) return; const f = (d - rest) / d * (pinA ? 1 : 0.5); if (!pinA) { p[a] += ex * f; p[a + 1] += ey * f; p[a + 2] += ez * f; } p[b] -= ex * f; p[b + 1] -= ey * f; p[b + 2] -= ez * f; };
@@ -112,7 +115,10 @@ export class Gown {
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true; this.geo.computeVertexNormals();
     { const nr = this.geo.attributes.normal.array; for (let j = 0; j < NR; j++) { const a = j * (NS + 1) * 3, b = a + NS * 3; for (let n = 0; n < 3; n++) { const v = (nr[a + n] + nr[b + n]) * 0.5; nr[a + n] = nr[b + n] = v; } } }
     const ring = (j, c) => { let x = 0, y = 0, z = 0; for (let i = 0; i < NS; i++) { const k = I(j, i); x += p[k]; y += p[k + 1]; z += p[k + 2]; } c.set(x / NS, y / NS, z / NS); let r = 0; for (let i = 0; i < NS; i++) { const k = I(j, i); r += Math.hypot(p[k] - c.x, p[k + 2] - c.z); } return r / NS; };
-    this.hemR = ring(NR - 1, this.hem); this.sph.forEach((sp, n) => { sp.r = ring(3 + n * 3, sp.c) * 1.08; });
+    this.hemR = ring(NR - 1, this.hem);
+    { const u = this.under, bot = Math.max(0.02, top - (L + 0.34 * grow)), d = this._ud.set(clamp((this.hem.x - hip.x) * 0.5, -0.5, 0.5) * grow, bot - top, clamp((this.hem.z - hip.z) * 0.5, -0.5, 0.5) * grow), H = d.length(); d.multiplyScalar(1 / H); /* it leans a little the way the hem lies */
+      u.position.set(hip.x, top - 0.02 * grow, hip.z); u.quaternion.slerp(this._uq.setFromUnitVectors(V3.prototype.set.call(this._ud2 || (this._ud2 = new V3()), 0, -1, 0), d), Math.min(1, dt * 6)); u.scale.set(grow, H, grow); const k = 1 - 0.94 * clamp(ink * 1.25, 0, 1); u.material.color.setRGB(0.72 * k, 0.70 * k, 0.65 * k); }
+    this.sph.forEach((sp, n) => { sp.r = ring(3 + n * 3, sp.c) * 1.08; });
   }
 }
 
