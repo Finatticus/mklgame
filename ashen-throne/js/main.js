@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.55　2026-12-02';
+const VERSION = 'v1.56　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -581,9 +581,9 @@ function killPlayer() {
 // boss
 // =====================================================================
 const PH = {
-  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 3000, glow: [0.55, 0.85, 1.9], cd: [0.5, 0.9], speed: 1.0, walk: 2.6, dmg: 1 },
-  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 3600, glow: [1.9, 0.6, 0.1], cd: [0.3, 0.6], speed: 1.1, walk: 3.2, dmg: 1.15 },
-  3: { name: '深淵化身', sub: '最終型態', hp: 4200, glow: [1.7, 0.1, 0.18], cd: [0.15, 0.4], speed: 1.22, walk: 4.0, dmg: 1.3 }
+  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 3000, glow: [0.55, 0.85, 1.9], cd: [0.5, 0.9], speed: 1.12, walk: 2.6, dmg: 1 },
+  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 3600, glow: [1.9, 0.6, 0.1], cd: [0.3, 0.6], speed: 1.22, walk: 3.2, dmg: 1.15 },
+  3: { name: '深淵化身', sub: '最終型態', hp: 4200, glow: [1.7, 0.1, 0.18], cd: [0.15, 0.4], speed: 1.32, walk: 4.0, dmg: 1.3 }
 };
 const BATK = {
   combo: { clip: 'Sword_Regular_Combo', speed: 0.8, wind: 0.6, dmg: 20, minD: 0, maxD: 6.0, w: 3, ph: [1, 2, 3] },
@@ -731,25 +731,27 @@ function buildBoss() {
 function setB(state) { boss.state = state; boss.t = 0; boss.loco = null; }
 function bLoco(name, speed) { const B = boss; if (B.loco !== name) { if (B.locoT > 0 && B.loco) return; B.loco = name; B.locoT = 0.6; play(B.A, name, { loop: true, fade: 0.5, speed }); } else B.A.cur.timeScale += (speed - B.A.cur.timeScale) * 0.1; }
 function startBossAtk(def) {
-  const B = boss; setB('atk'); B.at = 0; B.av = {}; B.last = def;
+  const B = boss; setB('atk'); B.at = 0; B.av = {}; B.last = def; if (def.custom || def.proj) { (B.spells || (B.spells = [])).push(def); if (B.spells.length > 2) B.spells.shift(); B.steelN = 0; } else B.steelN = (B.steelN || 0) + 1; /* the last two spells cast: neither comes round again until two others have */
   { const key = Object.keys(BATK).find(k2 => BATK[k2] === def), mv2 = MOVE[key]; if (mv2) { const e = $('bmove'); e.textContent = (key === 'leap' && B.mv.wing > 0.5 ? '俯　衝' : mv2[0]) + (mv2[1] ? '　·　無法格擋' : ''); e.className = mv2[1] ? 'on unb' : 'on'; G.moveT = 2.4; } }
   B.atk = { def, wi: -1, hit: false, hold: def.holdR ? rnd(def.holdR[0], def.holdR[1]) : def === BATK.overhead && Math.random() < 0.4 ? rnd(0.35, 0.8) : 0 }; // the overhead is sometimes held at the top to catch an early roll
   sfx.smp(['giant_01', 'giant_02', 'giant_03', 'giant_04', 'giant_05', 'creature_monster_02', 'creature_monster_03'], 0.6, rnd(0.6, 0.75));
   if (def.clip) { B.atk.sw = B.A.swing[def.clip]; B.atk.action = play(B.A, def.clip, { fade: 0.38, speed: def.speed * def.wind }); }
 }
 function endBossAtk(extra = 0) {
-  const B = boss, c = PH[B.phase].cd, last = B.atk && B.atk.def; B.flyTarget = 0; B.pitch = 0; setB('idle'); const bonus = B.cdBonus || 0; B.cdBonus = 0; B.cd = rnd(c[0], c[1]) * (last && !(last.custom || last.proj) ? 0.65 : 1) + extra + bonus + (last && (last.custom || last.proj) ? 0.45 : 0); B.trailOn = false; if (B.pos.y > 0 && !(B.flyS > 0.2)) B.pos.y = 0; B.wingF = null; B.haloSpin = 1;
+  const B = boss, c = PH[B.phase].cd, last = B.atk && B.atk.def; B.flyTarget = 0; B.pitch = 0; setB('idle'); const bonus = B.cdBonus || 0; B.cdBonus = 0; B.cd = rnd(c[0], c[1]) * (last && !(last.custom || last.proj) ? 0.3 : 1) + extra + bonus + (last && (last.custom || last.proj) ? 0.45 : 0); B.trailOn = false; if (B.pos.y > 0 && !(B.flyS > 0.2)) B.pos.y = 0; B.wingF = null; B.haloSpin = 1;
   // sometimes a string does not end where you expect: if you are still in his face he flows straight into a finisher
   // a blow is rarely alone: while you stay in reach he flows from one cut into the next - two in a row at first, three once he has changed - and only a guard held true breaks the string
   { const d = dist2(B.pos, player.pos), n = B.chainN || 0, steel = last && last.clip && !last.proj && !extra;
-    const nx = steel && !bonus && player.state !== 'dead' && n < (B.phase === 1 ? 1 : 2) && Math.random() < [0, 0.6, 0.72, 0.82][B.phase] ? Object.values(BATK).filter(a => a.clip && !a.proj && !a.custom && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
+    const nx = steel && !bonus && player.state !== 'dead' && n < [0, 2, 3, 4][B.phase] && Math.random() < [0, 0.78, 0.86, 0.92][B.phase] ? Object.values(BATK).filter(a => a.clip && !a.proj && !a.custom && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
     if (nx.length) { B.chainN = n + 1; let tot = nx.reduce((q, a) => q + a.w, 0), r = Math.random() * tot, pick = nx[0]; for (const a of nx) { r -= a.w; if (r <= 0) { pick = a; break; } } startBossAtk(pick); }
     else B.chainN = 0; }
 }
 function pickAtk(d) {
-  const B = boss, c = Object.values(BATK).filter(a => a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && a !== B.last && (!a.ok || a.ok()));
+  const B = boss, nsp = Object.values(BATK).filter(a => (a.custom || a.proj) && a.ph.includes(B.phase)).length, recent = (B.spells || []).slice(-Math.max(0, Math.min(2, nsp - 1))); // a form with only a few spells cannot wait for two others
+  const c = Object.values(BATK).filter(a => a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && a !== B.last && !recent.includes(a) && (!a.ok || a.ok()));
   { const spell = a => !!(a.custom || a.proj), steel = c.filter(a => !spell(a)); // after any spell the next thing is a blow you can guard, if you are in reach of one; and blade-work is weighted up throughout
-    if (steel.length && B.last && spell(B.last)) { c.length = 0; c.push(...steel); } }
+    if (steel.length && B.last && spell(B.last)) { c.length = 0; c.push(...steel); }
+    else if ((B.steelN || 0) >= 4) { const sp2 = c.filter(spell); if (sp2.length) { c.length = 0; c.push(...sp2); } } } // and after a run of steel, a spell, so the two are always woven together
   if (!c.length) return null; const W = a => a.w * (a.custom || a.proj ? 0.95 : 1.25); let tot = c.reduce((s, a) => s + W(a), 0), r = Math.random() * tot;
   for (const a of c) { r -= W(a); if (r <= 0) return a; } return c[0];
 }
@@ -785,7 +787,7 @@ function bossLogic(dt) {
       const sw = a.sw, act = a.action, tc = act.time, w = sw.wins, first = w[0][0], last = w[w.length - 1][1], sp = def.speed * ph.speed;
       let wi = -1; for (let i = 0; i < w.length; i++) if (tc >= w[i][0] && tc <= w[i][1]) wi = i;
       if (a.hold > 0 && tc > first - 0.2 && tc < first - 0.03) { a.hold -= dt; act.timeScale = 0.03; }
-      else { const want = tc < first - 0.06 ? sp * def.wind : sp; act.timeScale += (want - act.timeScale) * Math.min(1, 14 * dt); }
+      else { const want = tc < first - 0.06 ? sp * Math.min(1, def.wind * 1.4) : sp; act.timeScale += (want - act.timeScale) * Math.min(1, 14 * dt); }
       { const nx = w.find(x => x[0] > tc), lead = nx ? (nx[0] - tc) / Math.max(act.timeScale, 0.05) : 9; B.windup = wi >= 0 ? 1 : clamp(1 - lead / 0.9, 0, 1);
         if (nx && lead < 0.32 && a.glint !== nx) { a.glint = nx; const t2 = B.A.bt; fire.spawn(t2.x, t2.y, t2.z, 0, 0, 0, 0.14, 0.9, 3, 2.7, 2.3, 0.9); fire.spawn(t2.x, t2.y, t2.z, 0, 0, 0, 0.26, 0.4, 5, 4.5, 4, 1); sfx.glint(); } }
       if (wi < 0 && tc < last) {
@@ -798,7 +800,7 @@ function bossLogic(dt) {
       if (wi >= 0 && a.wi !== wi) { a.hit = false; sfx.smp(['swing_01', 'swing_02', 'swing_03'], 1, 0.5); sfx.whoosh(0.45, 120, 700, 0.42); if (def.proj) spawnWave(B.phase === 3 ? 3 : 1); }
       if (wi < 0 && a.wi >= 0 && def.slam) { fwdOf(B.yaw, tmp).multiplyScalar(3.4).add(B.pos); const p = tmp.clone(); dustBurst(p, 26, 5); shake(0.5, p); sfx.boom(0.6); rings.ring(p, 0.5, 4, 0.5, B.glowC.map(v => v * 1.5), 0.7); if (B.phase >= 2) aoe(p, 3.3, 20, { fireFx: true, quiet: true }); }
       a.wi = wi; B.trailOn = wi >= 0;
-      if (tc >= sw.dur - 0.05 || (def.cut && tc > last + def.cut / sp)) endBossAtk();
+      if (tc >= sw.dur - 0.05 || tc > last + Math.min(def.cut || 9, 0.42) / sp) endBossAtk(); /* he does not stand and watch his own follow-through: the next cut starts out of this one */
       break;
     }
     case 'recoil': {
