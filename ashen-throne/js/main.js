@@ -568,7 +568,7 @@ function buildBoss() {
   const moonB = G.moon;
   const A = makeActor(2.4, moonB ? (m => { m.color.setRGB(0.62, 0.59, 0.53); m.metalness = 0.3; m.roughness = 0.42; m.envMapIntensity = 0.8; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; })
     : (m => { m.color.setScalar(0.3); m.metalness = 0.85; m.roughness = 0.5; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; }));
-  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.bones.Head.position.y += 0.075 * A.unit; A.bones.Neck.position.y += 0.02 * A.unit; A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
+  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.bones.Head.scale.z *= 0.58; A.bones.Head.position.y += 0.075 * A.unit; A.bones.Neck.position.y += 0.02 * A.unit; A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
   const plate = steelMat(0x3a3a42, 0.55, 2, { emissive: new THREE.Color(0xffffff), emissiveMap: crack });
   const skirt = steelMat(0x34343c, 0.6, 3, { emissive: new THREE.Color(0xffffff), emissiveMap: crack, side: THREE.DoubleSide, flatShading: true });
   const trim = steelMat(0xb08a3a, 0.42, 1), horn = new THREE.MeshStandardMaterial({ color: 0x2b241b, metalness: 0.2, roughness: 0.55, normalMap: assets.ptex.mn });

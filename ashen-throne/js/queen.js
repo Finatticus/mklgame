@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 const V3 = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const QUEEN = {
-  raise: 1.15, upper: 0.9, head: 0.78,
+  raise: 1.15, upper: 0.9, head: 0.7,
   ph: {
     1: { name: '蝕月聖女・伊瑟琳', sub: '', glow: [1.05, 1.25, 1.6] },
     2: { name: '金環之主・伊瑟琳', sub: '第二型態・金環蝕', glow: [2.0, 1.4, 0.42] },
@@ -268,8 +268,8 @@ export function buildQueenParts(ctx) {
     pieceU(A, M + 'Arm', g); }
   { const g = new THREE.Group(), collar = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.075, -0.02], [0.085, 0.03], [0.11, 0.075]]), 24), enamel); g.add(collar);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.006, 5, 28), gold); rim.rotation.x = Math.PI / 2; rim.position.y = 0.075; g.add(rim);
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.094, 0.23, 24), new THREE.MeshPhysicalMaterial({ color: 0xd9d1c0, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.5, sheenColor: new THREE.Color(1, 0.92, 0.8) })); neck.position.y = 0.11; neck.castShadow = true; g.add(neck); // the throat, porcelain like the face
-    for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.092 - k * 0.0052, 0.0045, 5, 28), gold); r.rotation.x = Math.PI / 2; r.position.y = 0.03 + k * 0.045; g.add(r); } // a tall collar of gold rings
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.078, 0.23, 24), new THREE.MeshPhysicalMaterial({ color: 0xd9d1c0, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.5, sheenColor: new THREE.Color(1, 0.92, 0.8) })); neck.position.y = 0.11; neck.castShadow = true; g.add(neck); // the throat, porcelain like the face
+    for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.077 - k * 0.0056, 0.004, 5, 28), gold); r.rotation.x = Math.PI / 2; r.position.y = 0.03 + k * 0.045; g.add(r); } // a tall collar of gold rings
     pieceU(A, 'Neck', g); }
   const sleeveMat = silkMat(sleeveTextures(), [1, 1]);
   return { gold, enamel, head, sleeveMat, porcelain: parts.porcelain };
