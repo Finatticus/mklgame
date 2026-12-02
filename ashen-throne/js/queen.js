@@ -10,7 +10,7 @@ export const QUEEN = {
   ph: {
     1: { name: '蝕月聖女・伊瑟琳', sub: '', glow: [1.05, 1.25, 1.6] },
     2: { name: '金環之主・伊瑟琳', sub: '第二型態・金環蝕', glow: [2.0, 1.4, 0.42] },
-    3: { name: '血月化身', sub: '最終型態・全蝕', glow: [1.8, 0.13, 0.1] }
+    3: { name: '溺月之潮', sub: '最終型態・黑潮', glow: [1.0, 0.86, 2.0] }
   },
   intro: '溺月聖堂的主祭',
   win: ['月　蝕　已　盡', '溺月聖堂，重歸寂靜']
@@ -261,6 +261,26 @@ export function buildQueenParts(ctx) {
     const reliefN = heightToNormal(fm, 2.2); reliefN.wrapS = reliefN.wrapT = THREE.ClampToEdgeWrapping;
     const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, normalMap: reliefN, normalScale: new THREE.Vector2(0.9, 0.9), metalnessMap: mt, metalness: 1, emissiveMap: mt, emissive: new THREE.Color(0.2, 0.13, 0.03), color: 0x807a6e, roughness: 0.5, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(1, 0.9, 0.76), envMapIntensity: 0.9 });
     const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.117, 0.17, 0.134); mask.position.set(0, 0.082, 0.026); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
+    { // the last form: the mask breaks round one eye.  It is painted on a second skin whose alpha map records how far each
+      // mark lies from that eye, so a single dial makes the damage spread outward from it
+      const cc = document.createElement('canvas'), ca = document.createElement('canvas'); cc.width = cc.height = ca.width = ca.height = FS; const cx = cc.getContext('2d'), ax = ca.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, FS, FS); ax.fillStyle = '#000'; ax.fillRect(0, 0, FS, FS);
+      const hs = i => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); }, grey = d => { const v = Math.round(255 * (1 - 0.9 * clamp(d, 0, 1))); return 'rgb(' + v + ',' + v + ',' + v + ')'; }, E = [0.34, 0.15];
+      const stroke = (a, b, w, col, d) => { const [x0, y0] = U(a[0], a[1]), [x1, y1] = U(b[0], b[1]); for (const [g, st, lw] of d == null ? [[cx, col, w]] : [[cx, col, w], [ax, grey(d), w + 2]]) { g.strokeStyle = st; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } };
+      const poly = Array.from({ length: 13 }, (_, i) => { const a = i / 13 * Math.PI * 2, r = 0.17 + 0.08 * hs(i); return [E[0] + Math.cos(a) * r * 1.05, E[1] + Math.sin(a) * r * 0.78 + 0.02]; }); // the piece that falls away
+      for (const [g, st] of [[cx, '#020103'], [ax, grey(0.3)]]) { g.fillStyle = st; g.beginPath(); poly.forEach((q, i) => { const [px, py] = U(q[0], q[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); g.fill(); }
+      { const [px, py] = U(E[0], E[1] + 0.01), R2 = 36, gr = cx.createRadialGradient(px, py, 0, px, py, R2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.4, 'rgba(0,0,0,1)'); gr.addColorStop(0.5, 'rgba(255,246,255,1)'); gr.addColorStop(0.64, 'rgba(150,120,255,0.7)'); gr.addColorStop(1, 'rgba(60,40,140,0)'); cx.fillStyle = gr; cx.beginPath(); cx.arc(px, py, R2, 0, 6.3); cx.fill(); } // what looks out of the hole: a ring of cold light - an eclipse for an eye
+      for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; stroke(E, [E[0] + Math.cos(a) * 0.15, E[1] + Math.sin(a) * 0.11], 3, '#020103', 0.04 + i * 0.05); }
+      let id = 20; const crack = (p0, ang, len, d0, w) => { let p = p0, d = d0; const n = Math.ceil(len / 0.055);
+        for (let i = 0; i < n; i++) { ang += (hs(id++) - 0.5) * 1.1; const q = [p[0] + Math.cos(ang) * 0.055, p[1] + Math.sin(ang) * 0.05]; if (Math.abs(q[0]) > 0.6 || q[1] > 0.52 || q[1] < -0.8) break;
+          const ww = w * (1 - 0.7 * i / n); stroke(p, q, ww, '#020103', d); stroke(p, q, ww * 0.28, '#5a46a0', null);
+          if (hs(id++) < 0.24 && len > 0.2) crack(q, ang + (hs(id++) < 0.5 ? 0.9 : -0.9), len * 0.45, d, ww * 0.7);
+          p = q; d += (1 - d0) / n; } };
+      [[2.6, 0.75], [3.5, 0.85], [1.5, 0.3], [4.5, 0.75], [5.4, 0.4], [0.5, 0.25], [3.05, 0.55]].forEach(([a, len], i) => crack([E[0] + Math.cos(a) * 0.19, E[1] + Math.sin(a) * 0.14], a, len, 0.32 + 0.05 * i, 6.5));
+      for (const sd of [-1, 1]) { const pts = [[sd * 0.33, 0.07], [sd * 0.335, -0.1], [sd * 0.32, -0.3], [sd * 0.3, -0.5], [sd * 0.285, -0.66]]; for (let i = 0; i < pts.length - 1; i++) stroke(pts[i], pts[i + 1], 13 - i * 2.2, '#030206', 0.5 + i * 0.12); // the gold tears run black
+        const p2 = [[sd * 0.27, 0.06], [sd * 0.25, -0.14], [sd * 0.24, -0.3]]; for (let i = 0; i < 2; i++) stroke(p2[i], p2[i + 1], 6 - i * 2, '#030206', 0.6 + i * 0.15); }
+      const ct = new THREE.CanvasTexture(cc), at = new THREE.CanvasTexture(ca); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = at.anisotropy = 8;
+      const cm = new THREE.MeshBasicMaterial({ map: ct, alphaMap: at, alphaTest: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      const cmesh = new THREE.Mesh(geo, cm); cmesh.scale.copy(mask.scale).multiplyScalar(1.004); cmesh.position.copy(mask.position); cmesh.visible = false; head.add(cmesh); parts.crack = cm; parts.crackMesh = cmesh; }
     for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.04, 0.11, 0.152); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
     const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.156, 0.162); mark.rotation.z = Math.PI * 1.4; head.add(mark);
     }
@@ -289,5 +309,5 @@ export function buildQueenParts(ctx) {
     for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.077 - k * 0.0056, 0.004, 5, 28), gold); r.rotation.x = Math.PI / 2; r.position.y = 0.03 + k * 0.045; g.add(r); } // a tall collar of gold rings
     parts.neckG = pieceU(A, 'Neck', g); }
   const sleeveMat = silkMat(sleeveTextures(), [1, 1]);
-  return { gold, enamel, head, sleeveMat, porcelain: parts.porcelain, neckG: parts.neckG };
+  return { gold, enamel, head, sleeveMat, porcelain: parts.porcelain, neckG: parts.neckG, crack: parts.crack, crackMesh: parts.crackMesh };
 }

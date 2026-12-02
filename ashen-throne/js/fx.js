@@ -218,14 +218,15 @@ export class Wing {
   _solve() {
     const f = this.f, L = (a, b) => a + (b - a) * f, p = this.pt, dir = (deg, len, from, out) => out.set(from.x + Math.cos(deg * D2R) * len, from.y + Math.sin(deg * D2R) * len, 0);
     const br = Math.sin(this.t * 1.1) * 2 * f; // slow breathing of the spread wing
-    p.S.set(0, 0, 0); dir(L(80, 52) + br, 0.3, p.S, p.E); dir(L(-122, -6) + br + (this.bend || 0) * f * 3, 0.4, p.E, p.W);
+    const g = this.g == null ? 1 : this.g, s3 = (a, b) => { const t = Math.max(0, Math.min(1, (g - a) / (b - a))); return t * t * (3 - 2 * t); }, ga = s3(0, 0.34), gb = s3(0.26, 0.66), gc = s3(0.58, 1), tw = this.tw || 0; this.gb = gb;
+    p.S.set(0, 0, 0); dir(L(80, 52) + br + tw * 7, 0.3 * ga, p.S, p.E); dir(L(-122, -6) + br + (this.bend || 0) * f * 3 - tw * 16 + (1 - gb) * 30, 0.4 * gb, p.E, p.W);
     const open = [24, -16, -52, -88], shut = [-112, -116, -121, -126], len = [0.68, 0.64, 0.56, 0.44];
     const bd = (this.bend || 0) * f; // air drag bends the long fingers back against the stroke, the outer ones most
-    for (let i = 0; i < 4; i++) dir(L(shut[i], open[i]) + br * (1 + i * 0.3) + bd * (5 + i * 5), len[i] * L(0.82, 1), p.W, p['T' + i]);
+    for (let i = 0; i < 4; i++) dir(L(shut[i], open[i]) + br * (1 + i * 0.3) + bd * (5 + i * 5) + tw * (9 + i * 7), len[i] * L(0.82, 1) * gc, p.W, p['T' + i]);
     p.B.set(0.03, L(-0.3, -0.46), 0);
   }
   _fill(uvOnly) {
-    const { K, R, pos, uv } = this, per = 1 + R * (K + 1), c = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Vector3();
+    const { K, R, pos, uv } = this, web = uvOnly || this.web == null ? 1 : this.web, per = 1 + R * (K + 1), c = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Vector3();
     this.panels.forEach((pn, pi) => {
       const C = this.pt[pn[0]], A = this.pt[pn[1]], Bp = this.pt[pn[2]], sag = pn[3] * (0.45 + 0.55 * this.f), o = pi * per;
       const put = (i, v, cup) => { if (uvOnly) { uv[i * 2] = v.x * 0.9 + 0.1; uv[i * 2 + 1] = v.y * 0.9 + 0.6; } else { pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = cup; } };
@@ -233,7 +234,7 @@ export class Wing {
       for (let r = 1; r <= R; r++) for (let k = 0; k <= K; k++) {
         const u = k / K, rr = r / R, s = Math.sin(u * Math.PI);
         e.lerpVectors(A, Bp, u); c.copy(e).sub(C); e.addScaledVector(c, -sag * s);                    // skin pulled taut between the bones, sagging in the middle
-        q.lerpVectors(C, e, rr);
+        q.lerpVectors(C, e, rr * web);
         const cup = -0.05 * s * Math.sin(rr * Math.PI * 0.9) * (0.4 + this.f) + Math.sin(this.t * 3 + u * 5 + pi) * 0.006 * s * rr; // billows like a sail
         put(o + 1 + (r - 1) * (K + 1) + k, q, cup);
       }
@@ -242,10 +243,10 @@ export class Wing {
   update(dt, f, bend = 0) {
     this.t += dt; this.f = f; this.bend = bend; this._solve(); this._fill(false);
     this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals();
-    const up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
-    for (const r of this.rods) { const a = this.pt[r.a], b = this.pt[r.b]; d.subVectors(b, a); const len = d.length() || 1e-4; r.m.position.copy(a).addScaledVector(d, 0.5); r.m.quaternion.setFromUnitVectors(up, d.multiplyScalar(1 / len)); r.m.scale.set(1, len, 1); }
-    for (const k of this.knuckles) k.m.position.copy(this.pt[k.k]);
-    this.claw.position.copy(this.pt.W).add(d.set(0.02, 0.06, 0)); this.claw.rotation.z = -0.5;
+    const up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), th = this.thick || 1;
+    for (const r of this.rods) { const a = this.pt[r.a], b = this.pt[r.b]; d.subVectors(b, a); const len = d.length() || 1e-4; r.m.position.copy(a).addScaledVector(d, 0.5); r.m.quaternion.setFromUnitVectors(up, d.multiplyScalar(1 / len)); r.m.scale.set(th, len, th); }
+    for (const k of this.knuckles) { k.m.position.copy(this.pt[k.k]); k.m.scale.setScalar(th); }
+    this.claw.position.copy(this.pt.W).add(d.set(0.02, 0.06, 0)); this.claw.rotation.z = -0.5; this.claw.scale.setScalar(Math.max(0.001, this.gb == null ? 1 : this.gb));
   }
 }
 
