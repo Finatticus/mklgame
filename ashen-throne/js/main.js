@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.60　2026-12-02';
+const VERSION = 'v1.61　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -581,9 +581,9 @@ function killPlayer() {
 // boss
 // =====================================================================
 const PH = {
-  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 3000, glow: [0.55, 0.85, 1.9], cd: [0.4, 0.75], speed: 1.16, walk: 2.6, dmg: 1 },
-  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 3600, glow: [1.9, 0.6, 0.1], cd: [0.25, 0.5], speed: 1.26, walk: 3.2, dmg: 1.15 },
-  3: { name: '深淵化身', sub: '最終型態', hp: 4200, glow: [1.7, 0.1, 0.18], cd: [0.12, 0.32], speed: 1.36, walk: 4.0, dmg: 1.3 }
+  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 3000, glow: [0.55, 0.85, 1.9], cd: [0.4, 0.75], speed: 1.16, walk: 2.6, dmg: 1.2 },
+  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 3600, glow: [1.9, 0.6, 0.1], cd: [0.25, 0.5], speed: 1.26, walk: 3.2, dmg: 1.38 },
+  3: { name: '深淵化身', sub: '最終型態', hp: 4200, glow: [1.7, 0.1, 0.18], cd: [0.12, 0.32], speed: 1.36, walk: 4.0, dmg: 1.55 }
 };
 const BATK = {
   combo: { clip: 'Sword_Regular_Combo', speed: 0.8, wind: 0.6, dmg: 20, minD: 0, maxD: 6.0, w: 3, ph: [1, 2, 3] },
@@ -755,11 +755,11 @@ function startBossAtk(def) {
   if (def.clip) { B.atk.sw = B.A.swing[def.clip]; if (def.maxW) B.atk.sw = Object.assign({}, B.atk.sw, { wins: B.atk.sw.wins.slice(0, def.maxW) }); B.atk.action = play(B.A, def.clip, { fade: 0.38, speed: def.speed * def.wind }); }
 }
 function endBossAtk(extra = 0) {
-  const B = boss, c = PH[B.phase].cd, last = B.atk && B.atk.def; B.flyTarget = 0; B.pitch = 0; setB('idle'); const bonus = B.cdBonus || 0; B.cdBonus = 0; B.cd = rnd(c[0], c[1]) * (last && !isSpell(last) ? 0.12 : 1) + extra + bonus * 0.7 + (last && isSpell(last) ? 0.45 : 0); B.trailOn = false; if (B.pos.y > 0 && !(B.flyS > 0.2)) B.pos.y = 0; B.wingF = null; B.haloSpin = 1;
+  const B = boss, c = PH[B.phase].cd, last = B.atk && B.atk.def; B.flyTarget = 0; B.pitch = 0; setB('idle'); const bonus = B.cdBonus || 0; B.cdBonus = 0; B.cd = rnd(c[0], c[1]) * (last && !isSpell(last) ? 0.75 : 1) + extra + bonus * 0.7 + (last && isSpell(last) ? 0.45 : 0); B.trailOn = false; if (B.pos.y > 0 && !(B.flyS > 0.2)) B.pos.y = 0; B.wingF = null; B.haloSpin = 1;
   // sometimes a string does not end where you expect: if you are still in his face he flows straight into a finisher
   // a blow is rarely alone: while you stay in reach he flows from one cut into the next - two in a row at first, three once he has changed - and only a guard held true breaks the string
   { const d = dist2(B.pos, player.pos), n = B.chainN || 0, steel = last && !isSpell(last) && !extra;
-    const nx = steel && !bonus && player.state !== 'dead' && n < [0, 3, 4, 5][B.phase] && Math.random() < [0, 0.88, 0.93, 0.96][B.phase] ? Object.values(BATK).filter(a => !isSpell(a) && mine(a) && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
+    const nx = steel && !bonus && player.state !== 'dead' && n < [0, 2, 3, 4][B.phase] && Math.random() < [0, 0.58, 0.68, 0.78][B.phase] ? Object.values(BATK).filter(a => !isSpell(a) && mine(a) && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
     if (nx.length) { B.chainN = n + 1; let tot = nx.reduce((q, a) => q + a.w, 0), r = Math.random() * tot, pick = nx[0]; for (const a of nx) { r -= a.w; if (r <= 0) { pick = a; break; } } startBossAtk(pick); }
     else B.chainN = 0; }
 }
