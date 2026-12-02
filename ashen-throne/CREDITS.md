@@ -12,3 +12,7 @@
 ## Fire, blast and smoke
 
 - `assets/vfx/flame.jpg`, `fireball.jpg`, `explosion.jpg`, `smoke.jpg` - converted from Unity Labs "VFX Image Sequences & Flipbooks" (Flame02, FireBall01, Explosion01, WispySmoke01), CC0. https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks
+
+## Finer materials
+
+- `assets/tex/iron_*`, `gold_*`, `hide_*`, `porcelain_r.jpg` - converted from ambientCG Metal046B, Metal034, Leather037, Porcelain001, CC0. https://ambientcg.com

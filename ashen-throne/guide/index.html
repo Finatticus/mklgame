@@ -1,0 +1,228 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"><title>灰燼王座 機制手冊</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* layout: one reading column; each boss is a chapter of three forms, each form = picture + what changes + its move table */
+:root {
+  --bg: #0e0d0c; --panel: #171513; --line: #2c2823; --fg: #e4dccb; --dim: #9a917f;
+  --gold: #d2a84e; --ember: #d9643a; --moon: #8fa8e8; --tide: #a58cf0; --bad: #e0685c; --good: #86c08a;
+  --display: "Noto Serif TC", "Songti TC", "PMingLiU", serif; --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.75; }
+.wrap { max-width: 920px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 80px; display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; text-wrap: balance; margin: 0; line-height: 1.3; }
+h1 { font-size: clamp(30px, 6vw, 46px); letter-spacing: .12em; color: var(--gold); }
+h2 { font-size: 26px; letter-spacing: .08em; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+h3 { font-size: 19px; letter-spacing: .05em; }
+p { margin: 0; max-width: 68ch; }
+.lead { color: var(--dim); }
+section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+nav { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
+nav a { color: var(--gold); text-decoration: none; border-bottom: 1px solid transparent; }
+nav a:hover, nav a:focus-visible { border-bottom-color: var(--gold); outline: none; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 560px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--dim); font-size: 13px; letter-spacing: .08em; background: var(--panel); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; font-weight: 500; }
+.new td:first-child::after { content: "新"; margin-left: 7px; font-size: 11px; color: var(--bg); background: var(--gold); border-radius: 3px; padding: 1px 5px; }
+.unb { color: var(--bad); white-space: nowrap; } .blk { color: var(--good); white-space: nowrap; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+figure img { width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--line); display: block; }
+figcaption { font-size: 13px; color: var(--dim); }
+.pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.form { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
+.form h3 span { font-family: var(--body); font-size: 13px; font-weight: 400; color: var(--dim); margin-left: 10px; letter-spacing: .04em; }
+.k h3 { color: var(--ember); } .s h3 { color: var(--moon); } .s .f3 h3 { color: var(--tide); }
+ul { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+kbd { font-family: var(--body); font-size: 13px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 7px; background: var(--panel); white-space: nowrap; }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 20px; font-size: 15px; }
+.keys div { display: flex; gap: 10px; align-items: baseline; }
+.note { border-left: 2px solid var(--gold); padding: 4px 0 4px 14px; color: var(--dim); font-size: 14.5px; }
+small { color: var(--dim); }
+</style>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:12px">
+  <h1>灰燼王座</h1>
+  <p class="lead">兩場王戰的機制手冊，對應遊戲版本 v1.36。寫的是遊戲裡實際做了什麼：操作、對打規則、兩隻王每個形態的變化和全部招式。</p>
+  <nav><a href="#controls">操作</a><a href="#combat">對打規則</a><a href="#knight">守墓王</a><a href="#saint">蝕月聖女</a><a href="#test">測試工具</a><a href="#assets">素材來源</a></nav>
+</header>
+
+<section id="controls">
+  <h2>操作</h2>
+  <div class="keys">
+    <div><kbd>W A S D</kbd>移動</div><div><kbd>Shift</kbd>衝刺（耗體力）</div><div><kbd>滑鼠左鍵</kbd>輕攻擊，可連三下</div>
+    <div><kbd>R</kbd>／<kbd>中鍵</kbd>重攻擊</div><div><kbd>F</kbd>跳劈</div><div><kbd>滑鼠右鍵</kbd>按住格擋，剛按下是彈反</div>
+    <div><kbd>空白鍵</kbd>翻滾（有無敵時間）</div><div><kbd>E</kbd>喝紅藥水（4 瓶）</div><div><kbd>Q</kbd>／<kbd>Tab</kbd>鎖定王</div>
+    <div><kbd>H</kbd>隱藏操作提示</div><div><kbd>G</kbd>測試用無限血</div>
+  </div>
+  <p class="lead">手機版左下是搖桿，右邊是攻擊、格擋、翻滾等按鈕，右上角有「測試・無限血」按鈕。</p>
+</section>
+
+<section id="combat">
+  <h2>對打規則</h2>
+  <ul>
+    <li><b>生命 100、體力 100。</b>攻擊、翻滾、衝刺、格擋被打都耗體力；體力歸零時格擋會被打崩。</li>
+    <li><b>隨時可以格擋或翻滾。</b>揮劍揮到一半按格擋或翻滾會立刻取消攻擊（v1.36 新增，以前出手後要等動作結束）。</li>
+    <li><b>格擋</b>：正面擋下可格擋的攻擊，只受 12% 傷害，但扣體力。擋成功後王的下一招會晚約半秒出手，這就是你的小空檔。</li>
+    <li><b>彈反</b>：按下格擋後 0.25 秒內被打中算彈反。不扣血、回一點體力、王被震退約 1.2 秒，這段時間打他傷害 ×1.6，並大量累積架勢。</li>
+    <li><b>交鋒</b>（新）：你的劍在王揮劍的瞬間砍中他，雙方刀刃相撞噴出火花、各退一步，他這一刀作廢，你這一刀只算一半傷害。</li>
+    <li><b>無法格擋的招式</b>：招式名稱是紅字、王的眼睛和武器轉紅並響警示音。只能翻滾或走位。</li>
+    <li><b>架勢條</b>（血條下方細條）：打中和彈反會累積，滿了王會跪下 5 秒，靠近按輕攻擊可處決（扣最大生命 20%）。每崩一次，下一次需要累積的量會增加。</li>
+    <li><b>霸體</b>（新）：重擊能讓站著的王踉蹌一下，但之後 8 秒內重擊再也推不動他，而且他會立刻反擊。連續打中三下他也會馬上出手。一直重擊或跳劈不再能把王鎖死。</li>
+    <li><b>節奏</b>：三個形態的出招間隔分別是 0.8–1.4 秒、0.55–1.0 秒、0.32–0.75 秒，比上一版快約兩成。</li>
+    <li><b>你離太遠、繞背、在他面前喝水</b>，王都有對應的反制招。</li>
+  </ul>
+</section>
+
+<section id="knight" class="k">
+  <h2>第一關　灰燼王座・守墓騎士瓦爾岡</h2>
+  <p>場景是圓形的石造王座廳，地面潮濕會反光，四周有火盆和雕像。王穿黑鐵重甲、持巨劍，披紅披風，坐在王座上等你走近。</p>
+  <div class="pics">
+    <figure><img src="img/knight.jpg" alt="守墓騎士第一形態"><figcaption>第一形態。盔甲換上了掃描的鍛鐵材質。</figcaption></figure>
+    <figure><img src="img/wings.jpg" alt="翅膀骨頭從背後頂出"><figcaption>第二形態變身：骨頭一節一節從背後頂出，再長出翼膜。</figcaption></figure>
+  </div>
+
+  <div class="form">
+    <h3>第一形態　守墓騎士・瓦爾岡<span>生命 620・藍色劍光</span></h3>
+    <p>純近戰。動作重、前搖明顯，用來學會看劍身發亮的瞬間。</p>
+    <div class="tbl"><table>
+      <tr><th>招式</th><th>格擋</th><th>內容與對應</th></tr>
+      <tr><td>連斬</td><td class="blk">可擋</td><td>近距離三連斬。可逐刀彈反，或擋完第三刀反擊。</td></tr>
+      <tr><td>斷罪重劈</td><td class="blk">可擋</td><td>舉劍過頭劈下並震地，有時會在最高點停頓騙翻滾。</td></tr>
+      <tr><td>突刺</td><td class="blk">可擋</td><td>中距離衝刺直刺，會擊倒。側向翻滾。</td></tr>
+      <tr><td>迴身橫掃</td><td class="blk">可擋</td><td>大範圍橫掃；你繞到背後時他會用這招轉身。</td></tr>
+      <tr><td>重拳</td><td class="blk">可擋</td><td>貼身時的左拳，快但傷害低。</td></tr>
+      <tr><td>衝撞</td><td class="blk">可擋</td><td>肩撞突進，你拉遠時常用。</td></tr>
+      <tr class="new"><td>遲斬</td><td class="blk">可擋</td><td>假動作：舉劍後故意停 0.5–1.4 秒才劈，每次長短不同。等劍尖閃光再翻滾或彈反。</td></tr>
+      <tr class="new"><td>拖劍犁地</td><td class="blk">可擋</td><td>劍尖拖地衝過來，沿路留下一道火痕；約一秒後火痕沿線依序爆開（爆炸無法格擋）。擋下衝撞後離開火痕。</td></tr>
+    </table></div>
+  </div>
+
+  <div class="form">
+    <h3>第二形態　燼火之王・瓦爾岡<span>生命 760・橘紅火焰</span></h3>
+    <p>變身約 21 秒：吸乾全場火盆的火、披風從下襬燒起、背上裂開兩道傷口、翅膀的骨頭硬生生頂出來再長膜，最後展翼咆哮。之後會飛，也開始用火。</p>
+    <div class="pics">
+      <figure><img src="img/firering.jpg" alt="地面火圈爆發"><figcaption>地面火圈與爆發，用的是真實模擬的火焰序列圖。</figcaption></figure>
+      <figure><img src="img/breath.jpg" alt="焚息"><figcaption>焚息。</figcaption></figure>
+      <figure><img src="img/fireball.jpg" alt="空襲火球落地"><figcaption>空襲時擲下的火球落地。</figcaption></figure>
+      <figure><img src="img/strafe.jpg" alt="低空掠襲"><figcaption>低空掠襲起飛。</figcaption></figure>
+    </div>
+    <div class="tbl"><table>
+      <tr><th>招式</th><th>格擋</th><th>內容與對應</th></tr>
+      <tr><td>第一形態招式</td><td class="blk">可擋</td><td>連斬、斷罪重劈（落點會起火）、突刺、迴身橫掃、重拳、衝撞、遲斬、拖劍犁地都保留，速度加快一成。</td></tr>
+      <tr><td>亂舞</td><td class="blk">可擋</td><td>多段重斬連擊。</td></tr>
+      <tr><td>劍氣</td><td class="blk">可擋</td><td>揮出一道貼地飛行的光弧。</td></tr>
+      <tr><td>俯衝</td><td class="unb">不可擋</td><td>拍翅升空懸停追蹤你，再俯衝砸地。落地後是空檔。</td></tr>
+      <tr><td>風壓</td><td class="blk">—</td><td>雙翼下拍，把你吹退拉開距離。</td></tr>
+      <tr><td>空襲</td><td class="unb">不可擋</td><td>飛到高處連續擲火球和劍氣，最後收翼俯衝。看地上的火圈走位。</td></tr>
+      <tr><td>焚息</td><td class="unb">不可擋</td><td>從頭盔噴出長條火流，緩慢追著你轉。繞到他背後。</td></tr>
+      <tr class="new"><td>低空掠襲</td><td class="unb">不可擋</td><td>貼地飛過全場兩趟，飛過的路線留下火牆 5.5 秒。翻滾躲開飛行路線，之後別踩火牆。</td></tr>
+      <tr class="new"><td>火翼旋風</td><td class="unb">不可擋</td><td>翅膀裹火原地旋轉 2 秒，把 13 公尺內的人往他身上吸，然後半徑 6.5 公尺爆炸。一開始就往外跑。</td></tr>
+      <tr class="new"><td>火牆分場</td><td class="unb">不可擋</td><td>一劍砸地，在你身後燒出一道橫跨全場的火牆，持續 10 秒，把你留在他這一半。穿越會受傷。</td></tr>
+    </table></div>
+  </div>
+
+  <div class="form">
+    <h3>第三形態　深淵化身<span>生命 900・暗紅</span></h3>
+    <p>變身約 21 秒：胸甲裂開透出光、翅膀燒成破片、八把幽靈劍一把把浮現環繞他，全場熄燈後轉為暗紅。他離地懸浮，速度再快一成多。</p>
+    <div class="tbl"><table>
+      <tr><th>招式</th><th>格擋</th><th>內容與對應</th></tr>
+      <tr><td>近戰招式</td><td class="blk">可擋</td><td>連斬、斷罪重劈、突刺、迴身橫掃、亂舞、劍氣（三道）保留。</td></tr>
+      <tr><td>俯衝／空襲／焚息</td><td class="unb">不可擋</td><td>保留；空襲改成先擲出八把劍再丟火球。</td></tr>
+      <tr><td>影襲</td><td class="blk">可擋</td><td>消失後出現在你身後斬一刀。</td></tr>
+      <tr><td>劍陣齊射</td><td class="blk">可擋</td><td>八把劍停住、對準你、一把接一把射來。</td></tr>
+      <tr><td>劍牢</td><td class="unb">不可擋</td><td>劍從空中插下圍成牢籠，3.5 秒後圈內全部燃燒。從劍與劍之間翻滾出去。</td></tr>
+      <tr><td>迴旋雙刃</td><td class="blk">可擋</td><td>成對的劍繞大弧從兩側掃回來，每一對時間不同。</td></tr>
+      <tr><td>深淵爆發</td><td class="unb">不可擋</td><td>以他為中心半徑 9 公尺的大爆發，前搖 1.75 秒。</td></tr>
+      <tr><td>地裂</td><td class="unb">不可擋</td><td>連續七個追著你的地面火圈。持續移動。</td></tr>
+      <tr><td>低空掠襲／火牆分場</td><td class="unb">不可擋</td><td>從第二形態保留。</td></tr>
+      <tr class="new"><td>影分身</td><td class="blk">可擋</td><td>他消失，三個身影輪流從不同方向衝斬。兩個是全黑的影子、不會傷人；眼睛和盔甲發光的才是本體。打中本體可以中斷這招並讓他後退。</td></tr>
+      <tr class="new"><td>連續瞬斬</td><td class="blk">可擋</td><td>瞬移三次各斬一刀，前兩刀越來越快，第三刀有六成機率故意停將近一秒騙你。每刀都能彈反。</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="saint" class="s">
+  <h2>第二關　溺月聖堂・蝕月聖女伊瑟琳</h2>
+  <p>場景是黑曜石與象牙白的大教堂，地面是黑白棋盤大理石，上面淹著一層淺水，走動和招式都會起漣漪。王高而瘦，戴瓷面具、穿絲綢長袍（真的布料模擬），手持月牙長戟，頭後方是月蝕光環。她站姿挺直、用飄的移動，大部分招式是法術。</p>
+  <div class="pics">
+    <figure><img src="img/saint.jpg" alt="蝕月聖女第一形態"><figcaption>第一形態。</figcaption></figure>
+    <figure><img src="img/rings.jpg" alt="渾天儀展開"><figcaption>第二形態變身：祭壇上的金環降到她頭後，渾天儀一圈圈展開。</figcaption></figure>
+  </div>
+
+  <div class="form">
+    <h3>第一形態　蝕月聖女・伊瑟琳<span>生命 620・月光藍</span></h3>
+    <div class="pics"><figure><img src="img/bell.jpg" alt="鐘聲震波"><figcaption>鐘聲震波：每敲一下，一圈水浪從她腳下擴散。</figcaption></figure></div>
+    <div class="tbl"><table>
+      <tr><th>招式</th><th>格擋</th><th>內容與對應</th></tr>
+      <tr><td>迴身橫掃</td><td class="blk">可擋</td><td>長戟橫掃，動作比守墓王慢而大。</td></tr>
+      <tr><td>突刺</td><td class="blk">可擋</td><td>中距離滑步直刺。</td></tr>
+      <tr><td>劍氣</td><td class="blk">可擋</td><td>揮手放出貼地的月光弧，是她最常用的遠程招。</td></tr>
+      <tr><td>地裂</td><td class="unb">不可擋</td><td>七個追蹤你的藍焰圈依序爆發。</td></tr>
+      <tr><td>深淵爆發</td><td class="unb">不可擋</td><td>以她為中心半徑 9 公尺的爆發。</td></tr>
+      <tr class="new"><td>鏡月步</td><td class="blk">可擋</td><td>她化成水花沉進倒影消失，你身後 3 公尺的水面開始起漣漪和光點，約 1.5 秒後她從那裡升起直刺。看到背後水動就轉身格擋或翻滾。</td></tr>
+      <tr class="new"><td>鐘聲震波</td><td class="unb">不可擋</td><td>教堂鐘敲三下，間隔每次不同（0.5–1.2 秒）。每一下擴散一圈水浪，敲之前她會閃一下光。對著水浪翻滾穿過。</td></tr>
+    </table></div>
+  </div>
+
+  <div class="form">
+    <h3>第二形態　金環之主・伊瑟琳<span>生命 760・金色</span></h3>
+    <p>變身約 18 秒：全場變暗、她升到空中，祭壇上方的金環飛下來套在她頭後，渾天儀的三層環依序滑出並轉動。</p>
+    <div class="pics">
+      <figure><img src="img/beam.jpg" alt="指針光束"><figcaption>指針光束。</figcaption></figure>
+      <figure><img src="img/lances.jpg" alt="十字聖槍的預警圖案"><figcaption>十字聖槍：光槍落下前地上先畫出圖案。</figcaption></figure>
+    </div>
+    <div class="tbl"><table>
+      <tr><th>招式</th><th>格擋</th><th>內容與對應</th></tr>
+      <tr><td>第一形態招式</td><td>—</td><td>橫掃、突刺、劍氣、地裂、深淵爆發、鏡月步、鐘聲震波都保留，改為金色火焰。</td></tr>
+      <tr><td>空襲</td><td class="unb">不可擋</td><td>升到高處擲火球與劍氣，再俯衝。你離太遠時也會用。</td></tr>
+      <tr class="new"><td>指針光束</td><td class="unb">不可擋</td><td>先出現一條細光線標出起點，一秒後變成粗光束，像時鐘指針繞她掃一整圈。從你的反方向開始掃。翻滾穿過光束，或貼著它同方向跑。</td></tr>
+      <tr class="new"><td>十字聖槍</td><td class="unb">不可擋</td><td>以你的位置為中心，地上畫出十字形的 13 個落點，1.15 秒後光槍落下；接著以你的新位置畫出斜十字再落一次。站在兩臂之間的空隙。</td></tr>
+    </table></div>
+  </div>
+
+  <div class="form f3">
+    <h3>第三形態　溺月之潮<span>生命 900・紫黑</span></h3>
+    <p>變身約 20 秒：面具從一隻眼睛裂開、碎片一片片掉落，破洞裡是一圈冷光；腳下的水變黑並旋成漩渦；黑水柱升起把她吞沒再炸開。白袍染成黑色，金色淚痕變成黑淚，教堂轉為紫黑色調。這個形態的地面警示和爆發全部改成黑水。</p>
+    <div class="pics">
+      <figure><img src="img/mask.jpg" alt="面具碎裂"><figcaption>面具的破洞與黑淚。</figcaption></figure>
+      <figure><img src="img/cocoon.jpg" alt="黑水柱吞沒聖女"><figcaption>變身時黑水柱把她吞沒。</figcaption></figure>
+      <figure><img src="img/form3.jpg" alt="第三形態站姿"><figcaption>第三形態：黑袍、漩渦、身邊翻湧的黑水。</figcaption></figure>
+      <figure><img src="img/tide.jpg" alt="黑潮水牆"><figcaption>黑潮。</figcaption></figure>
+    </div>
+    <div class="tbl"><table>
+      <tr><th>招式</th><th>格擋</th><th>內容與對應</th></tr>
+      <tr><td>保留招式</td><td>—</td><td>橫掃、突刺、劍氣（三道）、地裂、深淵爆發、空襲、影襲。</td></tr>
+      <tr><td>黑潮</td><td class="unb">不可擋</td><td>兩道環形黑水牆先後向全場擴散。翻滾穿過，不要往後跑。</td></tr>
+      <tr><td>渦流</td><td class="unb">不可擋</td><td>你腳下出現漩渦，2.4 秒內持續把你往中心拖，然後中心爆出水柱。立刻往外跑。</td></tr>
+      <tr class="new"><td>潮汐巨浪</td><td class="unb">不可擋</td><td>她身邊的水先升高約 1.6 秒，接著一道比人高的黑浪從她背後推過整個大廳。算好時間對著浪翻滾穿過。</td></tr>
+      <tr class="new"><td>黑雨</td><td class="unb">不可擋</td><td>全場下約 6 秒黑雨，站在雨中每秒扣約 11 點血。場上有兩處會緩慢移動的月光圈（半徑約 3 公尺），站在裡面不會扣血。施法期間她站著不動，可以攻擊她。</td></tr>
+    </table></div>
+    <p class="note">潮汐巨浪原本說明可以躲在黑曜石碑後面，這一版沒有做掩體判定，只能翻滾穿過。</p>
+  </div>
+</section>
+
+<section id="test">
+  <h2>測試工具</h2>
+  <ul>
+    <li><b>無限血</b>：按 <kbd>G</kbd> 或點右上角按鈕切換。開啟後仍會被打出硬直和擊倒，但血量每一格都補滿。這是暫時的測試功能。</li>
+    <li><b>版本號</b>：主畫面右下角。手機 App 沒更新時，完全關掉再開。</li>
+    <li><b>選王</b>：主畫面可以選守墓王或蝕月聖女。按下開始後先進載入文字頁，出現「點擊畫面　進入」再點一下才播開場。</li>
+  </ul>
+</section>
+
+<section id="assets">
+  <h2>素材來源</h2>
+  <p class="lead">全部是 CC0（可自由使用）的公開素材，其餘造型與特效是程式產生的。</p>
+  <ul>
+    <li>火焰、火球、爆炸、煙霧：Unity Labs「VFX Image Sequences &amp; Flipbooks」，流體模擬算出的序列圖。</li>
+    <li>盔甲鍛鐵、黃金、瓷釉、翅膀皮革：ambientCG 的掃描材質（Metal046B、Metal034、Porcelain001、Leather037）。</li>
+    <li>石材、絲綢、教堂內部的環境反射：Poly Haven。</li>
+    <li>角色骨架與動作：Mixamo Paladin 模型套用 Quaternius 通用動作庫。</li>
+  </ul>
+</section>
+</div>
+</body></html>

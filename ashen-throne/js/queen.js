@@ -260,6 +260,7 @@ export function buildQueenParts(ctx) {
     const grainN = heightToNormal(gc, 1.4); grainN.repeat.set(5, 5);
     const reliefN = heightToNormal(fm, 2.2); reliefN.wrapS = reliefN.wrapT = THREE.ClampToEdgeWrapping;
     const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, normalMap: reliefN, normalScale: new THREE.Vector2(0.9, 0.9), metalnessMap: mt, metalness: 1, emissiveMap: mt, emissive: new THREE.Color(0.2, 0.13, 0.03), color: 0x807a6e, roughness: 0.5, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(1, 0.9, 0.76), envMapIntensity: 0.9 });
+    if (ptex.pr) { porcelain.clearcoat = 0.38; porcelain.clearcoatRoughness = 1; porcelain.clearcoatRoughnessMap = ptex.pr; } // a real glaze over the bisque: thin, glossy, never quite even
     const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.117, 0.17, 0.134); mask.position.set(0, 0.082, 0.026); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
     { // The last form: the mask breaks round one eye - and it really breaks.  The porcelain itself carries a map of
       // fifteen shards, each with the moment it lets go; as the dial turns they drop out one by one and leave a hole you

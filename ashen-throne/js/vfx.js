@@ -44,7 +44,7 @@ const waterMat = () => new THREE.ShaderMaterial({
   uniforms: UNI(), transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS,
   fragmentShader: `uniform float uT,uK,uR,uH,uSeed,uFill; uniform vec3 uA,uB; varying vec2 vU; varying vec3 vP; ${NOISE}
     void main(){
-      float y=vU.y, tw=y*uH*0.45+uT*0.9, cs=cos(tw), sn=sin(tw);                      // the whole column turns as it climbs
+      float y=vU.y, tw=(y*uH*0.45+uT*0.9)/max(1.0,uR*0.35), cs=cos(tw), sn=sin(tw);                      // the whole column turns as it climbs
       vec3 p=vec3(vP.x*cs-vP.z*sn,0.0,vP.x*sn+vP.z*cs);
       vec3 q=vec3(p.x*uR*1.3, y*uH*0.8-uT*2.1, p.z*uR*1.3)+uSeed;
       float n=fbm(q), n2=fbm(q*2.6+vec3(0.0,-uT*1.3,3.0));
@@ -75,7 +75,7 @@ export class FireFx {
   constructor(scene, withWater) {
     this.scene = scene; this.items = []; this.t = 0; this.pool = []; this.poolW = []; this.boost = 1; this.water = false;
     this.cyl = new THREE.CylinderGeometry(1, 1, 1, 32, 1, true); this.cyl.translate(0, 0.5, 0); this.disc = new THREE.CircleGeometry(1, 40); this.disc.rotateX(-Math.PI / 2);
-    const pre = []; for (let i = 0; i < 9; i++) pre.push(this._get(false)); if (withWater) for (let i = 0; i < 8; i++) pre.push(this._get(true));
+    const pre = []; for (let i = 0; i < (withWater ? 28 : 14); i++) pre.push(this._get(false)); if (withWater) for (let i = 0; i < 8; i++) pre.push(this._get(true));
     for (const o of pre) { o.g.visible = false; (o.w ? this.poolW : this.pool).push(o); } // made now, so the first spell of a fight costs nothing extra
   }
   _get(w) {
@@ -88,7 +88,7 @@ export class FireFx {
     if (this.real && !o.w) for (let i = 0; i < 3; i++) { a[i] *= 0.4; b[i] *= 0.4; }
     for (const mesh of [o.wall, o.inner, o.floor]) { mesh.material.uniforms.uA.value.setRGB(a[0], a[1], a[2]); mesh.material.uniforms.uB.value.setRGB(b[0], b[1], b[2]); mesh.material.uniforms.uSeed.value = Math.random() * 40; } }
   // the ground is about to go up: a ring round it, climbing, for `dur` seconds
-  zone(pos, r, dur, c) { if (this.items.length > 13) return; const o = this._get(this.water); o.g.position.set(pos.x, 0.06, pos.z); this._col(o, c); const it = { o, r, dur, t: 0, kind: 0 }; this.items.push(it);
+  zone(pos, r, dur, c) { if (this.items.length > 34) return; const o = this._get(this.water); o.g.position.set(pos.x, 0.06, pos.z); this._col(o, c); const it = { o, r, dur, t: 0, kind: 0 }; this.items.push(it);
     if (this.real && !o.w) { it.ctl = { a: 0.45, h: 0.5, dead: false }; this.real.ring(pos, r, it.ctl, this.real.tint(c)); } }
   // it goes up
   burst(pos, r, c, h = 0) { const o = this._get(this.water); o.g.position.set(pos.x, 0.06, pos.z); this._col(o, c); const it = { o, r, dur: o.w ? 1.25 : 0.95, t: 0, kind: 1, h: h || 3.2 + r * 1.3 }; this.items.push(it);
@@ -125,16 +125,17 @@ export class Tide {
     this.all = [this.pool, this.coc, this.coc2, this.coc3, ...this.waves.map(w => w.m)]; this.setCol([0.72, 0.7, 0.95]);
     this.all.forEach((m, i) => { m.material.uniforms.uSeed.value = i * 7.3; });
   }
-  setCol(c) { for (const m of this.all) { m.material.uniforms.uA.value.setRGB(INK[0], INK[1], INK[2]); m.material.uniforms.uB.value.setRGB(c[0], c[1], c[2]); } }
+  setCol(c) { this.col = c; for (const m of this.all) { m.material.uniforms.uA.value.setRGB(INK[0], INK[1], INK[2]); m.material.uniforms.uB.value.setRGB(c[0], c[1], c[2]); } }
   // a wall of water running outward from pos
-  wave(pos, speed, max) { const w = this.waves.find(v => !v.on); if (!w) return null; w.on = true; w.r = 1.2; w.x = pos.x; w.z = pos.z; w.sp = speed; w.max = max; w.hit = false; w.dmg = 0; return w; }
+  wave(pos, speed, max, o = {}) { const w = this.waves.find(v => !v.on); if (!w) return null; w.on = true; w.r0 = o.r0 || 1.2; w.r = w.r0; w.hk = o.hk || 1; w.x = pos.x; w.z = pos.z; w.sp = speed; w.max = max; w.hit = false; w.dmg = 0;
+    const u = w.m.material.uniforms, a = o.ink || INK, b = o.col || this.col; u.uA.value.setRGB(a[0], a[1], a[2]); u.uB.value.setRGB(b[0], b[1], b[2]); return w; }
   clear() { for (const w of this.waves) { w.on = false; w.m.visible = false; } }
   // pool: how far the whirlpool under her has opened (0..1).  coc: how far the column has closed round her (0..1), cocH its height.
   update(dt, pos, pool, coc, cocH) {
     this.t += dt; for (const m of this.all) m.material.uniforms.uT.value = this.t;
     const P = this.pool; P.visible = pool > 0.01; if (P.visible) { P.position.set(pos.x, 0.07, pos.z); P.scale.setScalar(6.4 * (0.25 + 0.75 * pool)); P.material.uniforms.uK.value = pool; }
     for (const [m, r, hk, s] of [[this.coc, 2.5, 1, 1], [this.coc2, 1.7, 1.2, -1], [this.coc3, 3.7, 0.42, 0.6]]) { m.visible = coc > 0.01; if (m.visible) { const h = Math.max(0.1, cocH * hk * coc); m.position.set(pos.x, 0.05, pos.z); m.scale.set(r, h, r); m.rotation.y = this.t * 0.7 * s; const u = m.material.uniforms; u.uK.value = 0.55 + 0.45 * coc; u.uR.value = r; u.uH.value = h; u.uFill.value = coc; } }
-    for (const w of this.waves) { if (!w.on) continue; w.r += w.sp * dt; const k = Math.min(1, w.r / w.max), h = 0.6 + 2.5 * (1 - k * k) * Math.min(1, w.r / 3);
+    for (const w of this.waves) { if (!w.on) continue; w.r += w.sp * dt; const k = Math.min(1, (w.r - w.r0) / (w.max - w.r0)), h = (0.6 + 2.5 * (1 - k * k) * Math.min(1, w.r / 3)) * w.hk;
       w.m.visible = true; w.m.position.set(w.x, 0.05, w.z); w.m.scale.set(w.r, h, w.r); const u = w.m.material.uniforms; u.uK.value = 0.4 + 0.6 * (1 - k); u.uR.value = w.r; u.uH.value = h; u.uFill.value = 0.2;
       if (k >= 1) { w.on = false; w.m.visible = false; } }
   }
