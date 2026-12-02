@@ -629,6 +629,7 @@ function buildBoss() {
   }
   const bladeGlow = new THREE.MeshBasicMaterial({ color: 0xffffff });
   attachSword(A, moonB ? makeGlaive(steelMat(0xe4e2dc, 0.16, 1, { metalness: 1, envMapIntensity: 1.6 }), steelMat(0xd2a84e, 0.26, 1, { envMapIntensity: 1.7 }), bladeGlow) : makeSword(1.3, 0.13, steelMat(0x2a2a30, 0.35, 1), trim, bladeGlow), moonB ? A.scale * 0.8 : A.scale);
+  if (moonB) { const sg = A.sword.group; sg.position.addScaledVector(new V3(0, 1, 0).applyQuaternion(sg.quaternion), -0.62 * sg.scale.x); A.swordPos.copy(sg.position); } // gripped a third of the way up, like a staff: the weight of the head is balanced by the length below the hand
   const light = new THREE.PointLight(0xffffff, 14, 16, 2); light.position.y = moonB ? 1.9 : 0.8; A.sword.group.add(light);
   parts.forEach((p, i) => { const a = i * 2.4 + 0.7, d = (3.2 + i * 0.9) * A.unit / A.scale * 2.4; p.userData.home = p.position.clone(); p.userData.hq = p.quaternion.clone(); p.userData.off = new V3(Math.sin(a) * d, -0.35 * d, Math.cos(a) * d * 0.8 + d * 0.5); p.userData.ax = new V3(Math.sin(a * 1.7), 0.4, Math.cos(a * 1.3)).normalize(); p.userData.spin = 5 + i * 1.3; });
   for (const n of Object.values(BATK)) if (n.clip) analyze(A, n.clip);

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 const V3 = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const QUEEN = {
-  raise: 1.15, upper: 0.9, head: 0.9,
+  raise: 1.15, upper: 0.9, head: 0.78,
   ph: {
     1: { name: '蝕月聖女・伊瑟琳', sub: '', glow: [1.05, 1.25, 1.6] },
     2: { name: '金環之主・伊瑟琳', sub: '第二型態・金環蝕', glow: [2.0, 1.4, 0.42] },
