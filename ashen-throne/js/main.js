@@ -12,7 +12,7 @@ import { Sfx } from './audio.js';
 import { Particles, Trail, Rings, Cape, Wing, GradeShader } from './fx.js';
 import { buildWorld, ARENA_R } from './world.js';
 import { buildCathedral } from './world2.js';
-import { QUEEN, Gown, Eclipse, buildQueenParts } from './queen.js';
+import { QUEEN, Gown, Sleeve, Eclipse, buildQueenParts, makeGlaive } from './queen.js';
 
 const $ = id => document.getElementById(id);
 const V3 = THREE.Vector3;
@@ -250,7 +250,7 @@ function attachSword(A, sw, size) {
   const palm = thumb ? Math.sign(thumb.position.clone().sub(centre).dot(bz)) || 1 : 1;
   sw.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx, by, bz));
   sw.group.position.copy(centre).addScaledVector(bz, palm * 0.03 * size / ws);
-  A.swordBase = size / ws; sw.group.scale.setScalar(A.swordBase);
+  A.swordBase = size / ws; sw.group.scale.setScalar(A.swordBase); A.swordPos = sw.group.position.clone();
 }
 // attach a prop built in metres to a bone of the modelled character
 function pieceU(A, bone, obj, x = 0, y = 0, z = 0) { obj.scale.multiplyScalar(A.unit); obj.position.set(x * A.unit, y * A.unit, z * A.unit); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); A.bones[bone].add(obj); return obj; }
@@ -554,7 +554,7 @@ function taperedCurve(pts, r0, r1, mat) { // chain of tapering segments along a 
 function buildBoss() {
   const crack = crackTexture(), glow = new THREE.MeshBasicMaterial({ color: 0xffffff }), joint = new THREE.MeshStandardMaterial({ emissive: 0xffffff });
   const moonB = G.moon;
-  const A = makeActor(2.4, moonB ? (m => { m.color.setRGB(0.95, 0.9, 0.8); m.metalness = 0.3; m.roughness = 0.42; m.envMapIntensity = 0.8; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; })
+  const A = makeActor(2.4, moonB ? (m => { m.color.setRGB(0.62, 0.59, 0.53); m.metalness = 0.3; m.roughness = 0.42; m.envMapIntensity = 0.8; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; })
     : (m => { m.color.setScalar(0.3); m.metalness = 0.85; m.roughness = 0.5; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; }));
   if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
   const plate = steelMat(0x3a3a42, 0.55, 2, { emissive: new THREE.Color(0xffffff), emissiveMap: crack });
@@ -616,8 +616,8 @@ function buildBoss() {
     parts.push(pieceU(A, M + 'Arm', g));
   }
   const bladeGlow = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  attachSword(A, moonB ? makeSword(1.5, 0.078, steelMat(0xdcd6c8, 0.22, 1, { metalness: 0.85 }), steelMat(0xc9a24c, 0.3, 1), bladeGlow) : makeSword(1.3, 0.13, steelMat(0x2a2a30, 0.35, 1), trim, bladeGlow), A.scale);
-  const light = new THREE.PointLight(0xffffff, 14, 16, 2); light.position.y = 0.8; A.sword.group.add(light);
+  attachSword(A, moonB ? makeGlaive(steelMat(0xe4e2dc, 0.16, 1, { metalness: 1, envMapIntensity: 1.6 }), steelMat(0xd2a84e, 0.26, 1, { envMapIntensity: 1.7 }), bladeGlow) : makeSword(1.3, 0.13, steelMat(0x2a2a30, 0.35, 1), trim, bladeGlow), moonB ? A.scale * 0.8 : A.scale);
+  const light = new THREE.PointLight(0xffffff, 14, 16, 2); light.position.y = moonB ? 1.9 : 0.8; A.sword.group.add(light);
   parts.forEach((p, i) => { const a = i * 2.4 + 0.7, d = (3.2 + i * 0.9) * A.unit / A.scale * 2.4; p.userData.home = p.position.clone(); p.userData.hq = p.quaternion.clone(); p.userData.off = new V3(Math.sin(a) * d, -0.35 * d, Math.cos(a) * d * 0.8 + d * 0.5); p.userData.ax = new V3(Math.sin(a * 1.7), 0.4, Math.cos(a * 1.3)).normalize(); p.userData.spin = 5 + i * 1.3; });
   for (const n of Object.values(BATK)) if (n.clip) analyze(A, n.clip);
   analyze(A, 'Sword_Attack');
@@ -626,7 +626,8 @@ function buildBoss() {
   if (moonB) { // the saint wears none of the king's iron
     head.visible = false; hips.visible = false; for (const g of boss.pauld) g.visible = false;
     const qp = buildQueenParts({ A, pieceU, steelMat, glow, ptex: assets.ptex });
-    boss.q = { gown: new Gown(scene, assets.ptex.vn), ecl: new Eclipse(scene, qp.gold), parts: qp, hip: new V3(), head: new V3(), rip: 0, legs: Array.from({ length: 14 }, () => new V3()) };
+    for (const g of boss.wounds) g.visible = false; for (const w of boss.wings) w.holder.visible = false;
+    boss.q = { gown: new Gown(scene), ecl: new Eclipse(scene, qp.gold), sleeves: [new Sleeve(scene, qp.sleeveMat), new Sleeve(scene, qp.sleeveMat)], parts: qp, hip: new V3(), head: new V3(), rip: 0, legs: Array.from({ length: 14 }, () => new V3()) };
     boss.wingC0 = [0.86, 0.8, 0.62]; boss.wingC1 = [0.05, 0.03, 0.035]; boss.wingE = 0.09; wingBone.color.setHex(0x9a7a34); wingBone.metalness = 0.9; wingBone.roughness = 0.35;
     dressCape(boss.cape, 0xd9d0bb, 20); boss.cape.mat.map = null; boss.cape.mat.needsUpdate = true; boss.cape.u.uEdge2.value.setRGB(4, 2.4, 0.6);
   } else dressCape(boss.cape, 0x7a1414, 60);
@@ -736,10 +737,11 @@ function bossLogic(dt) {
             if (i % 3 === 0) fire.spawn(x, y, z, rnd(-2, 2), rnd(1, 5), rnd(-2, 2), rnd(1, 2.4), rnd(0.04, 0.09), 5, 2, 0.5, 1, 3, 0.5);
             if (i % 5 === 0) smoke.spawn(x, y + 0.3, z, rnd(-0.4, 0.4), rnd(1, 2.4), rnd(-0.4, 0.4), rnd(1, 2), rnd(0.5, 1), 0.02, 0.02, 0.02, 0.4, 0, 0.3, 2); } }
         const kw = seg('wound'); // two wounds split open either side of the spine
-        if (kw > 0 && kw < 1) { for (const sd of [1, -1]) { if (sd === 1 ? true : kw > 0.45) { once('w' + sd, () => { const p = backP.clone(); p.x += cs * sd * 0.3; p.z -= sn * sd * 0.3; sparks(p, 40, [3.6, 1.4, 0.4], 8); blood(p, 22, fwdOf(B.yaw + Math.PI, new V3())); sfx.smp(['blade_01', 'blade_02', 'blade_03'], 1, 0.6); sfx.smp(['creature_hurt_01', 'creature_hurt_02'], 0.8, 0.5); shake(0.4); startRoar(1.2); }); } }
+        if (!B.q && kw > 0 && kw < 1) { for (const sd of [1, -1]) { if (sd === 1 ? true : kw > 0.45) { once('w' + sd, () => { const p = backP.clone(); p.x += cs * sd * 0.3; p.z -= sn * sd * 0.3; sparks(p, 40, [3.6, 1.4, 0.4], 8); blood(p, 22, fwdOf(B.yaw + Math.PI, new V3())); sfx.smp(['blade_01', 'blade_02', 'blade_03'], 1, 0.6); sfx.smp(['creature_hurt_01', 'creature_hurt_02'], 0.8, 0.5); shake(0.4); startRoar(1.2); }); } }
           if (Math.random() < 0.5) blood(backP, 2, fwdOf(B.yaw + Math.PI, tmp2)); }
         const kg = seg('wing'); // the folded wings force their way out, slick and smoking
-        if (kg > 0 && kg < 1) { once('wing', () => { sfx.smp(['cloth', 'chainmail'], 0.9, 0.5); sfx.smp(['stones_01', 'stones_02'], 0.5, 1.3); sfx.smp(['giant_02', 'giant_03'], 0.8, 0.5); }); G.trauma = Math.max(G.trauma, 0.14);
+        if (B.q && kg > 0 && kg < 1) { once('qarm', () => { sfx.glint(); sfx.bell(0.35, 196); sfx.smp(['metal_01', 'metal_02'], 0.6, 1.4); }); if (Math.random() < 0.5) sparks(tmp2.copy(B.q.ecl.pos).add(tmp3.set(rnd(-2, 2), rnd(-2, 2), rnd(-0.5, 0.5))), 4, [3, 2.2, 0.8], 4); } // the hoops slide out of the disc one after another, ringing
+        if (!B.q && kg > 0 && kg < 1) { once('wing', () => { sfx.smp(['cloth', 'chainmail'], 0.9, 0.5); sfx.smp(['stones_01', 'stones_02'], 0.5, 1.3); sfx.smp(['giant_02', 'giant_03'], 0.8, 0.5); }); G.trauma = Math.max(G.trauma, 0.14);
           for (const sd of [1, -1]) if (Math.random() < 0.7) { const p = backP.clone(); p.x += cs * sd * rnd(0.3, 1.2 * kg + 0.4); p.z -= sn * sd * rnd(0.3, 1.2 * kg + 0.4); p.y += rnd(-0.4, 1.2 * kg); smoke.spawn(p.x, p.y, p.z, rnd(-0.4, 0.4), rnd(0.2, 1), rnd(-0.4, 0.4), rnd(0.6, 1.2), rnd(0.3, 0.6), 0.03, 0.01, 0.01, 0.35, 0, 0.5, 1.6); blood(p, 1, fwdOf(B.yaw + Math.PI, tmp2)); } }
         const ks = seg('spread'); // and snap open
         if (ks > 0) once('spread', () => { B.wingBeat = 1; sfx.whoosh(0.9, 60, 380, 0.9); sfx.smp(['cloth', 'cloth'], 1, 0.45); dustBurst(B.pos, 50, 10); rings.ring(B.pos, 1, 12, 0.9, [0.6, 0.5, 0.4], 0.6); shake(0.5); const pd = dist2(B.pos, P.pos); if (pd < 12) { tmp2.subVectors(P.pos, B.pos).setY(0).normalize(); P.imp.addScaledVector(tmp2, 7); } });
@@ -750,7 +752,7 @@ function bossLogic(dt) {
           const p = chest.clone(); p.x += sn * 0.55; p.z += cs * 0.55; for (let i = 0; i < 4 * Q.parts; i++) fire.spawn(p.x + rnd(-0.15, 0.15), p.y + rnd(-0.6, 0.6), p.z + rnd(-0.15, 0.15), sn * rnd(1, 5) + rnd(-1, 1), rnd(-1, 2), cs * rnd(1, 5) + rnd(-1, 1), rnd(0.3, 0.8), rnd(0.04, 0.09), c[0] * 2.5, c[1] * 2.5, c[2] * 2.5, 1, 4, 0.8); }
         const kt = seg('tatter'); // the wings scorch through: holes spread across the hide until only burning rags are left
         if (kt > 0 && kt < 1) { once('tatter', () => sfx.smp(['spell_fire_03', 'spell_fire_05'], 0.9, 0.7)); B.wingF = null;
-          for (const sd of [1, -1]) for (let i = 0; i < 8 * Q.parts; i++) { const w = Math.random(), ox = sd * (0.5 + w * 3.6), p = backP.clone(); p.x += cs * ox - sn * w; p.z += -sn * ox - cs * w; p.y += 0.4 + w * 1.6 - w * w * 1.7 + rnd(-0.6, 0.6);
+          for (const sd of B.q ? [] : [1, -1]) for (let i = 0; i < 8 * Q.parts; i++) { const w = Math.random(), ox = sd * (0.5 + w * 3.6), p = backP.clone(); p.x += cs * ox - sn * w; p.z += -sn * ox - cs * w; p.y += 0.4 + w * 1.6 - w * w * 1.7 + rnd(-0.6, 0.6);
             fire.spawn(p.x, p.y, p.z, rnd(-0.6, 0.6), rnd(0.5, 3), rnd(-0.6, 0.6), rnd(0.4, 1), rnd(0.2, 0.5), c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.7, 0, 0.8, -0.6); if (i % 3 === 0) smoke.spawn(p.x, p.y, p.z, 0, rnd(0.5, 1.6), 0, rnd(0.8, 1.6), rnd(0.4, 0.8), 0.02, 0, 0.01, 0.4, 0, 0.3, 1.8); } }
         const kd = seg('dark'); if (kd > 0 && kd < 1) soulSmoke(dt, 0.25 + 0.6 * kd);
         const kb = seg('blade'); if (kb > 0 && kb < 1) { once('blade', () => { sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.7, 0.5); sfx.glint(); }); tmp2.lerpVectors(B.A.bb, B.A.bt, Math.random()); for (let i = 0; i < 4; i++) fire.spawn(tmp2.x, tmp2.y, tmp2.z, rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), rnd(0.3, 0.6), 0.1, c[0] * 2.5, c[1] * 2.5, c[2] * 2.5, 1, 0, 1); }
@@ -829,8 +831,8 @@ function bossLogic(dt) {
   B.wu = (B.wu || 0) + ((B.windup || 0) - (B.wu || 0)) * Math.min(1, 10 * dt); const wg = 1 + B.wu * 1.9;
   B.glow.color.setRGB(B.glowC[0] * 1.25 * dead * wg, B.glowC[1] * 1.25 * dead * wg, B.glowC[2] * 1.25 * dead * wg);
   if (B.warnT > 0) { B.warnT -= dt; const wk = 0.5 + 0.5 * Math.sin(B.warnT * 28); B.glow.color.setRGB(4.5 * wk + 1, 0.12, 0.06); } // eyes and blade burn red: this one cannot be blocked
-  B.bladeGlow.color.copy(B.glow.color).multiplyScalar(B.ench);
-  B.light.color.setRGB(B.glowC[0], B.glowC[1], B.glowC[2]); B.light.intensity = (B.phase > 1 ? 16 : 8) * (B.q ? 0.45 : 1) * dead * (1 + B.wu * 2) * B.ench;
+  B.bladeGlow.color.copy(B.glow.color).multiplyScalar(B.ench * (B.q ? 0.55 : 1));
+  B.light.color.setRGB(B.glowC[0], B.glowC[1], B.glowC[2]); B.light.intensity = (B.phase > 1 ? 16 : 8) * (B.q ? 0.16 : 1) * dead * (1 + B.wu * 2) * B.ench;
   { // body changes driven by the morph dials (the transformation sequence turns them slowly; otherwise they rest at this form's values)
     const m = B.mv, u = B.A.unit, gc = B.glowC;
     if (B.state !== 'trans' && B.state !== 'dead') for (const key in MORPH) m[key] += (MORPH[key][B.phase - 1] - m[key]) * (1 - Math.exp(-3 * dt));
@@ -845,7 +847,7 @@ function bossLogic(dt) {
     B.wf += (wantF - B.wf) * (1 - Math.exp(-3.2 * dt)); if (B.wingBeat) { B.wb = 1; B.wingBeat = 0; } B.wb = Math.max(0, B.wb - dt * 2.4);
     B.flyS = (B.flyS || 0) + ((B.flyTarget || 0) - (B.flyS || 0)) * (1 - Math.exp(-3.5 * dt)); const flyK = Math.max(B.flyS, 0.62 * m.hover) * m.spread;
     const prevS = B.wphase || 0; B.wphase = prevS + dt * (B.flyS > 0.3 ? 1.55 : 1.2) * (flyK > 0.02 ? 1 : 0); const cyc = wingCycle(B.wphase);
-    if (flyK > 0.3 && Math.floor(B.wphase) !== Math.floor(prevS) && B.alive && !B.hidden) { // each down-stroke: a heavy whump of air, and dust if he is near the floor
+    if (flyK > 0.3 && Math.floor(B.wphase) !== Math.floor(prevS) && B.alive && !B.hidden && !B.q) { // each down-stroke: a heavy whump of air, and dust if he is near the floor
       sfx.whoosh(0.35 + 0.35 * B.flyS, 55, 260, 0.45); sfx.smp('cloth', 0.35 + 0.3 * B.flyS, 0.42); const alt = B.pos.y + B.hoverY;
       if (alt < 5) { dustBurst(tmp2.copy(B.pos).setY(0), Math.round(14 * (1 - alt / 5)), 7); } }
     B.wlift = cyc.lift * flyK;
@@ -854,13 +856,13 @@ function bossLogic(dt) {
     B.woundGlow.color.setRGB(gc[0] * 1.5 * dead, gc[1] * 1.5 * dead, gc[2] * 1.5 * dead);
     for (const g of B.wounds) g.scale.setScalar(Math.max(0.0001, g.userData.base * m.wound * (1 - 0.6 * m.wing)));
     for (const wg of B.wings) {
-      wg.holder.scale.setScalar(Math.max(0.0001, wg.holder.userData.base * 1.6 * m.wing)); wg.holder.visible = m.wing > 0.003;
+      wg.holder.scale.setScalar(Math.max(0.0001, wg.holder.userData.base * 1.6 * m.wing)); wg.holder.visible = m.wing > 0.003 && !B.q;
       wg.holder.rotation.set(0, wg.sd * (0.95 - 0.62 * B.wf - wFwd), wg.sd * (0.12 + flap * (0.35 + 0.65 * B.wf)));
       if (wg.holder.visible) wg.w.update(dt, wFold, wBend);
     }
     B.wingSkin.alphaTest = 0.02 + 0.58 * m.tatter; { const a = B.wingC0, b = B.wingC1, t = m.tatter; B.wingSkin.color.setRGB(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); }
     { const e = (B.q ? B.wingE * (1 - 0.8 * m.tatter) + 0.015 * m.tatter : B.wingE + 0.05 * m.tatter) * dead; B.wingSkin.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); }
-    if (m.tatter > 0.2 && B.alive && !B.hidden) for (const wg of B.wings) for (let i = 0; i < Q.parts * 3 * m.tatter; i++) { // the burnt wings shed embers and smoke along their span
+    if (m.tatter > 0.2 && B.alive && !B.hidden && !B.q) for (const wg of B.wings) for (let i = 0; i < Q.parts * 3 * m.tatter; i++) { // the burnt wings shed embers and smoke along their span
       const w = Math.random(), ox = wg.sd * (0.5 + w * 3.2 * B.wf + 0.4), oy = 0.6 + w * 1.5 - w * w * 1.6, bx = chest.x + cs * ox - sn * (0.7 + w), bz = chest.z - sn * ox - cs * (0.7 + w);
       if (i % 2) smoke.spawn(bx, chest.y + oy, bz, -sn * 0.8, rnd(-0.3, 0.7), -cs * 0.8, rnd(0.5, 1), rnd(0.3, 0.7), 0.02, 0.0, 0.01, 0.38, 0, 0.6, 1.6);
       else fire.spawn(bx, chest.y + oy, bz, rnd(-0.5, 0.5), rnd(0.2, 1.4), rnd(-0.5, 0.5), rnd(0.5, 1.1), rnd(0.05, 0.1), gc[0] * 2, gc[1] * 2, gc[2] * 2, 1, -0.2, 0.4); }
@@ -890,13 +892,18 @@ function bossLogic(dt) {
         g.rotation.set(Math.PI + 0.25 * Math.sin(G.time + i), -a, 0); g.scale.setScalar(Math.max(0.0001, ud.s * m.grow));
       }
     });
-    if (B.q) { const d = m.dark; for (const mm of B.A.mats) mm.color.setRGB(0.95 - 0.86 * d, 0.9 - 0.82 * d, 0.8 - 0.71 * d); B.q.gown.mat.color.setRGB(0.8 - 0.71 * d, 0.78 - 0.7 * d, 0.74 - 0.65 * d); const e = (0.04 + 0.3 * d) * dead; B.q.gown.mat.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); B.q.parts.enamel.color.setRGB(0.9 - 0.62 * d, 0.87 - 0.64 * d, 0.81 - 0.6 * d); }
+    if (B.q) { const d = m.dark; for (const mm of B.A.mats) mm.color.setRGB(0.62 - 0.54 * d, 0.59 - 0.52 * d, 0.53 - 0.45 * d); B.q.gown.mat.color.setRGB(0.74 - 0.66 * d, 0.73 - 0.66 * d, 0.7 - 0.62 * d); for (const sl of B.q.sleeves) sl.mesh.material.color.copy(B.q.gown.mat.color); const e = (0.04 + 0.3 * d) * dead; B.q.gown.mat.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); B.q.parts.enamel.color.setRGB(0.72 - 0.5 * d, 0.7 - 0.5 * d, 0.65 - 0.47 * d); B.q.parts.sleeveMat.emissive.copy(B.q.gown.mat.emissive); }
     else for (const mm of B.A.mats) mm.color.setScalar(0.3 - 0.17 * m.dark);
   }
-  B.trail.mat.uniforms.uColor.value.setRGB(B.glowC[0], B.glowC[1], B.glowC[2]); B.trail.mat.uniforms.uGain.value = 0.55;
+  B.trail.mat.uniforms.uColor.value.setRGB(B.glowC[0], B.glowC[1], B.glowC[2]); B.trail.mat.uniforms.uGain.value = B.q ? 0.2 : 0.55;
 }
 function bossPost(dt) {
-  const B = boss, P = player; updateBlade(B.A);
+  const B = boss, P = player;
+  if (B.q) { // the glaive cannot go through the floor: when a blow would bury the moon-blade, the shaft slides back through her hand and the blade rests on the stone
+    const g = B.A.sword.group; g.position.copy(B.A.swordPos); g.updateWorldMatrix(true, true); const tp = B.A.tip.getWorldPosition(tmp), bs = B.A.base.getWorldPosition(tmp2);
+    if (tp.y < 0.1) { const ay = (tp.y - bs.y) / (tp.distanceTo(bs) || 1); if (ay < -0.12) { const slide = Math.min(1.5, (0.1 - tp.y) / -ay); g.position.addScaledVector(tmp3.set(0, 1, 0).applyQuaternion(g.quaternion), -slide / g.parent.getWorldScale(tmp).x); g.updateWorldMatrix(false, true); } }
+  }
+  updateBlade(B.A);
   B.trail.update(dt, B.A.bb, B.A.bt, B.trailOn && !B.hidden);
   B.A.bones.spine_03.getWorldPosition(tmp); tmp.y += 0.15;
   if (B.q) { // gown and eclipse follow the body as it is posed this frame
@@ -904,10 +911,12 @@ function bossPost(dt) {
     q.gown.mesh.visible = !B.hidden; q.ecl.group.visible = !B.hidden;
     if (!B.hidden) { let li = 0; for (const sd of ['Left', 'Right']) { const a = B.A.bones[sd + 'UpLeg'].getWorldPosition(tmp), b = B.A.bones[sd + 'Leg'].getWorldPosition(tmp2), c = B.A.bones[sd + 'Foot'].getWorldPosition(tmp3), d = B.A.bones[sd + 'ToeBase'].getWorldPosition(q.legs[li++]); for (let i = 1; i <= 3; i++) { q.legs[li++].lerpVectors(a, b, i / 3); q.legs[li++].lerpVectors(b, c, i / 3); } }
       q.gown.update(dt, q.hip, B.yaw, B.A.hipY0 * QUEEN.raise * g + 0.26 * g, g, G.time, q.legs);
-      q.ecl.update(dt, q.head, B.yaw, g, m.ecx, m.ecs, m.cor, B.haloK, B.glowC, dead, B.state === 'dead' && B.t > 8.6, G.time, 0.03 + 0.22 * m.dark); }
+      q.ecl.update(dt, q.head, B.yaw, g, m.ecx, m.ecs, m.cor, B.haloK, B.glowC, dead, B.state === 'dead' && B.t > 8.6, G.time, 0.03 + 0.22 * m.dark, m.wing, m.spread, m.tatter, B.flyS || 0);
+      ['Left', 'Right'].forEach((sd, i) => q.sleeves[i].update(dt, B.A.bones[sd + 'Arm'].getWorldPosition(tmp), B.A.bones[sd + 'ForeArm'].getWorldPosition(tmp2), B.A.bones[sd + 'Hand'].getWorldPosition(tmp3), 2.4 * QUEEN.upper * g)); }
     else { q.gown.init = false; q.ecl.init = false; }
+    for (const sl of q.sleeves) sl.mesh.visible = !B.hidden;
   }
-  B.cape.mesh.visible = !B.hidden && B.cape.reveal > 0.01 && B.cape.burn < 0.99; B.cape.update(dt, B.A, B.yaw, 0.14 * B.grow, 2.4 * B.grow);
+  B.cape.mesh.visible = !B.hidden && B.cape.reveal > 0.01 && B.cape.burn < 0.99; B.cape.update(dt, B.A, B.yaw, 0.14 * B.grow, 2.4 * B.grow, B.q ? B.q.gown.sph : null);
   if (B.phase >= 2 && B.alive && !B.hidden) { const n = Q.parts * 1.2; for (let i = 0; i < n; i++) { tmp.lerpVectors(B.A.bb, B.A.bt, Math.random()); const c = B.glowC; fire.spawn(tmp.x, tmp.y, tmp.z, rnd(-0.4, 0.4), rnd(0.5, 2), rnd(-0.4, 0.4), rnd(0.25, 0.55), rnd(0.18, 0.36), c[0], c[1], c[2], 0.3, 0, 0.5, -0.7); } }
   if (B.phase >= 2 && B.alive && !B.hidden) { // burning pauldrons and crown, embers shed by the cloak
     const c = B.glowC;
@@ -1346,7 +1355,7 @@ function introCine() {
 // and puts out its rays; the fires answer; she lifts her head, stands out of the water, and the blade and mantle come to her.
 function introCineMoon() {
   const B = boss, W = world, order = W.braziers.map((b, i) => i).sort((a, b) => W.braziers[a].z - W.braziers[b].z);
-  W.setLitAll(0); W.candleLit = 0; W.dim = 0.3; B.soul = 0; B.capeK = 0; B.ench = 0; B.swordK = 0; B.haloK = 0; B.headDown = 1; setB('intro'); B.pos.set(0, 0, -12.5); B.yaw = 0;
+  W.setLitAll(0); W.candleLit = 0; W.dim = 0.62; B.soul = 0; B.capeK = 0; B.ench = 0; B.swordK = 0; B.haloK = 0; B.headDown = 1; setB('intro'); B.pos.set(0, 0, -12.5); B.yaw = 0;
   play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0, speed: 0.35 });
   const SLOW = 1.35, T_CAND = 2.4, T_HALO = 6.6, T_FIRE = 9.4, T_RISE = 11.4, T_ENCH = 14.4, T_ROAR = 19.4, T_END = 21.2, bx = 0, bz = -12.5;
   const Pk = [[0, 3.0, 1.0, 27], [6.3, 2.2, 1.5, 3.5], [6.5, -6.4, 2.0, -6.6], [9.3, -4.8, 2.7, -7.8], [9.5, 5.6, 1.1, -5.0], [T_ENCH, 4.6, 2.1, -5.4]];
@@ -1361,7 +1370,7 @@ function introCineMoon() {
     once('cand', t, T_CAND, () => { sfx.smp('spell_fire_02', 0.4, 1.5); sfx.bell(0.3, 110); if (W.ripple) W.ripple(bx, bz, 1.2); });
     once('cand2', t, T_CAND + 1.6, () => sfx.smp('spell_fire_01', 0.3, 1.7));
     // the moon behind her head kindles, the rays come out one after another, and the light comes back into the hall
-    B.soul = ease((t - T_HALO) / 1.6); B.haloK = ease((t - T_HALO - 0.3) / 2.8); W.dim = 0.3 + 0.7 * ease((t - T_HALO) / 4);
+    B.soul = ease((t - T_HALO) / 1.6); B.haloK = ease((t - T_HALO - 0.3) / 2.8); W.dim = 0.62 + 0.38 * ease((t - T_HALO) / 4);
     once('halo', t, T_HALO, () => { sfx.glint(); sfx.bell(0.4, 147); sfx.bell(0.25, 220); G.flash = 0.25; grade.uniforms.uFlash.value.set(0.5, 0.6, 0.9, 0); });
     if (t > T_HALO && t < T_FIRE && Math.random() < 0.7) { const h = B.A.bones.Head.getWorldPosition(tmp), a = rnd(0, 6.283), r = rnd(1.4, 3); fire.spawn(h.x + Math.sin(a) * r, h.y + 0.6 + Math.cos(a) * r, h.z - 1.2, -Math.sin(a) * 1.4, -Math.cos(a) * 1.4, 0, rnd(0.6, 1.1), rnd(0.04, 0.08), 2.2, 2.6, 3.6, 1, 0, 0.3); }
     order.forEach((bi, n) => once('b' + n, t, T_FIRE + Math.floor(n / 2) * 0.5 + (n % 2) * 0.12, () => igniteBrazier(bi)));

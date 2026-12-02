@@ -129,7 +129,7 @@ export class Cape {
     this.mesh = new THREE.Mesh(this.geo, this.mat); this.mesh.castShadow = true; this.mesh.frustumCulled = false; scene.add(this.mesh);
   }
   // A: actor (uses its shoulder, spine, hip and leg joints); size: body scale for the collision spheres
-  update(dt, A, yaw, back = 0.12, size = 1) {
+  update(dt, A, yaw, back = 0.12, size = 1, extra = null) {
     this.t += dt; this.u.uReveal.value = this.reveal; this.u.uBurn.value = this.burn;
     if (!this.mesh.visible) { this.init = false; return; }            // nothing to simulate while it is not there; it re-hangs when it comes back
     const { sx, sy, p, q } = this, b = A.bones, sn = Math.sin(yaw), cs = Math.cos(yaw), W = sx + 1;
@@ -148,6 +148,7 @@ export class Cape {
     const sph = this.sph || (this.sph = []); let ns = 0;
     const add = (bone, r, oy = 0) => { const o = b[bone]; if (!o) return; const s = sph[ns] || (sph[ns] = { c: new THREE.Vector3(), r: 0 }); o.getWorldPosition(s.c); s.c.y += oy * size; s.r = r * size; ns++; };
     add('Hips', 0.25); add('Spine', 0.25); add('Spine1', 0.26); add('Spine2', 0.27); add('LeftUpLeg', 0.17, -0.2); add('RightUpLeg', 0.17, -0.2); add('LeftLeg', 0.13); add('RightLeg', 0.13); add('LeftLeg', 0.12, -0.25); add('RightLeg', 0.12, -0.25);
+    if (extra) for (const e of extra) { const s = sph[ns] || (sph[ns] = { c: new THREE.Vector3(), r: 0 }); s.c.copy(e.c); s.r = e.r; ns++; } // whatever else the cloth has to lie over (a skirt)
     const steps = 2, sdt = Math.min(dt, 1 / 30) / steps, g = -13 * sdt * sdt, damp = 0.985;
     for (let st = 0; st < steps; st++) {
       const wind = Math.sin(this.t * 1.3) * 0.6 + Math.sin(this.t * 3.1) * 0.25;
