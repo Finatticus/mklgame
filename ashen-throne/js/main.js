@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.39　2026-12-02';
+const VERSION = 'v1.40　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -131,7 +131,7 @@ function init() {
   const rt = new THREE.WebGLRenderTarget(innerWidth * G.pr, innerHeight * G.pr, { type: THREE.HalfFloatType, samples: Q.msaa });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.46, 0.7, 1.0); composer.addPass(bloom);
+  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.46, 0.7, 1.0); if (G.moon) { bloom.strength = 0.2; bloom.radius = 0.45; bloom.threshold = 1.35; } composer.addPass(bloom); /* the cathedral is white stone: at the old setting every spark and flash bloomed across half the screen and hid her */
   grade = new ShaderPass(GradeShader); composer.addPass(grade);
   composer.addPass(new OutputPass());
   resize(); addEventListener('resize', resize);
@@ -145,7 +145,7 @@ function init() {
       smoke.spawn(pos.x + sx * r0, rnd(0.1, 0.5), pos.z + cz * r0, sx * v, rnd(0.2, 1.4), cz * v, dur * rnd(1.4, 2.2), rnd(0.5, 1.1), 0.17, 0.16, 0.15, 0.26 * op, 0, 2.4, 2.2);
       if (i % 3 === 0) fire.spawn(pos.x + sx * r0, rnd(0.1, 0.6), pos.z + cz * r0, sx * v * 1.15, rnd(0.5, 2.5), cz * v * 1.15, dur * rnd(0.8, 1.3), rnd(0.05, 0.1), color[0], color[1], color[2], op, 6, 1.6); }
   };
-  vfx = new FireFx(scene, G.moon); vfx.boost = G.moon ? 1.6 : 1; vfx.real = G.real = new RealFx(scene, assets.vfx, Q.parts); if (G.moon) for (const sp of [G.real.flames, G.real.balls, G.real.explo]) { sp.mesh.material.uniforms.uGain.value *= 1.35; if (sp.mesh.material.uniforms.uOcc) sp.mesh.material.uniforms.uOcc.value = 0.7; } /* her hall is bright: the flame has to be brighter to read against white marble */   { const c2 = document.createElement('canvas'); c2.width = c2.height = 256; const x2 = c2.getContext('2d'); x2.fillStyle = '#808080'; x2.fillRect(0, 0, 256, 256); for (let i = 0; i < 520; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = rnd(5, 26), v = Math.floor(Math.random() * 256), gr = x2.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.9)'); gr.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)'); x2.fillStyle = gr; x2.fillRect(px - r, py - r, r * 2, r * 2); } G.dzTex = new THREE.CanvasTexture(c2); G.dzTex.wrapS = G.dzTex.wrapT = THREE.RepeatWrapping; G.dzTex.repeat.set(2, 2); }
+  vfx = new FireFx(scene, G.moon); vfx.boost = G.moon ? 1.6 : 1; vfx.real = G.real = new RealFx(scene, assets.vfx, Q.parts); if (G.moon) for (const sp of [G.real.flames, G.real.balls, G.real.explo]) { sp.mesh.material.uniforms.uGain.value *= 1.35; if (sp.mesh.material.uniforms.uOcc) sp.mesh.material.uniforms.uOcc.value = 0.7; } G.real.dimFlash = G.moon; /* her hall is bright: the flame has to be brighter to read against white marble */   { const c2 = document.createElement('canvas'); c2.width = c2.height = 256; const x2 = c2.getContext('2d'); x2.fillStyle = '#808080'; x2.fillRect(0, 0, 256, 256); for (let i = 0; i < 520; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = rnd(5, 26), v = Math.floor(Math.random() * 256), gr = x2.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.9)'); gr.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)'); x2.fillStyle = gr; x2.fillRect(px - r, py - r, r * 2, r * 2); } G.dzTex = new THREE.CanvasTexture(c2); G.dzTex.wrapS = G.dzTex.wrapT = THREE.RepeatWrapping; G.dzTex.repeat.set(2, 2); }
   G.walls = []; if (G.moon) { G.tide = new Tide(scene); buildSaintProps(); } { const cm = crescent(); cm.visible = false; scene.add(cm); } G.fxC = () => { const c = boss.glowC; return boss.q && boss.phase === 1 ? [c[0] * 0.3, c[1] * 0.7, c[2] * 1.6] : c; };
   G.smolder = []; rings.disc = (pos, r, dur) => { G.smolder.push({ pos: pos.clone(), r, t: 0, dur }); vfx.zone(pos, r, dur, boss ? G.fxC() : [2, 0.8, 0.2]); return {}; }; // every danger zone is ringed with real flame
   rings.clear = () => { G.smolder.length = 0; vfx.clear(); };
@@ -1565,7 +1565,7 @@ function sparks(p, n, c, sp, dir) { // hot metal sparks: each one is a short str
     const life = rnd(0.35, 1.1), size = rnd(0.022, 0.05), hot = rnd(0.7, 1.5);
     for (let k = 0; k < 4; k++) { const o = k * 0.011; fire.spawn(p.x - vx * o, p.y - vy * o, p.z - vz * o, vx, vy, vz, life, size * (1 - k * 0.2), c[0] * hot, c[1] * hot, c[2] * hot, 1 - k * 0.22, 15, 1.1); }
   }
-  fire.spawn(p.x, p.y, p.z, 0, 0, 0, 0.09, 1.15, c[0], c[1], c[2], 0.8);
+  { const km = G.moon ? 0.35 : 1; fire.spawn(p.x, p.y, p.z, 0, 0, 0, 0.09, 1.15 * (G.moon ? 0.5 : 1), c[0] * km, c[1] * km, c[2] * km, 0.8); }
 }
 function impact(p, heavy, dir) { // light flash, lens kick, pressure ring, grit
   G.fl.color.setHex(0xffd6a0); G.fl.position.copy(p); G.fl.intensity = heavy ? 110 : 60; G.fovKick = Math.max(G.fovKick || 0, heavy ? 3.2 : 1.6);
@@ -1902,7 +1902,7 @@ function updateCamera(dt) {
     camera.position.lerpVectors(c.p, tmp2.copy(camera.position), b); c.l.lerp(cam.look, b); camera.lookAt(c.l); if (c.t >= c.dur) endCine(); }
   else camera.lookAt(cam.look);
   camera.rotation.z += Math.sin(t * 57) * s * 0.04;
-  G.fovKick = (G.fovKick || 0) * Math.exp(-9 * dt); camera.fov = 54 + 8 * (G.airK || 0) - G.fovKick; camera.updateProjectionMatrix(); G.fl.intensity *= Math.exp(-20 * dt);
+  G.fovKick = (G.fovKick || 0) * Math.exp(-9 * dt); camera.fov = 54 + 8 * (G.airK || 0) - G.fovKick; camera.updateProjectionMatrix(); G.fl.intensity *= Math.exp(-20 * dt); if (G.moon) G.fl.intensity = Math.min(G.fl.intensity, 12);
 }
 function hud(dt) {
   const P = player, B = boss, bar = (id, v) => { $(id).style.transform = 'scaleX(' + clamp(v, 0, 1) + ')'; };
@@ -1962,7 +1962,7 @@ function tick(dtR, now, skipRender) {
   world.update(dt, Q.parts); fire.update(dt); smoke.update(dt); rings.update(dt); vfx.update(dt);
   updateCamera(dtR); hud(dtR);
   // grade
-  const u = grade.uniforms; u.uTime.value = now * 0.001; G.flash = Math.max(0, G.flash - dtR * 2.2); u.uFlash.value.w = G.flash;
+  const u = grade.uniforms; u.uTime.value = now * 0.001; G.flash = Math.max(0, G.flash - dtR * 2.2); u.uFlash.value.w = G.flash * (G.moon ? 0.35 : 1);
   G.desat += ((P.state === 'dead' ? 0.85 : 0) - G.desat) * (1 - Math.exp(-1.5 * dtR)); u.uDesat.value = G.desat;
   u.uVig.value = 0.95 + (1 - P.hp / P.maxHp) * 0.5; u.uCA.value = 0.003 + G.trauma * 0.02;
   G.fade = Math.min(1, G.fade + (G.manual ? dtR : Math.max(dtR, G.rawDt || 0)) * 0.6); u.uFade.value = G.fade;

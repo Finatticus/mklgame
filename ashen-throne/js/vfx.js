@@ -233,7 +233,7 @@ export class RealFx {
   // a ball of fire that stays on `ref` (a Vector3 that moves) until ctl.dead
   ball(ref, size, ctl, T) { for (let i = 0; i < 2; i++) this.balls.add({ ref, w: size * (i ? 0.7 : 1), h: size * (i ? 0.7 : 1), fps: 30, rot: R(0, 6.28), spin: i ? -2 : 1.4, a: 1, col: T, ctl }); }
   // one loose lick of fire: thrown, slowing, swelling as it burns out
-  puff(x, y, z, vx, vy, vz, size, life, T, o) { return this.balls.add(Object.assign({ x, y, z, vx, vy, vz, w: size, h: size, life, fi: 0.05, fo: life * 0.5, fps: 34, rot: R(0, 6.28), spin: R(-1.5, 1.5), a: 1, col: T, gw: 1.6 / life, drag: 1.2 }, o)); }
+  puff(x, y, z, vx, vy, vz, size, life, T, o) { if (this.dimFlash && o && o.gw >= 6) { o = Object.assign({}, o, { a: (o.a || 1) * 0.3 }); size *= 0.6; } return this.balls.add(Object.assign({ x, y, z, vx, vy, vz, w: size, h: size, life, fi: 0.05, fo: life * 0.5, fps: 34, rot: R(0, 6.28), spin: R(-1.5, 1.5), a: 1, col: T, gw: 1.6 / life, drag: 1.2 }, o)); }
   // a loose tongue of real flame, free in the air (the breath is made of these)
   lick(x, y, z, vx, vy, vz, size, life, T, o) { return this.flames.add(Object.assign({ x, y, z, vx, vy, vz, w: size * 0.85, h: size, life, fi: 0.05, fo: life * 0.5, fps: R(30, 44), rot: R(0, 6.28), spin: R(-2, 2), a: 0.5, col: T, gw: 1.6 / life, drag: 1.0 }, o)); }
   flame(x, z, s, life, T) { return this.flames.add({ x, y: 0.02, z, w: s * 0.8, h: s, up: 1, fps: R(26, 38), a: R(0.7, 1), col: T, life, fi: 0.12, fo: life * 0.5 }); }
