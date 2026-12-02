@@ -28,6 +28,15 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
+// phones and tablets: on-screen controls, HUD scaled to the short side, sharper default resolution (the canvas is few CSS pixels)
+G.touch = location.hash.includes('touch') || ((navigator.maxTouchPoints || 0) > 0 && matchMedia('(pointer: coarse)').matches);
+function uiScale() { const h = Math.min(innerWidth, innerHeight), st = document.documentElement.style; st.setProperty('--z', clamp(h / 720, 0.45, 1).toFixed(3)); st.setProperty('--zs', clamp(h / 640, 0.4, 1).toFixed(3)); st.setProperty('--b', clamp(h / 390, 0.85, 1.6).toFixed(3)); }
+if (G.touch) {
+  document.body.classList.add('touch'); uiScale(); addEventListener('resize', uiScale);
+  const dpr = window.devicePixelRatio || 1; QUAL.low.pr = Math.min(dpr, 1.1); QUAL.mid.pr = Math.min(dpr, 1.5); QUAL.high.pr = Math.min(dpr, 2); QUAL.high.msaa = 2; Q = QUAL.mid;
+  document.querySelectorAll('#qual button').forEach(x => x.classList.toggle('sel', x.dataset.q === 'mid'));
+  document.querySelector('#victory .vagain').textContent = '點擊畫面　再戰一次'; $('skip').textContent = '點此略過'; $('prompt').textContent = '攻擊鍵　處決';
+}
 window.G = G; G.noCine = location.hash.includes('nocine'); G.get = () => ({ assets, player, boss, cam, world, scene, PATK, BATK, play, startBossAtk, hurtBoss, hurtPlayer });
 const sfx = new Sfx();
 const input = { keys: {}, block: false, buf: null, mx: 0, my: 0 };
@@ -70,7 +79,7 @@ async function load() {
 }
 if (location.protocol !== 'file:') load().catch(e => { console.error(e); $('ldt').textContent = '載入失敗：' + e.message; });
 document.querySelectorAll('#qual button').forEach(b => b.onclick = () => { document.querySelectorAll('#qual button').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); Q = QUAL[b.dataset.q]; });
-$('go').onclick = () => { try { if (!G.noLock) { sfx.init(); sfx.decode(assets.snd); } init(); } catch (e) { console.error(e); $('ldt').textContent = '錯誤：' + e.message + '\n' + (e.stack || '').split('\n')[1]; } };
+$('go').onclick = () => { try { if (!G.noLock) { sfx.init(); sfx.decode(assets.snd); } if (G.touch) { document.body.classList.add('play'); if (!G.noLock) { try { const f = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); if (f && f.then) f.then(() => screen.orientation?.lock?.('landscape')?.catch(() => { })).catch(() => { }); } catch (e) { } } } init(); } catch (e) { console.error(e); $('ldt').textContent = '錯誤：' + e.message + '\n' + (e.stack || '').split('\n')[1]; } };
 
 // =====================================================================
 // engine globals
@@ -119,7 +128,7 @@ function init() {
   $('start').style.opacity = 0; setTimeout(() => $('start').remove(), 1000);
   $('hud').classList.add('on');
   G.started = true; G.fade = 0;
-  if (!G.noLock) lockPointer();
+  if (!G.noLock && !G.touch) lockPointer();
   sfx.startMusic(); sfx.musicVol(0.22, 2);
   G.last = performance.now(); requestAnimationFrame(frame);
 }
@@ -333,7 +342,7 @@ function startRoll(mv) {
   setP('roll'); play(P.A, 'Roll', { speed: 1.75, fade: 0.07 }); sfx.whoosh(0.15, 200, 600, 0.35); sfx.smp('cloth', 0.6, 1); sfx.smp('chainmail', 0.45, 1.1);
 }
 function inputDir(out) {
-  const k = input.keys, f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), r = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
+  const k = input.keys, f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) - (input.jy || 0), r = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + (input.jx || 0);
   out.set(-Math.sin(cam.yaw) * f + Math.cos(cam.yaw) * r, 0, -Math.cos(cam.yaw) * f - Math.sin(cam.yaw) * r);
   if (out.lengthSq() > 1) out.normalize(); if (G.cine) out.set(0, 0, 0); return out;
 }
@@ -484,7 +493,7 @@ function hurtPlayer(dmg, from, o = {}) {
 }
 function killPlayer() {
   const P = player; P.hp = 0; setP('dead'); play(P.A, 'Death01', { fade: 0.1 }); G.slowT = 1.6; G.slowF = 0.35; G.deadT = 0;
-  banner('你已戰死', 'dead', '點擊滑鼠 重新挑戰', 1e9); sfx.musicVol(0.08, 2); sfx.bell(0.5, 82);
+  banner('你已戰死', 'dead', G.touch ? '點擊畫面 重新挑戰' : '點擊滑鼠 重新挑戰', 1e9); sfx.musicVol(0.08, 2); sfx.bell(0.5, 82);
 }
 
 // =====================================================================
@@ -1400,6 +1409,7 @@ function bindInput() {
   addEventListener('keyup', e => { input.keys[e.code] = false; });
   addEventListener('blur', () => { input.keys = {}; input.block = false; });
   addEventListener('mousedown', e => {
+    if (G.touch) return; // touch has its own layer; ignore the mouse events browsers synthesise from taps
     if (!G.noLock) sfx.init();
     if (!G.noLock && document.pointerLockElement !== el) { lockPointer(); return; }
     if (G.cine && G.cine.t > 0.6 && boss.state === 'intro') { G.cine.t = G.cine.dur - G.cine.blend; finishIntro(); return; }
@@ -1409,6 +1419,35 @@ function bindInput() {
   addEventListener('mouseup', e => { if (e.button === 2) input.block = false; });
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('mousemove', e => { if (document.pointerLockElement === el) { cam.yaw -= e.movementX * 0.0026; cam.pitch = clamp(cam.pitch + e.movementY * 0.0022, -0.5, 1.3); G.lookT = 1.6; } });
+  if (G.touch) { // ---- on-screen controls: left thumb moves, right thumb looks, buttons act
+    const layer = $('touch'), joy = $('joy'), knob = joy.firstElementChild; let jid = null, lid = null, jx0 = 0, jy0 = 0, lx = 0, ly = 0;
+    const skipIntro = () => { if (G.cine && G.cine.t > 0.6 && boss.state === 'intro') { G.cine.t = G.cine.dur - G.cine.blend; finishIntro(); return true; } return false; };
+    const R = () => 52 * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--b') || 1);
+    const setKnob = (x, y) => { knob.style.transform = 'translate(' + (x * R()) + 'px,' + (y * R()) + 'px)'; };
+    const endJoy = () => { jid = null; input.jx = input.jy = 0; joy.classList.remove('on'); joy.style.left = joy.style.top = joy.style.bottom = ''; setKnob(0, 0); };
+    layer.addEventListener('pointerdown', e => {
+      e.preventDefault(); if (!G.noLock) sfx.init(); if (e.target !== layer) return;
+      if ((player.state === 'dead' || boss.won) && G.deadT > 2.5) { resetFight(); return; }
+      if (G.cine) return;
+      if (e.clientX < innerWidth * 0.45 && jid === null) { jid = e.pointerId; jx0 = e.clientX; jy0 = e.clientY; const r = joy.offsetWidth / 2; joy.style.left = (jx0 - r) + 'px'; joy.style.top = (jy0 - r) + 'px'; joy.style.bottom = 'auto'; joy.classList.add('on'); }
+      else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; }
+    });
+    addEventListener('pointermove', e => {
+      if (e.pointerId === jid) { let x = (e.clientX - jx0) / R(), y = (e.clientY - jy0) / R(); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } const dz = l < 0.18 ? 0 : 1; input.jx = x * dz; input.jy = y * dz; setKnob(x, y); }
+      else if (e.pointerId === lid) { const k = 900 / Math.max(innerWidth, 500); cam.yaw -= (e.clientX - lx) * 0.0052 * k; cam.pitch = clamp(cam.pitch + (e.clientY - ly) * 0.004 * k, -0.5, 1.3); lx = e.clientX; ly = e.clientY; G.lookT = 1.6; }
+    });
+    const up = e => { if (e.pointerId === jid) endJoy(); if (e.pointerId === lid) lid = null; };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    const btn = (id, down, rel) => { const el2 = $(id); let pid = null;
+      el2.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.cine) return; if ((player.state === 'dead' || boss.won) && G.deadT > 2.5) { resetFight(); return; } pid = e.pointerId; el2.classList.add('dn'); down(); });
+      const r = e => { if (e.pointerId !== pid) return; pid = null; el2.classList.remove('dn'); if (rel) rel(); }; addEventListener('pointerup', r); addEventListener('pointercancel', r); };
+    btn('tatk', () => buf('light')); btn('theavy', () => buf('heavy')); btn('tjump', () => buf('jump')); btn('tflask', () => buf('drink')); btn('tlock', () => { G.lock = !G.lock; });
+    btn('troll', () => { buf('roll'); input.keys.ShiftLeft = true; }, () => { input.keys.ShiftLeft = false; });
+    btn('tblock', () => { input.block = true; buf('block'); if (player.state === 'block' && player.t > 0.3) player.t = 0; }, () => { input.block = false; });
+    $('skip').addEventListener('pointerdown', e => { e.preventDefault(); skipIntro(); });
+    for (const ev of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) document.addEventListener(ev, e => { if (G.started) e.preventDefault(); }, { passive: false }); // no page zoom / scroll / rubber-banding while playing
+    addEventListener('blur', endJoy); document.addEventListener('visibilitychange', () => { if (document.hidden) { endJoy(); lid = null; input.block = false; input.keys = {}; } else G.last = performance.now(); });
+  }
   document.addEventListener('pointerlockerror', () => { /* browser needs ~1s after Esc before re-locking; the player just clicks again */ });
 }
 function updateCamera(dt) {
@@ -1449,7 +1488,7 @@ function hud(dt) {
     e.style.left = ((tmp.x + 1) / 2 * innerWidth + e._dx) + 'px'; e.style.top = ((1 - tmp.y) / 2 * innerHeight) + 'px'; e.style.transform = 'translate(-50%,-50%) rotate(' + e._rot + 'deg)'; }
   if (G.moveT > 0) { G.moveT -= dt; if (G.moveT <= 0) $('bmove').className = ''; }
   G.dmgT -= dt; $('bdmg').style.opacity = G.dmgT > 0 ? 1 : 0; if (G.dmgT > 0) $('bdmg').textContent = Math.round(G.dmgSum);
-  const lk = $('lock');
+  const lk = $('lock'); if (G.touch) $('tlock').classList.toggle('on', !!G.lock);
   if (G.lock && B.alive && !B.hidden && B.state !== 'sleep') { B.A.bones.spine_02.getWorldPosition(tmp).project(camera); lk.style.opacity = tmp.z < 1 ? 0.85 : 0; lk.style.left = ((tmp.x + 1) / 2 * innerWidth) + 'px'; lk.style.top = ((1 - tmp.y) / 2 * innerHeight) + 'px'; } else lk.style.opacity = 0;
   $('prompt').style.opacity = (B.state === 'stun' && dist2(P.pos, B.pos) < 4.6 && P.state !== 'atk') ? 1 : 0;
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').style.opacity = 0; }
@@ -1470,7 +1509,7 @@ function frame(now) {
 }
 G.step = (n = 1, dt = 1 / 60, nr = false) => { G.manual = true; for (let i = 0; i < n; i++) { G.fakeNow = (G.fakeNow || 0) + dt * 1000; tick(dt, G.fakeNow, nr || i < n - 1); } };
 function tick(dtR, now, skipRender) {
-  const paused = !G.noLock && document.pointerLockElement !== renderer.domElement;
+  const paused = !G.noLock && !G.touch && document.pointerLockElement !== renderer.domElement;
   $('pause').style.display = paused ? 'flex' : 'none';
   if (paused) { composer.render(); return; }
   let dt = dtR;

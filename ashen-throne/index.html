@@ -2,7 +2,16 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="灰燼王座">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
 <title>灰燼王座 — Ashen Throne</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Noto Serif TC","PMingLiU","Microsoft JhengHei",Georgia,serif;color:#e8e2d4;user-select:none}
@@ -90,6 +99,47 @@
   @keyframes vBlink{0%{opacity:0}40%{opacity:.75}100%{opacity:.25}}
   body.vict .cinebar{height:7vh}
   #pause{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-size:26px;letter-spacing:.4em;z-index:5;cursor:pointer}
+
+  /* ---------- phones / tablets only (body.touch is set by the script on touch devices) ---------- */
+  #touch,#rotate,#tkeys{display:none}
+  body.touch{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+  body.touch #pstats{zoom:var(--z);left:calc(18px + env(safe-area-inset-left)/var(--z));top:16px;width:280px}
+  body.touch #boss{zoom:var(--z);top:14px;bottom:auto;width:calc(44vw/var(--z))}
+  body.touch #bname{font-size:19px}
+  body.touch #flask{zoom:calc(var(--z)*1.45);left:auto;bottom:auto;top:8px;right:calc(14px + env(safe-area-inset-right)/var(--z)/1.45);flex-direction:row-reverse;gap:6px}
+  body.touch #flask small{display:none}
+  body.touch #keys2{display:none}
+  body.touch #prompt{zoom:var(--z);top:56%}
+  body.touch #banner{zoom:var(--z)}
+  body.touch #victory{zoom:calc(var(--z)*1.1)}
+  body.touch #victory .vline{max-width:70vw}
+  body.touch .ct span{font-size:17px} body.touch .ct.gold span{font-size:22px} body.touch .ct.bad span{font-size:19px}
+  body.touch .ct span::before,body.touch .ct span::after{width:14px;margin:0 7px}
+  body.touch #skip{pointer-events:auto;right:calc(18px + env(safe-area-inset-right));bottom:5vh;font-size:14px;padding:10px 16px;border:1px solid rgba(190,170,130,.5);background:rgba(0,0,0,.45)}
+  body.touch #start{zoom:var(--zs)} body.touch #start h1{font-size:54px;margin-bottom:2px} body.touch #start h2{margin-bottom:20px}
+  body.touch #keys{display:none} body.touch #tkeys{display:grid;grid-template-columns:auto auto;gap:6px 22px;font-size:15px;opacity:.88;margin-bottom:20px}
+  #tkeys b{color:#e2cf9c;font-weight:400;text-align:right}
+  body.touch #qual{margin-bottom:18px} body.touch #qual button{padding:8px 22px}
+  body.touch.play #touch{display:block;position:fixed;inset:0;z-index:3;touch-action:none}
+  #touch .tb{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(200,180,135,.55);background:radial-gradient(circle at 50% 35%,rgba(60,50,40,.42),rgba(0,0,0,.5));
+    color:#e2cf9c;font-size:calc(15px*var(--b));letter-spacing:.08em;text-shadow:0 0 5px #000;box-shadow:0 0 10px rgba(0,0,0,.7),inset 0 0 12px rgba(0,0,0,.6);touch-action:none;transition:opacity .3s,transform .06s,background .1s}
+  #touch .tb.dn{transform:scale(.92);background:radial-gradient(circle at 50% 35%,rgba(170,130,70,.5),rgba(40,25,10,.6));border-color:#e2cf9c}
+  #touch .tb small{display:block;font-size:.62em;opacity:.65;letter-spacing:0}
+  #tatk{width:calc(84px*var(--b));height:calc(84px*var(--b));right:calc(22px*var(--b) + env(safe-area-inset-right));bottom:calc(30px*var(--b));font-size:calc(19px*var(--b))!important}
+  #troll{width:calc(64px*var(--b));height:calc(64px*var(--b));right:calc(118px*var(--b) + env(safe-area-inset-right));bottom:calc(16px*var(--b))}
+  #tblock{width:calc(66px*var(--b));height:calc(66px*var(--b));right:calc(18px*var(--b) + env(safe-area-inset-right));bottom:calc(126px*var(--b))}
+  #theavy{width:calc(58px*var(--b));height:calc(58px*var(--b));right:calc(104px*var(--b) + env(safe-area-inset-right));bottom:calc(96px*var(--b))}
+  #tjump{width:calc(52px*var(--b));height:calc(52px*var(--b));right:calc(192px*var(--b) + env(safe-area-inset-right));bottom:calc(40px*var(--b))}
+  #tlock{width:calc(46px*var(--b));height:calc(46px*var(--b));right:calc(22px*var(--b) + env(safe-area-inset-right));top:calc(74px*var(--b));font-size:calc(12px*var(--b))!important}
+  #tlock.on{border-color:#ffd76a;color:#ffd76a;box-shadow:0 0 12px rgba(255,200,90,.45),inset 0 0 12px rgba(0,0,0,.6)}
+  #tflask{position:absolute;right:env(safe-area-inset-right);top:0;width:calc(96px*var(--b));height:calc(66px*var(--b));touch-action:none}
+  #joy{position:absolute;left:calc(46px*var(--b) + env(safe-area-inset-left));bottom:calc(38px*var(--b));width:calc(116px*var(--b));height:calc(116px*var(--b));margin:0;border-radius:50%;border:1px solid rgba(200,180,135,.3);background:radial-gradient(circle,rgba(0,0,0,.12),rgba(0,0,0,.38));pointer-events:none;opacity:.55;transition:opacity .25s}
+  #joy.on{opacity:1;border-color:rgba(200,180,135,.6)}
+  #joy i{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(200,175,120,.75),rgba(70,50,25,.8));box-shadow:0 0 10px #000}
+  body.cine #touch .tb,body.cine #joy{opacity:0;pointer-events:none}
+  @media (orientation:portrait){body.touch #rotate{display:flex;position:fixed;inset:0;z-index:20;background:#050404;align-items:center;justify-content:center;flex-direction:column;gap:18px;font-size:20px;letter-spacing:.3em;color:#e2cf9c;text-align:center}
+    #rotate i{display:block;width:54px;height:92px;border:2px solid #e2cf9c;border-radius:9px;animation:rot 2.2s ease-in-out infinite} }
+  @keyframes rot{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 </head>
@@ -163,6 +213,17 @@
   <p class="vhint">……但那道黑影，並沒有消散。</p>
   <p class="vagain">點擊滑鼠　再戰一次</p>
 </div>
+<div id="touch">
+  <div id="joy"><i></i></div>
+  <div id="tflask"></div>
+  <div class="tb" id="tlock">鎖定</div>
+  <div class="tb" id="tjump">跳劈</div>
+  <div class="tb" id="theavy">重擊</div>
+  <div class="tb" id="tblock">格擋</div>
+  <div class="tb" id="troll"><span>翻滾<small>按住衝刺</small></span></div>
+  <div class="tb" id="tatk">攻擊</div>
+</div>
+<div id="rotate"><i></i>請將手機橫放</div>
 <div id="pause">點擊畫面繼續</div>
 <div id="start">
   <h1>灰燼王座</h1>
@@ -179,6 +240,15 @@
     <b>Q</b><span>鎖定王（鏡頭自動跟隨，動滑鼠可暫時自由看）</span>
     <b>H</b><span>顯示／隱藏戰鬥中的按鍵提示</span>
     <b>E</b><span>喝紅藥水回血</span>
+  </div>
+  <div id="tkeys">
+    <b>左半邊拖曳</b><span>移動（搖桿）</span>
+    <b>右半邊拖曳</b><span>轉動視角</span>
+    <b>攻擊／重擊／跳劈</b><span>出劍，可連段</span>
+    <b>格擋（按住）</b><span>被擊中前一瞬間按下＝彈反</span>
+    <b>翻滾</b><span>閃避，按住不放＝衝刺</span>
+    <b>右上角藥水瓶</b><span>點一下喝紅藥水</span>
+    <b>鎖定</b><span>鏡頭自動跟著王</span>
   </div>
   <div id="qual">畫質　<button data-q="low">低</button><button data-q="mid">中</button><button data-q="high" class="sel">高</button></div>
   <button id="go">載入中</button>
