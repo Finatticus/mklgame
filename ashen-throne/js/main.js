@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.51　2026-12-02';
+const VERSION = 'v1.52　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -545,9 +545,9 @@ function playerPost(dt) {
   if (!pt) return;
   P.atk.hit = true;
   if (def.exec) { hurtBoss(B.maxHp * 0.2, 0, pt, true); G.slowT = 0.9; G.slowF = 0.25; shake(0.7); sfx.boom(0.7); bossKnockdown(); return; }
-  if (B.state === 'atk' && B.trailOn && !B.atk.hit && B.atk.sw && Math.abs(angDiff(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z))) < 1.3) { // blade meets blade: his swing is turned, yours is spent, and both of you are thrown a step apart
-    B.atk.hit = true; ctext('交　鋒', 'gold', pt); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 1, 1.0); sfx.clang(0.55, 1.1); sparks(pt, 90, [3.8, 2.8, 1.2], 13); impact(pt, true); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 0.8, 0.16, [1, 0.8, 0.5], { a: 0.9, gw: 8 });
-    G.hitstop = Math.max(G.hitstop, 0.12); shake(0.34); tmp2.subVectors(P.pos, B.pos).setY(0).normalize(); P.imp.addScaledVector(tmp2, 4.5); addPosture(10 + def.post * 0.5); hurtBoss(def.dmg * 0.5, 0, pt, false); return; }
+  if (B.state === 'atk' && B.trailOn && !B.atk.hit && B.atk.sw && G.time - (G.clashAt ?? -9) > 6 && Math.abs(angDiff(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z))) < 1.3) { // blade meets blade: his swing is turned, yours is spent, and both of you are thrown a step apart
+    B.atk.hit = true; G.clashAt = G.time; ctext('交　鋒', 'gold', pt); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 1, 1.0); sfx.clang(0.55, 1.1); sparks(pt, 90, [3.8, 2.8, 1.2], 13); impact(pt, true); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 0.8, 0.16, [1, 0.8, 0.5], { a: 0.9, gw: 8 });
+    G.hitstop = Math.max(G.hitstop, 0.12); shake(0.34); tmp2.subVectors(P.pos, B.pos).setY(0).normalize(); P.imp.addScaledVector(tmp2, 4.5); addPosture(6); hurtBoss(def.dmg * 0.5, 0, pt, false); return; }
   hurtBoss(def.dmg, def.post, pt, def.heavy);
 }
 function hurtPlayer(dmg, from, o = {}) {
@@ -582,9 +582,9 @@ function killPlayer() {
 // boss
 // =====================================================================
 const PH = {
-  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 1500, glow: [0.55, 0.85, 1.9], cd: [0.8, 1.4], speed: 1.0, walk: 2.6, dmg: 1 },
-  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 1800, glow: [1.9, 0.6, 0.1], cd: [0.55, 1.0], speed: 1.1, walk: 3.2, dmg: 1.15 },
-  3: { name: '深淵化身', sub: '最終型態', hp: 2100, glow: [1.7, 0.1, 0.18], cd: [0.32, 0.75], speed: 1.22, walk: 4.0, dmg: 1.3 }
+  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 3000, glow: [0.55, 0.85, 1.9], cd: [0.5, 0.9], speed: 1.0, walk: 2.6, dmg: 1 },
+  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 3600, glow: [1.9, 0.6, 0.1], cd: [0.3, 0.6], speed: 1.1, walk: 3.2, dmg: 1.15 },
+  3: { name: '深淵化身', sub: '最終型態', hp: 4200, glow: [1.7, 0.1, 0.18], cd: [0.15, 0.4], speed: 1.22, walk: 4.0, dmg: 1.3 }
 };
 const BATK = {
   combo: { clip: 'Sword_Regular_Combo', speed: 0.8, wind: 0.6, dmg: 20, minD: 0, maxD: 6.0, w: 3, ph: [1, 2, 3] },
@@ -735,7 +735,7 @@ function endBossAtk(extra = 0) {
   // sometimes a string does not end where you expect: if you are still in his face he flows straight into a finisher
   // a blow is rarely alone: while you stay in reach he flows from one cut into the next - two in a row at first, three once he has changed - and only a guard held true breaks the string
   { const d = dist2(B.pos, player.pos), n = B.chainN || 0, steel = last && last.clip && !last.proj && !extra;
-    const nx = steel && !bonus && player.state !== 'dead' && n < (B.phase === 1 ? 1 : 2) && Math.random() < [0, 0.5, 0.62, 0.72][B.phase] ? Object.values(BATK).filter(a => a.clip && !a.proj && !a.custom && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
+    const nx = steel && !bonus && player.state !== 'dead' && n < (B.phase === 1 ? 1 : 2) && Math.random() < [0, 0.6, 0.72, 0.82][B.phase] ? Object.values(BATK).filter(a => a.clip && !a.proj && !a.custom && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
     if (nx.length) { B.chainN = n + 1; let tot = nx.reduce((q, a) => q + a.w, 0), r = Math.random() * tot, pick = nx[0]; for (const a of nx) { r -= a.w; if (r <= 0) { pick = a; break; } } startBossAtk(pick); }
     else B.chainN = 0; }
 }
@@ -801,7 +801,7 @@ function bossLogic(dt) {
     }
     case 'stun': {
       if (!B.kneel && B.t > 0.35) { B.kneel = true; play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.35 }); }
-      if (B.t > 5) { B.posture = 0; setB('idle'); B.cd = 0.6; }
+      if (B.t > 3) { B.posture = 0; setB('idle'); B.cd = 0.2; B.poiseT = 10; }
       break;
     }
     case 'down': {
@@ -1029,17 +1029,17 @@ function hurtBoss(dmg, post, pt, heavy) {
   const B = boss; if (!B.alive || B.invuln) return;
   if (B.state === 'stun') dmg *= 1.35;
   if (B.state === 'recoil') { dmg *= 1.6; ctext('破　綻', 'gold', pt); }
-  B.hp -= dmg; B.flash = 0.09; addPosture(post * 0.62); if (B.state !== 'trans') B.spasm = Math.max(B.spasm || 0, heavy ? 1 : 0.55);
+  B.hp -= dmg; B.flash = 0.09; addPosture(post * 0.3); if (B.state !== 'trans') B.spasm = Math.max(B.spasm || 0, B.state === 'atk' || B.poiseT > 0 ? 0.25 : heavy ? 1 : 0.55);
   sfx.hit(heavy ? 0.8 : 0.55, heavy); sfx.smp(['blade_01', 'blade_02', 'blade_03'], heavy ? 1 : 0.8, heavy ? 0.85 : 1.05); sfx.smp(['metal_01', 'metal_02', 'metal_03'], heavy ? 0.6 : 0.35, heavy ? 0.6 : 0.9);
   if (heavy && Math.random() < 0.6) sfx.smp(['creature_hurt_01', 'creature_hurt_02'], 0.6, 0.6);
   G.hitstop = Math.max(G.hitstop, heavy ? 0.13 : 0.06); if (heavy) { shake(G.time - (G.lastShk ?? -9) > 1.5 ? 0.36 : 0.16); G.lastShk = G.time; } G.real.puff(pt.x, pt.y, pt.z, 0, 0.6, 0, heavy ? 0.75 : 0.45, 0.15, [1, 0.8, 0.5], { a: 0.85, gw: 7 });
   const hd = tmp2.subVectors(B.pos, player.pos).setY(0).normalize().clone();
   sparks(pt, heavy ? 46 : 24, [3.4, 2.3, 1.1], heavy ? 11 : 7.5, hd); impact(pt, heavy, hd);
   const firm = B.poiseT > 0; // he has just been staggered: for the next few seconds heavy blows land but do not move him
-  if ((B.state !== 'atk' || heavy) && !(heavy && firm)) bMove(Math.atan2(hd.x, hd.z), heavy ? 9 : 4, 0.03);
+  if (B.state !== 'atk' && !firm) bMove(Math.atan2(hd.x, hd.z), heavy ? 9 : 4, 0.03);
   B.hitN = G.time - (B.hitAt || 0) < 2.4 ? (B.hitN || 0) + 1 : 1; B.hitAt = G.time;
-  if (heavy && B.state === 'idle') { if (!firm) { play(B.A, 'Hit_Chest', { fade: 0.05, speed: 0.75 }); B.loco = null; B.flinch = 0.42; B.cd = Math.max(B.cd, 0.5); B.poiseT = 8; } else { B.cd = Math.min(B.cd, 0.1); B.reactCd = 0; ctext('霸　體', '', pt); } }
-  else if (B.state === 'idle' && B.hitN >= 3) { B.hitN = 0; B.cd = Math.min(B.cd, 0.1); } // three in a row and he stops taking it
+  if (heavy && B.state === 'idle') { if (!firm) { play(B.A, 'Hit_Chest', { fade: 0.05, speed: 0.75 }); B.loco = null; B.flinch = 0.28; B.cd = Math.min(B.cd, 0.12); B.reactCd = 0; B.poiseT = 16; } /* one blow may rock him; after that he swings back through whatever you do */ else { B.cd = Math.min(B.cd, 0.1); B.reactCd = 0; ctext('霸　體', '', pt); } }
+  else if (B.state === 'idle') { B.cd = Math.min(B.cd, B.hitN >= 2 ? 0.05 : 0.3); } // three in a row and he stops taking it
   if (B.state === 'atk' && B.atk.def.breakOnHit && B.hp > 0) bossRecoil(hd); const c = B.glowC; burst(pt, heavy ? 22 : 12, [c[0] * 1.6, c[1] * 1.6, c[2] * 1.6], 4, 0.1);
   smoke.spawn(pt.x, pt.y, pt.z, 0, 0.5, 0, 0.5, 0.5, 0.02, 0.02, 0.02, 0.5, 0, 1, 2);
   G.dmgSum = (G.dmgT > 0 ? G.dmgSum : 0) + dmg; G.dmgT = 2.2;
