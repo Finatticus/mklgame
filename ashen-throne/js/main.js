@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.53　2026-12-02';
+const VERSION = 'v1.54　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -174,8 +174,7 @@ function init() {
   bindInput();
   $('start').style.opacity = 0; setTimeout(() => $('start').remove(), 1000);
   $('hud').classList.add('on');
-  G.started = true; G.fade = 0;
-  if (!G.noLock && !G.touch) lockPointer();
+  G.started = true; G.fade = 0; /* the mouse is only taken once you click to step in */
   sfx.startMusic(G.moon ? 'moon' : 'ash'); sfx.musicVol(0.22, 2);
   G.last = performance.now(); requestAnimationFrame(frame);
 }
@@ -638,7 +637,15 @@ function buildBoss() {
   const moonB = G.moon;
   const A = makeActor(2.4, moonB ? (m => { m.color.setRGB(0.62, 0.59, 0.53); m.metalness = 0.3; m.roughness = 0.42; m.envMapIntensity = 0.8; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; })
     : (m => { m.color.setScalar(0.3); m.metalness = 0.85; m.roughness = 0.5; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; }));
-  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.LeftUpLeg.scale.setScalar(0.02); A.bones.RightUpLeg.scale.setScalar(0.02); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.bones.Head.position.y += 0.075 * A.unit; A.bones.Neck.position.y += 0.02 * A.unit; A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
+  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.LeftUpLeg.scale.setScalar(0.02); A.bones.RightUpLeg.scale.setScalar(0.02); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.bones.Head.position.y += 0.075 * A.unit; A.bones.Neck.position.y += 0.02 * A.unit;
+    // nothing of the suit's hips or legs may show through the skirt: the leg joints are drawn in under her, and the pelvis plates of this copy of the mesh are pulled in toward the spine
+    A.bones.LeftUpLeg.position.x *= 0.35; A.bones.RightUpLeg.position.x *= 0.35;
+    A.root.updateMatrixWorld(true); { const hw = A.bones.Hips.getWorldPosition(new V3()), sw2 = A.bones.Spine2.getWorldPosition(new V3()), Dw = hw.distanceTo(sw2);
+      A.root.traverse(o => { if (!o.isSkinnedMesh) return; const sk = o.skeleton, hi = sk.bones.findIndex(b => b.name === A.bones.Hips.name), s2 = sk.bones.findIndex(b => b.name === A.bones.Spine2.name); if (hi < 0 || s2 < 0) return;
+        const bi = new THREE.Matrix4().copy(o.bindMatrix).invert(), at = n => new V3().applyMatrix4(new THREE.Matrix4().copy(sk.boneInverses[n]).invert()).applyMatrix4(bi), c = at(hi), up = at(s2).sub(c), Dg = up.length(), u = Dg / Dw; up.normalize();
+        const g = o.geometry = o.geometry.clone(), ps = g.attributes.position = g.attributes.position.clone(), v = new V3(), top = 0.36 * u, band = 0.2 * u; /* everything from just under the waistband down is drawn in to a third of its width */
+        for (let n = 0; n < ps.count; n++) { v.fromBufferAttribute(ps, n).sub(c); const h = v.dot(up); if (h >= top) continue; const k = Math.min(1, (top - h) / band), f = 1 - 0.68 * k * k * (3 - 2 * k); v.addScaledVector(up, -h).multiplyScalar(f).addScaledVector(up, h).add(c); ps.setXYZ(n, v.x, v.y, v.z); } ps.needsUpdate = true; }); }
+    A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
   const plate = steelMat(0x3a3a42, 0.55, 2, { emissive: new THREE.Color(0xffffff), emissiveMap: crack });
   const skirt = steelMat(0x34343c, 0.6, 3, { emissive: new THREE.Color(0xffffff), emissiveMap: crack, side: THREE.DoubleSide, flatShading: true });
   const trim = steelMat(0xb08a3a, 0.42, 1), horn = new THREE.MeshStandardMaterial({ color: 0x2b241b, metalness: 0.2, roughness: 0.55, normalMap: assets.ptex.mn });
@@ -1917,7 +1924,7 @@ function bindInput() {
     if (e.target && e.target.id === 'god') return;
     if (G.touch) return; // touch has its own layer; ignore the mouse events browsers synthesise from taps
     if (!G.noLock) sfx.init();
-    if (!G.noLock && document.pointerLockElement !== el) { lockPointer(); return; }
+    if (!G.noLock && document.pointerLockElement !== el) { const vb = $('vbtns'); if (!G.entered || (vb && vb.style.display === 'flex')) return; /* menus keep the cursor */ lockPointer(); return; }
     if (G.cine && G.cine.t > 0.6 && boss.state === 'intro') { G.cine.t = G.cine.dur - G.cine.blend; finishIntro(); return; }
     if (player.state === 'dead' && G.deadT > 2.5) { resetFight(); return; }
     if (e.button === 0) buf('light'); if (e.button === 2) { input.block = true; buf('block'); if (player.state === 'block' && player.t > 0.3) player.t = 0; } if (e.button === 1) { buf('heavy'); e.preventDefault(); }
