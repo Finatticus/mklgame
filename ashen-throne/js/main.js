@@ -37,7 +37,7 @@ G.touch = location.hash.includes('touch') || ((navigator.maxTouchPoints || 0) > 
 function uiScale() { const h = Math.min(innerWidth, innerHeight), st = document.documentElement.style; st.setProperty('--z', clamp(h / 720, 0.45, 1).toFixed(3)); st.setProperty('--zs', clamp(h / 640, 0.4, 1).toFixed(3)); st.setProperty('--b', clamp(h / 390, 0.85, 1.6).toFixed(3)); }
 if (G.touch) {
   document.body.classList.add('touch'); uiScale(); addEventListener('resize', uiScale);
-  const dpr = window.devicePixelRatio || 1; QUAL.low.pr = Math.min(dpr, 1.1); QUAL.mid.pr = Math.min(dpr, 1.25); QUAL.high.pr = Math.min(dpr, 1.75); QUAL.high.msaa = 2; Q = QUAL.mid;
+  const dpr = window.devicePixelRatio || 1; QUAL.low.pr = Math.min(dpr, 1.1); QUAL.mid.pr = Math.min(dpr, 1.25); QUAL.high.pr = Math.min(dpr, 1.5); QUAL.high.msaa = 2; Object.assign(QUAL.mid, { shadow: 1024, pr: Math.min(dpr, 1.0), msaa: 0, lights: 2, fogCards: 5, parts: 0.5, reflect: 256 }); Object.assign(QUAL.low, { shadow: 512, pr: Math.min(dpr, 0.85), lights: 2, fogCards: 4, parts: 0.35 }); Q = QUAL.mid;
   document.querySelectorAll('#qual button').forEach(x => x.classList.toggle('sel', x.dataset.q === 'mid'));
   document.querySelector('#victory .vagain').textContent = '點擊畫面　再戰一次'; $('skip').textContent = '點此略過'; $('prompt').textContent = '攻擊鍵　處決';
 }
@@ -103,6 +103,7 @@ function init() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   document.body.prepend(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); let n = 0; try { n = +(sessionStorage.getItem('ctxlost') || 0); sessionStorage.setItem('ctxlost', n + 1); } catch (err) { } const b = $('banner'); if (b) { b.className = 'phase'; b.innerHTML = '畫面中斷<small>' + (n < 2 ? '正在重新載入…' : '請關閉其他分頁或 App 後重新開啟，並把畫質改成「低」') + '</small>'; b.style.opacity = 1; } if (n < 2) setTimeout(() => location.reload(), 1200); });
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x06080d); scene.environment = G.moon ? assets.hdr2 : assets.hdr;
   camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400);
 
@@ -134,6 +135,8 @@ function init() {
   G.smolder = []; rings.disc = (pos, r, dur) => { G.smolder.push({ pos: pos.clone(), r, t: 0, dur }); vfx.zone(pos, r, dur, boss ? G.fxC() : [2, 0.8, 0.2]); return {}; }; // every danger zone is ringed with real flame
   rings.clear = () => { G.smolder.length = 0; vfx.clear(); };
   buildPlayer(); buildBoss(); buildSoul();
+  try { renderer.compile(scene, camera); } catch (e) { } // build every shader now, behind the start screen, instead of stalling the first seconds of play
+  if (boss.q) boss.q.gown.lite = G.touch;
   if (G.moon) { // the cathedral keeps each material's own reflectance (black glass, gold and porcelain mirror the interior; stone and cloth barely do)
     const sk = assets.silk, q = boss.q, dress = (m, ru, rv) => { const r = sk.r.clone(); r.repeat.set(ru, rv); r.needsUpdate = true; m.roughnessMap = r; m.roughness = 0.85; m.needsUpdate = true; };
     dress(q.gown.mat, 7, 9); dress(q.parts.sleeveMat, 4, 4);
@@ -568,7 +571,7 @@ function buildBoss() {
   const moonB = G.moon;
   const A = makeActor(2.4, moonB ? (m => { m.color.setRGB(0.62, 0.59, 0.53); m.metalness = 0.3; m.roughness = 0.42; m.envMapIntensity = 0.8; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; })
     : (m => { m.color.setScalar(0.3); m.metalness = 0.85; m.roughness = 0.5; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; }));
-  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.bones.Head.position.y += 0.075 * A.unit; A.bones.Neck.position.y += 0.02 * A.unit; A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
+  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.LeftUpLeg.scale.setScalar(0.02); A.bones.RightUpLeg.scale.setScalar(0.02); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.bones.Head.position.y += 0.075 * A.unit; A.bones.Neck.position.y += 0.02 * A.unit; A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
   const plate = steelMat(0x3a3a42, 0.55, 2, { emissive: new THREE.Color(0xffffff), emissiveMap: crack });
   const skirt = steelMat(0x34343c, 0.6, 3, { emissive: new THREE.Color(0xffffff), emissiveMap: crack, side: THREE.DoubleSide, flatShading: true });
   const trim = steelMat(0xb08a3a, 0.42, 1), horn = new THREE.MeshStandardMaterial({ color: 0x2b241b, metalness: 0.2, roughness: 0.55, normalMap: assets.ptex.mn });
@@ -679,7 +682,7 @@ function bossLogic(dt) {
   switch (B.state) {
     case 'intro': B.invuln = true; break;
     case 'sleep': B.invuln = true; if (!G.cine && (d < 11 || G.time > 14)) wakeBoss(); break;
-    case 'wake': B.invuln = true; B.yaw = turn(B.yaw, toP, 2 * dt); if (B.t > 2.3) { setB('idle'); B.cd = 0.5; } break;
+    case 'wake': B.invuln = true; B.yaw = turn(B.yaw, toP, 2 * dt); if (B.t > 2.3) { setB('idle'); B.cd = 2.2; B.reactCd = 3; B.farT = 0; } break;
     case 'idle': {
       if (B.flinch > 0) { B.flinch -= dt; break; }
       B.yaw = turn(B.yaw, toP, 3.4 * dt); B.cd -= dt;
@@ -1605,7 +1608,7 @@ function hud(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const raw = (now - G.last) / 1000, dtR = Math.min(0.05, raw); G.last = now;
+  const raw = (now - G.last) / 1000, dtR = Math.min(0.05, raw); G.last = now; G.rawDt = Math.min(0.6, raw);
   if (G.manual) return;
   tick(dtR, now);
   // keep it smooth: drop / restore internal resolution based on the measured frame rate
@@ -1642,7 +1645,7 @@ function tick(dtR, now, skipRender) {
   const u = grade.uniforms; u.uTime.value = now * 0.001; G.flash = Math.max(0, G.flash - dtR * 2.2); u.uFlash.value.w = G.flash;
   G.desat += ((P.state === 'dead' ? 0.85 : 0) - G.desat) * (1 - Math.exp(-1.5 * dtR)); u.uDesat.value = G.desat;
   u.uVig.value = 0.95 + (1 - P.hp / P.maxHp) * 0.5; u.uCA.value = 0.003 + G.trauma * 0.02;
-  G.fade = Math.min(1, G.fade + dtR * 0.6); u.uFade.value = G.fade;
+  G.fade = Math.min(1, G.fade + (G.manual ? dtR : Math.max(dtR, G.rawDt || 0)) * 0.6); u.uFade.value = G.fade;
   if (G.debugCam) { const c = G.debugCam; camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); }
   if (!skipRender) composer.render();
 }

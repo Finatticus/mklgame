@@ -80,7 +80,7 @@ export class Gown {
     this.init = false; this.hem = new V3(); this.hemR = 1; this.last = new V3(); this.sph = Array.from({ length: 6 }, () => ({ c: new V3(), r: 0 }));
   }
   update(dt, hip, yaw, L, grow, time, legs, ink = 0) {
-    const { NR, NS, p, q, len, dx, dz } = this, sn = Math.sin(yaw), cs = Math.cos(yaw), W0 = 0.37 * grow, top = hip.y + 0.3 * grow, h = (L + 0.34 * grow) / (NR - 1), FL = 0.075;
+    const { NR, NS, p, q, len, dx, dz } = this, sn = Math.sin(yaw), cs = Math.cos(yaw), W0 = 0.44 * grow, top = hip.y + 0.3 * grow, h = (L + 0.34 * grow) / (NR - 1), FL = 0.075;
     const wx = i => dx[i] * cs + dz[i] * sn, wz = i => -dx[i] * sn + dz[i] * cs, I = (j, i) => (j * NS + ((i + NS) % NS)) * 3;
     const fx = legs ? (legs[0].x + legs[7].x) / 2 : hip.x, fz = legs ? (legs[0].z + legs[7].z) / 2 : hip.z;
     if (!this.init || this.last.distanceToSquared(hip) > 1.2) { // (re)hang it
@@ -88,17 +88,17 @@ export class Gown {
       this.init = true;
     }
     this.last.copy(hip);
-    const steps = 2, sdt = Math.min(dt, 1 / 30) / steps, g = -15 * sdt * sdt, damp = 0.972;
+    const steps = this.lite ? 1 : 2, iters = this.lite ? 3 : 5, sdt = Math.min(dt, 1 / 30) / steps, g = -15 * sdt * sdt, damp = 0.972;
     const link = (a, b, rest, pinA, soft) => { const ex = p[b] - p[a], ey = p[b + 1] - p[a + 1], ez = p[b + 2] - p[a + 2], d = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1e-6; if (soft && d < rest) return; const f = (d - rest) / d * (pinA ? 1 : 0.5); if (!pinA) { p[a] += ex * f; p[a + 1] += ey * f; p[a + 2] += ez * f; } p[b] -= ex * f; p[b + 1] -= ey * f; p[b + 2] -= ez * f; };
     for (let st = 0; st < steps; st++) {
       for (let j = 1; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i); let vx = (p[k] - q[k]) * damp, vy = (p[k + 1] - q[k + 1]) * damp, vz = (p[k + 2] - q[k + 2]) * damp; const sp = Math.sqrt(vx * vx + vy * vy + vz * vz); if (sp > 0.25) { const f = 0.25 / sp; vx *= f; vy *= f; vz *= f; }
         q[k] = p[k]; q[k + 1] = p[k + 1]; q[k + 2] = p[k + 2]; const fl = Math.sin(time * 1.7 + i * 0.8 + j * 0.4) * sdt * sdt * 0.5 * (j / NR); p[k] += vx + wx(i) * fl; p[k + 1] += vy + g; p[k + 2] += vz + wz(i) * fl; }
-      for (let it = 0; it < 5; it++) {
+      for (let it = 0; it < iters; it++) {
         for (let i = 0; i < NS; i++) { const k = I(0, i), e = 1 + 0.16 * Math.abs(dx[i]); p[k] = hip.x + wx(i) * W0 * e; p[k + 1] = top; p[k + 2] = hip.z + wz(i) * W0 * e; } // the waistband
         for (let j = 0; j < NR; j++) { const u = j / (NR - 1), rest = 2 * Math.PI * (W0 * 1.08 + 0.74 * grow * Math.pow(u, 1.15)) / NS;
           for (let i = 0; i < NS; i++) { const k = I(j, i); if (j < NR - 1) link(k, I(j + 1, i), h * len[i], j === 0, false); if (j > 0) { link(k, I(j, i + 1), rest * (0.5 + 0.5 * len[i]), false, true); if (j < NR - 1 && it % 2 === 0) link(k, I(j + 1, i + 1), Math.hypot(rest, h * len[i]) * 1.03, false, true); } } }
         for (let j = 1; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i);
-          { const v = clamp((top - p[k + 1]) / Math.max(top, 0.5), 0, 1), ax = hip.x + (fx - hip.x) * v, az = hip.z + (fz - hip.z) * v, ox = p[k] - ax, oz = p[k + 2] - az, d = Math.sqrt(ox * ox + oz * oz) || 1e-4, rin = (0.3 + 0.3 * v * v + 0.1 * v) * grow; if (d < rin) { p[k] = ax + ox / d * rin; p[k + 2] = az + oz / d * rin; } } // she is inside it
+          { const v = clamp((top - p[k + 1]) / Math.max(top, 0.5), 0, 1), ax = hip.x + (fx - hip.x) * v, az = hip.z + (fz - hip.z) * v, ox = p[k] - ax, oz = p[k + 2] - az, d = Math.sqrt(ox * ox + oz * oz) || 1e-4, rin = (0.4 + 0.24 * v * v + 0.06 * v) * grow; if (d < rin) { p[k] = ax + ox / d * rin; p[k + 2] = az + oz / d * rin; } } // she is inside it
           if (legs) for (let n = 0; n < legs.length; n++) { const lp = legs[n], ox = p[k] - lp.x, oy = p[k + 1] - lp.y, oz = p[k + 2] - lp.z; if (lp.y < 0.5 * grow) { if (p[k + 1] < lp.y + 0.45 * grow) { const d2 = ox * ox + oz * oz, r = 0.4 * grow; if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2), f = (r - d) / d; p[k] += ox * f; p[k + 2] += oz * f; } } } else { const d2 = ox * ox + oy * oy + oz * oz, r = 0.28 * grow; if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2), f = (r - d) / d; p[k] += ox * f; p[k + 1] += oy * f; p[k + 2] += oz * f; } } } // and so are her legs
           const fy = FL + 0.0035 * (NR - 1 - j); if (p[k + 1] < fy) { p[k + 1] = fy; p[k] -= (p[k] - q[k]) * 0.55; p[k + 2] -= (p[k + 2] - q[k + 2]) * 0.55; } } // lying on the wet floor it drags
       }
