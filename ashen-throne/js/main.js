@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.37　2026-12-02';
+const VERSION = 'v1.38　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -47,7 +47,7 @@ if (G.touch) {
   document.querySelectorAll('#qual button').forEach(x => x.classList.toggle('sel', x.dataset.q === 'mid'));
   document.querySelector('#victory .vagain').textContent = '點擊畫面　再戰一次'; $('skip').textContent = '點此略過'; $('prompt').textContent = '攻擊鍵　處決';
 }
-window.G = G; G.noCine = location.hash.includes('nocine'); G.get = () => ({ assets, player, boss, cam, world, scene, PATK, BATK, play, startBossAtk, hurtBoss, hurtPlayer });
+window.G = G; G.noCine = location.hash.includes('nocine'); G.get = () => ({ bombs, projectiles, hazards, input, assets, player, boss, cam, world, scene, PATK, BATK, play, startBossAtk, hurtBoss, hurtPlayer });
 const sfx = new Sfx();
 const input = { keys: {}, block: false, buf: null, mx: 0, my: 0 };
 G.input = input;
@@ -374,7 +374,7 @@ function buildPlayer() {
   // heavy chain = sections of the heavy combo clip
   const hw = A.swing.Sword_Heavy_Combo, n = Math.min(3, hw.wins.length);
   for (let i = 0; i < n; i++) PATK['H' + i] = { clip: 'Sword_Heavy_Combo', speed: 1.12, dmg: 58 + i * 8, post: 17 + i * 3, st: 22, heavy: true, seg: i, from: i ? (hw.wins[i - 1][1] + hw.wins[i][0]) / 2 : 0, to: i < hw.wins.length - 1 ? (hw.wins[i][1] + hw.wins[i + 1][0]) / 2 + 0.1 : hw.dur, next: i < n - 1 ? 'H' + (i + 1) : null, heavyChain: true };
-  player = { A, pos: new V3(), yaw: Math.PI, imp: new V3(), maxHp: 500, maxSt: 100, r: 0.4, trail: new Trail(scene, 0xbfd8ff, 0.18), cape: new Cape(scene, 0.72, 1.18, 0x161a26, 8, 12) };
+  player = { A, pos: new V3(), yaw: Math.PI, imp: new V3(), maxHp: 1000, maxSt: 100, r: 0.4, trail: new Trail(scene, 0xbfd8ff, 0.18), cape: new Cape(scene, 0.72, 1.18, 0x161a26, 8, 12) };
   dressCape(player.cape, 0x39425c, 26);
   { // the red potion he drinks from
     const v = new THREE.Group(), glass = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0x7a0a0a, emissive: 0xaa1010, emissiveIntensity: 1.6, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.85 }));
@@ -432,9 +432,9 @@ function playerLogic(dt) {
   P.stDelay -= dt; if (P.stDelay <= 0 && P.state !== 'dead') P.st = Math.min(P.maxSt, P.st + (P.state === 'block' ? 14 : 42) * dt);
   P.pos.addScaledVector(P.imp, dt); P.imp.multiplyScalar(Math.exp(-6 * dt));
   P.inv = Math.max(0, P.inv - dt); P.iframe = false; P.trailOn = false; P.y = 0;
-  if (P.healLeft > 0) { const h = Math.min(P.healLeft, 620 * dt); P.healLeft -= h; P.hp = Math.min(P.maxHp, P.hp + h); for (let i = 0; i < 2; i++) { const a = G.time * 7 + i * Math.PI, hh = (G.time * 1.4 + i * 0.5) % 1; fire.spawn(P.pos.x + Math.sin(a) * 0.55, 0.1 + hh * 1.8, P.pos.z + Math.cos(a) * 0.55, 0, 0.8, 0, 0.55, 0.08, 3.4, 0.5 + hh, 0.35, 1); } }
+  if (P.healLeft > 0) { const h = Math.min(P.healLeft, 1250 * dt); P.healLeft -= h; P.hp = Math.min(P.maxHp, P.hp + h); for (let i = 0; i < 2; i++) { const a = G.time * 7 + i * Math.PI, hh = (G.time * 1.4 + i * 0.5) % 1; fire.spawn(P.pos.x + Math.sin(a) * 0.55, 0.1 + hh * 1.8, P.pos.z + Math.cos(a) * 0.55, 0, 0.8, 0, 0.55, 0.08, 3.4, 0.5 + hh, 0.35, 1); } }
   inputDir(mv); if (G.cine) { input.buf = null; P.inv = Math.max(P.inv, 0.3); }
-  P.blockEdge = input.block && !P.blockWas; P.blockWas = input.block; if (G.god && P.state !== 'dead') P.hp = P.maxHp;
+  P.blockEdge = input.block && !P.blockWas; P.blockWas = input.block; if (P.blockEdge) { P.noParry = G.time - (P.lastBP ?? -9) < 0.5; P.lastBP = G.time; } /* a parry is a fresh press made just before the blow: not a guard already held, and not a button hammered */ if (G.god && P.state !== 'dead') P.hp = P.maxHp;
   const toB = Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z), lockOn = G.lock && B.alive && !B.hidden;
   switch (P.state) {
     case 'recover':
@@ -506,7 +506,7 @@ function playerLogic(dt) {
       P.pos.addScaledVector(mv, 1.4 * dt);
       P.vial.visible = P.t > 0.12 && P.t < 0.95;
       if (P.t > 0.3 && P.t < 0.8 && Math.random() < 0.4) { P.A.bones.Head.getWorldPosition(tmp); smoke.spawn(tmp.x + rnd(-0.05, 0.05), tmp.y - 0.02, tmp.z + rnd(-0.05, 0.05), rnd(-0.3, 0.3), rnd(-0.8, -0.2), rnd(-0.3, 0.3), 0.5, 0.04, 0.5, 0.02, 0.03, 0.9, 9, 0.3); } // drops running off the chin
-      if (!P.healed && P.t > 0.36) { P.healed = true; P.healLeft = 240; sfx.heal(); sfx.smp(['bubble', 'bubble2'], 0.8, 1); ctext('生命回復', 'heal'); G.flash = 0.3; grade.uniforms.uFlash.value.set(0.9, 0.12, 0.1, 0);
+      if (!P.healed && P.t > 0.36) { P.healed = true; P.healLeft = 480; sfx.heal(); sfx.smp(['bubble', 'bubble2'], 0.8, 1); ctext('生命回復', 'heal'); G.flash = 0.3; grade.uniforms.uFlash.value.set(0.9, 0.12, 0.1, 0);
         for (let i = 0; i < 40 * Q.parts; i++) { const a = rnd(0, 6.283); fire.spawn(P.pos.x + Math.sin(a) * 0.7, 0.05, P.pos.z + Math.cos(a) * 0.7, Math.cos(a) * 1.6, rnd(1.2, 3.2), -Math.sin(a) * 1.6, rnd(0.6, 1.2), rnd(0.05, 0.1), 3.2, 0.35, 0.3, 1, -0.4, 0.8); } }
       if (P.t > 0.82) setP('free');
       break;
@@ -534,12 +534,12 @@ function playerPost(dt) {
   hurtBoss(def.dmg, def.post, pt, def.heavy);
 }
 function hurtPlayer(dmg, from, o = {}) {
-  const P = player; if (P.state === 'dead' || P.inv > 0) return false; if (!isFinite(dmg)) dmg = 25; dmg *= 2.5; if (G.god) dmg = 0.01;
+  const P = player; if (P.state === 'dead' || P.inv > 0) return false; if (!isFinite(dmg)) dmg = 25; dmg *= 2; if (G.god) dmg = 0.01;
   if (P.iframe) { if (P.state === 'roll' && !(G.dodgeT > 0)) { ctext('閃　避', 'good'); G.dodgeT = 0.5; G.slowT = Math.max(G.slowT, 0.12); G.slowF = 0.45; } return false; }
   const dirTo = Math.atan2(from.x - P.pos.x, from.z - P.pos.z), facing = Math.abs(angDiff(P.yaw, dirTo)) < 1.9;
   const pt = o.point || tmp.copy(P.pos).setY(1.2).clone(), away = fwdOf(dirTo, new V3()).multiplyScalar(-1);
   if (P.state === 'block' && !o.unb && facing) {
-    if (P.t < 0.25) { // parry
+    if (P.t < 0.25 && !P.noParry && G.time - (P.lastBP ?? -9) < 0.32) { // parry
       ctext('彈　反', 'gold', pt); G.stat.parry++; sfx.smp(['metal_01', 'metal_02', 'metal_03'], 1, 1.15); sfx.clang(0.6, 1.3); sparks(pt, 110, [3.6, 2.6, 1.1], 13); impact(pt, true); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 1.0, 0.18, [1, 0.85, 0.55], { a: 1, gw: 8 }); G.hitstop = 0.15; shake(0.4); G.flash = 0.35; grade.uniforms.uFlash.value.set(1, 0.9, 0.7, 0);
       if (o.melee && boss.alive) { addPosture(30); bossRecoil(away); }
       if (o.proj) { const pj = o.proj; pj.back = true; pj.hit = true; pj.dir.subVectors(boss.pos, pj.pos).setY(0).normalize(); pj.speed = 27; pj.life = 2.2; pj.m.rotation.y = Math.atan2(pj.dir.x, pj.dir.z); ctext('反　彈', 'gold', pt); } /* caught on the turn of the blade and sent home */ P.st = Math.min(P.maxSt, P.st + 12); P.inv = 0.25; P.t = 0.1; return true;
@@ -1117,8 +1117,8 @@ const bombs = [];
 function fireball(from, target, T = 1.15, mine = false) { // lobbed: you can watch it come and see where the floor starts to scorch
   const c = G.fxC(), m = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.material.color.setRGB(c[0] * 3, c[1] * 3, c[2] * 3); m.scale.setScalar(0.45); scene.add(m);
   const bp = from.clone(), ctl = { a: 1, h: 1, dead: false }, T3 = G.real.tint(c); G.real.ball(bp, 1.9, ctl, T3);
-  const G0 = 18, vel = new V3((target.x - from.x) / T, (0.2 - from.y) / T + 0.5 * G0 * T, (target.z - from.z) / T);
-  bombs.push({ m, pos: bp, vel, t: 0, T, target: target.clone().setY(0), g: G0, ctl, tint: T3, mine }); if (!mine) rings.disc(target.clone().setY(0), 2.5, T); sfx.smp(['spell_fire_01', 'spell_fire_02'], 0.8, 1.1);
+  const G0 = mine ? 0 : 18, vel = new V3((target.x - from.x) / T, mine ? (target.y - from.y) / T : (0.2 - from.y) / T + 0.5 * G0 * T, (target.z - from.z) / T);
+  bombs.push({ m, pos: bp, vel, t: 0, T, target: mine ? target.clone() : target.clone().setY(0), g: G0, ctl, tint: T3, mine }); if (!mine) rings.disc(target.clone().setY(0), 2.5, T); sfx.smp(['spell_fire_01', 'spell_fire_02'], 0.8, 1.1);
 }
 function updateBombs(dt) {
   const c = boss.glowC;
@@ -1127,9 +1127,9 @@ function updateBombs(dt) {
     G.real.puff(b.pos.x + rnd(-0.15, 0.15), b.pos.y + rnd(-0.15, 0.15), b.pos.z + rnd(-0.15, 0.15), b.vel.x * 0.25, b.vel.y * 0.25 + 0.6, b.vel.z * 0.25, rnd(0.9, 1.3), rnd(0.3, 0.5), b.tint, { gw: -1.6, a: 0.8 }); // the tail it drags
     if (Math.random() < 0.5 * Q.parts) fire.spawn(b.pos.x, b.pos.y, b.pos.z, rnd(-1.5, 1.5), rnd(-1, 2), rnd(-1.5, 1.5), rnd(0.4, 0.9), rnd(0.03, 0.06), c[0] * 2, c[1] * 2, c[2] * 2, 1, 6, 0.5);
     if (Math.random() < 0.3) G.real.soot(b.pos.x, b.pos.y, b.pos.z, rnd(0.7, 1.1), rnd(0.9, 1.4), 0.25);
-    if (b.t >= b.T || b.pos.y < 0.25) { b.ctl.dead = true; scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bombs.splice(i, 1); sfx.smp(['spell_fire_03', 'spell_fire_05'], 0.8, 1); sfx.boom(0.45); shake(0.45, b.target); dustBurst(b.target, 16, 5); const P2 = player;
-      if (b.mine) { vfx.burst(b.target, 2.2, G.fxC()); if (boss.alive && !boss.invuln && dist2(boss.pos, b.target) < 3.6 && boss.pos.y < 3) hurtBoss(55, 24, b.target.clone().setY(1.6), true); }
-      else if (P2.state === 'block' && P2.t < 0.3 && dist2(P2.pos, b.target) < 3.2) { ctext('反　彈', 'gold'); G.stat.parry++; sfx.clang(0.6, 1.2); sparks(tmp.copy(P2.pos).setY(1.3), 80, [3.6, 2.6, 1.1], 12); G.hitstop = 0.14; shake(0.4); P2.inv = Math.max(P2.inv, 0.4); fireball(P2.pos.clone().setY(1.5), boss.pos.clone(), 0.75, true); } // the guard raised at the instant it lands: it goes back the way it came
+    if (b.t >= b.T || (!b.mine && b.pos.y < 0.25)) { b.ctl.dead = true; scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bombs.splice(i, 1); sfx.smp(['spell_fire_03', 'spell_fire_05'], 0.8, 1); sfx.boom(0.45); shake(0.45, b.target); dustBurst(b.target, 16, 5); const P2 = player;
+      if (b.mine) { G.real.explode(b.pos, 4, b.tint, b.pos.y); if (b.pos.y < 2.5) vfx.burst(b.pos, 2.2, G.fxC()); const by = boss.pos.y + (boss.hoverY || 0) + 2; if (boss.alive && !boss.invuln && !boss.hidden && dist2(boss.pos, b.pos) < 3.8 && Math.abs(by - b.pos.y) < 4.5) hurtBoss(55, 24, b.pos.clone(), true); } /* thrown back: it flies straight at him, wherever he is - in the air included */
+      else if (P2.state === 'block' && P2.t < 0.3 && !P2.noParry && G.time - (P2.lastBP ?? -9) < 0.36 && dist2(P2.pos, b.target) < 3.2) { ctext('反　彈', 'gold'); G.stat.parry++; sfx.clang(0.6, 1.2); sparks(tmp.copy(P2.pos).setY(1.3), 80, [3.6, 2.6, 1.1], 12); G.hitstop = 0.14; shake(0.4); P2.inv = Math.max(P2.inv, 0.4); fireball(P2.pos.clone().setY(1.5), boss.pos.clone().setY(boss.pos.y + (boss.hoverY || 0) + 2), 0.6, true); } // the guard raised at the instant it lands: it goes back the way it came
       else aoe(b.target, 2.7, 13, { fireFx: true, quiet: true }); }
   }
 }
@@ -1412,7 +1412,7 @@ function blackRainAtk(dt, d, toP) { // it rains black, everywhere, and the rain 
   v.z.forEach((z, i) => { z.a += rnd(-1, 1) * dt; z.x += Math.sin(z.a) * 1.5 * dt; z.z += Math.cos(z.a) * 1.5 * dt; if (Math.hypot(z.x, z.z) > ARENA_R - 5) z.a = Math.atan2(-z.x, -z.z);
     const g = S[i]; g.visible = k > 0.01; g.position.set(z.x, 0, z.z); g.scale.set(3.3, 1, 3.3); g.children[0].material.opacity = 0.5 * k; g.children[1].material.opacity = 0.055 * k; if (Math.hypot(P.pos.x - z.x, P.pos.z - z.z) < 3.2) safe = true; });
   if (B.at > 0.5 && B.at < T1) for (let i = 0; i < 40 * Q.parts * k; i++) { const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * 15, x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r; if (v.z.some(q => Math.hypot(x - q.x, z - q.z) < 3.1)) continue; { const y0 = rnd(4, 9); for (let q = 0; q < 3; q++) smoke.spawn(x, y0 + q * 0.22, z, 0.6, -22, 0, 0.42, 0.085 - q * 0.02, 0.004, 0.005, 0.014, 1, 0, 0, 1); } if (i % 9 === 0 && world.ripple) world.ripple(x, z, 0.5); }
-  if (on && !safe && P.state !== 'dead' && !G.god) { P.hp -= 21 * PH[B.phase].dmg * dt; v.fl -= dt; if (v.fl <= 0) { v.fl = 0.7; G.flash = 0.18; grade.uniforms.uFlash.value.set(0.25, 0.1, 0.5, 0); ctext('黑雨侵蝕', 'bad'); } if (P.hp <= 0) killPlayer(); }
+  if (on && !safe && P.state !== 'dead' && !G.god) { P.hp -= 17 * PH[B.phase].dmg * dt; v.fl -= dt; if (v.fl <= 0) { v.fl = 0.7; G.flash = 0.18; grade.uniforms.uFlash.value.set(0.25, 0.1, 0.5, 0); ctext('黑雨侵蝕', 'bad'); } if (P.hp <= 0) killPlayer(); }
   if (B.at > T1 + 0.9) { for (const g of S) g.visible = false; world.dim = 1; return true; }
 }
 // =====================================================================
@@ -1428,6 +1428,7 @@ function plantSword() { // the greatsword, point down in the floor: the last thi
   const B = boss, sg = B.A.sword.group; sg.updateWorldMatrix(true, true); const cl = sg.clone(true), rm = []; cl.traverse(o => { if (o.isLight) rm.push(o); if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.3); } }); rm.forEach(o => o.parent.remove(o));
   const ws = sg.getWorldScale(new V3()), ti = sg.children.indexOf(B.A.tip), tipL = ti >= 0 ? sg.children[ti].position.clone() : new V3(0, 1, 0), f = fwdOf(B.yaw, new V3());
   { const bi = sg.children.indexOf(B.A.base); if (ti >= 0 && bi >= 0) { const Lw = B.A.tip.getWorldPosition(new V3()).distanceTo(B.A.base.getWorldPosition(new V3())), Ll = tipL.distanceTo(sg.children[bi].position) || 1; ws.setScalar(Lw / Ll); } } // size it from the blade as it really stands in the world
+  ws.multiplyScalar(0.6); /* in his last form the blade is six metres long: as a marker left standing it reads better at a little over half that */
   cl.scale.copy(ws); cl.quaternion.setFromUnitVectors(tipL.clone().normalize(), new V3(f.x * 0.07, -1, f.z * 0.07).normalize()); cl.position.set(B.pos.x + f.x * 1.15 * B.grow, tipL.length() * ws.y - 0.4, B.pos.z + f.z * 1.15 * B.grow);
   { const P = player, a = Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z) + 0.42, xw = new V3(1, 0, 0).applyQuaternion(cl.quaternion), cur = Math.atan2(xw.x, xw.z), want = Math.atan2(Math.cos(a), -Math.sin(a)); cl.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), want - cur)); } /* the flat of the blade toward where the camera will be */
   scene.add(cl); G.planted = cl; B.swordK = 0; sparks(tmp2.set(cl.position.x, 0.1, cl.position.z), 40, [3, 2, 1], 7); dustBurst(tmp2, 16, 3); sfx.smp(['metal_01', 'metal_03'], 0.9, 0.6); sfx.boom(0.4); shake(0.4);
@@ -1544,7 +1545,7 @@ function updateHazards(dt) {
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t += dt;
     if (h.t >= h.delay) {
-      hazards.splice(i, 1); vfx.burst(h.pos, h.r, G.fxC()); waterBurst(h.pos, 0.8); if (h.lance) G.real.flames.add({ x: h.pos.x, y: 0, z: h.pos.z, w: h.big ? 3.4 : 1.1, h: h.big ? 16 : 12, up: 1, life: 0.5, fi: 0.03, fo: 0.35, a: 1.3, col: G.real.tint(G.fxC()) }); sfx.fire(0.35, 0.6); sfx.smp(['spell_fire_01', 'spell_fire_02', 'spell_fire_05'], 0.7, 1); shake(0.3, h.pos); rings.ring(h.pos, 0.3, h.r * 1.2, 0.4, [c[0] * 2, c[1] * 2, c[2] * 2], 1);
+      hazards.splice(i, 1); vfx.burst(h.pos, h.r, G.fxC(), 0, !!h.lance && !h.big); waterBurst(h.pos, 0.8, !!h.lance); if (h.lance) G.real.flames.add({ x: h.pos.x, y: 0, z: h.pos.z, w: h.big ? 3.4 : 1.1, h: h.big ? 16 : 12, up: 1, life: 0.5, fi: 0.03, fo: 0.35, a: 1.3, col: G.real.tint(G.fxC()) }); sfx.fire(0.35, 0.6); sfx.smp(['spell_fire_01', 'spell_fire_02', 'spell_fire_05'], 0.7, 1); shake(0.3, h.pos); rings.ring(h.pos, 0.3, h.r * 1.2, 0.4, [c[0] * 2, c[1] * 2, c[2] * 2], 1);
       for (let j = 0; j < 22 * Q.parts; j++) { const a = rnd(0, 6.28), r = rnd(0, h.r * 0.8); fire.spawn(h.pos.x + Math.sin(a) * r, rnd(0, 0.5), h.pos.z + Math.cos(a) * r, 0, rnd(5, 16), 0, rnd(0.3, 0.7), rnd(0.25, 0.6), c[0] * 1.4, c[1] * 1.4, c[2] * 1.4, 0.5, 0, 1.5, -0.6); }
       if (dist2(P.pos, h.pos) < h.r && P.y < 1.2) hurtPlayer(h.dmg * PH[boss.phase].dmg, h.pos, { unb: true });
     }
@@ -1806,7 +1807,7 @@ function waterFx(dt) { // the floor of the cathedral is a pool: anything that to
 }
 function resetFight() {
   const P = player, B = boss; clearHazards(); G.stat = { time: 0, hits: 0, parry: 0 }; if (G.soul) { G.soul.on = false; G.soul.mesh.visible = false; G.soul.light.intensity = 0; } $('victory').classList.remove('on'); document.body.classList.remove('vict'); world.vglow = 0; B.headDown = 0; B.shakeX = 0; B.dg = 1;
-  P.pos.set(0, 0, 11.5); P.yaw = Math.PI; P.hp = P.maxHp; P.st = P.maxSt; P.flasks = 4; P.imp.set(0, 0, 0); P.inv = 0; P.healLeft = 0; P.stDelay = 0; P.y = 0; P.ghost = 1; P.A.mixer.stopAllAction(); P.A.cur = null; setP('free'); P.trail.clear();
+  P.lastBP = -9; P.noParry = false; P.blockWas = false; P.pos.set(0, 0, 11.5); P.yaw = Math.PI; P.hp = P.maxHp; P.st = P.maxSt; P.flasks = 4; P.imp.set(0, 0, 0); P.inv = 0; P.healLeft = 0; P.stDelay = 0; P.y = 0; P.ghost = 1; P.A.mixer.stopAllAction(); P.A.cur = null; setP('free'); P.trail.clear();
   endCine(); B.pos.set(0, 0, -12); B.yaw = 0; B.phase = 1; B.maxHp = PH[1].hp; B.hp = B.maxHp; B.posture = 0; B.postDelay = 0; B.alive = true; B.hidden = false; B.won = false; B.cd = 1; B.stepT = 0; B.flash = 0; B.flinch = 0; B.last = null; B.ghost = 1; B.grow = 1; B.windup = 0; B.cape.scale = 1; B.capeK = 1; B.ench = 1; B.swordK = 1; setMorphPhase(1); B.haloSpin = 1; B.roarT = 0; B.wingF = null; B.wf = 0; B.wb = 0; B.hoverY = 0; B.flyTarget = 0; B.flyS = 0; B.pitch = 0; B.pitchS = 0; B.wphase = 0; B.reactCd = 0; B.farT = 0; for (const g of B.halo.children) { g.userData.free = false; g.userData.s = 0; }
   B.A.root.visible = true; B.A.mixer.stopAllAction(); B.A.cur = null; setB('sleep'); play(B.A, B.q ? 'Idle_Loop' : 'Crouch_Idle_Loop', { loop: true, fade: 0 }); if (B.q) B.headDown = 0.5; B.trail.clear(); B.cape.init = false; P.cape.init = false;
   cam.yaw = 0; cam.pitch = 0.16; cam.pivot.set(0, 1.5, 11.5); G.time = 0; G.lock = false; G.desat = 0; G.slowT = 0; G.hitstop = 0; G.dmgT = 0; G.dmgSum = 0; G.fade = 0;
@@ -1899,7 +1900,7 @@ function hud(dt) {
   const ph = P.hp / P.maxHp, bh = B.hp / B.maxHp;
   P.ghost = ph > P.ghost ? ph : P.ghost + (ph - P.ghost) * (1 - Math.exp(-2.2 * dt)); B.ghost = bh > B.ghost ? bh : B.ghost + (bh - B.ghost) * (1 - Math.exp(-2.2 * dt));
   bar('php', ph); bar('phpG', P.ghost); bar('pst', P.st / P.maxSt); bar('bhp', bh); bar('bhpG', B.ghost); bar('bpo', B.posture / B.postureMax);
-  $('skip').style.visibility = B.state === 'intro' ? 'visible' : 'hidden';
+  $('skip').style.visibility = B.state === 'intro' || (B.state === 'trans' && B.t > 1.2) ? 'visible' : 'hidden';
   $('fn').textContent = P.flasks; $('hpn').textContent = Math.max(0, Math.ceil(P.hp)) + ' / ' + P.maxHp; $('stn').textContent = Math.ceil(P.st);
   G.stFlash = Math.max(0, (G.stFlash || 0) - dt); $('pst').parentElement.style.boxShadow = G.stFlash > 0 ? '0 0 12px 2px #ff3020' : ''; G.dodgeT = (G.dodgeT || 0) - dt;
   $('php').parentElement.style.boxShadow = P.healLeft > 0 ? '0 0 14px 3px #ff4a3a' : '';

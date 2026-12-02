@@ -91,8 +91,8 @@ export class FireFx {
   zone(pos, r, dur, c) { if (this.items.length > 34) return; const o = this._get(this.water); o.g.position.set(pos.x, 0.06, pos.z); this._col(o, c); const it = { o, r, dur, t: 0, kind: 0 }; this.items.push(it);
     if (this.real && !o.w) { it.ctl = { a: 0.45, h: 0.5, dead: false }; this.real.ring(pos, r, it.ctl, this.real.tint(c)); } }
   // it goes up
-  burst(pos, r, c, h = 0) { const o = this._get(this.water); o.g.position.set(pos.x, 0.06, pos.z); this._col(o, c); const it = { o, r, dur: o.w ? 1.25 : 0.95, t: 0, kind: 1, h: h || 3.2 + r * 1.3 }; this.items.push(it);
-    if (this.real && !o.w) { it.real = true; this.real.column(pos, r, it.h, this.real.tint(c)); }
+  burst(pos, r, c, h = 0, lite = false) { const o = this._get(this.water); o.g.position.set(pos.x, 0.06, pos.z); this._col(o, c); const it = { o, r, dur: o.w ? 1.25 : 0.95, t: 0, kind: 1, h: h || 3.2 + r * 1.3 }; this.items.push(it);
+    if (this.real && !o.w) { it.real = true; this.real.column(pos, r, it.h, this.real.tint(c), lite); }
     else if (this.real) for (let i = 0; i < 4 + r; i++) this.real.mist(pos.x + (Math.random() - 0.5) * r * 1.6, 0.6 + Math.random() * it.h * 0.5, pos.z + (Math.random() - 0.5) * r * 1.6, r * (0.8 + Math.random() * 0.6), 1.6 + Math.random(), 0.2); }
   _free(o) { o.g.visible = false; (o.w ? this.poolW : this.pool).push(o); }
   clear() { for (const it of this.items) { if (it.ctl) it.ctl.dead = true; this._free(it.o); } this.items.length = 0; }
@@ -224,8 +224,9 @@ export class RealFx {
     for (let i = 0; i < n; i++) { const a = (i + R(-0.3, 0.3)) / n * 6.2832, rr = r * R(0.9, 1.03), s = R(2.0, 3.0); this.flames.add({ x: pos.x + Math.sin(a) * rr, y: 0.02, z: pos.z + Math.cos(a) * rr, w: s * 0.8, h: s, up: 1, fps: R(24, 36), a: R(0.7, 0.95), col: T, ctl }); }
     for (let i = 0; i < n / 3; i++) { const a = R(0, 6.2832), rr = r * Math.sqrt(Math.random()) * 0.8, s = R(0.8, 1.4); this.flames.add({ x: pos.x + Math.sin(a) * rr, y: 0.02, z: pos.z + Math.cos(a) * rr, w: s * 0.8, h: s, up: 1, fps: R(24, 36), a: R(0.25, 0.45), col: T, ctl }); } }
   // the ground goes up: a stand of tall flames filling the circle, the blast itself, and the smoke it leaves
-  column(pos, r, h, T) { const n = Math.min(30, Math.max(7, Math.round(r * r * 1.5 * Math.max(0.55, this.parts))));
+  column(pos, r, h, T, lite) { const n = lite ? 3 : Math.min(30, Math.max(7, Math.round(r * r * 1.5 * Math.max(0.55, this.parts))));
     for (let i = 0; i < n; i++) { const a = R(0, 6.2832), rr = r * Math.sqrt(Math.random()) * 0.92, hh = h * R(0.55, 1.1) * (1 - 0.35 * rr / r); this.flames.add({ x: pos.x + Math.sin(a) * rr, y: 0.02, z: pos.z + Math.cos(a) * rr, w: hh * R(0.55, 0.75), h: hh, up: 1, fps: R(34, 48), a: R(0.3, 0.45) / Math.sqrt(Math.max(1, r / 2.6)), col: T, life: R(0.7, 1.15), fi: 0.07, fo: 0.45, gw: 0.25 }); }
+    if (lite) return; /* one of many going off together: a few flames each, no blast, or the screen is nothing but fire */
     if (r <= 3.6) this.explode(pos, r * 2.3, T, h * 0.32); else for (let i = 0; i < 4; i++) { const a = i * 1.571 + R(0, 1); this.explode({ x: pos.x + Math.sin(a) * r * 0.55, z: pos.z + Math.cos(a) * r * 0.55 }, 6.5, T, 2.2); } // a wide blast is several bursts, not one the size of the hall
     for (let i = 0; i < 3 + r; i++) { const a = R(0, 6.2832), rr = r * R(0, 0.7); this.smoke.add({ x: pos.x + Math.sin(a) * rr, y: R(0.8, h * 0.5), z: pos.z + Math.cos(a) * rr, vx: R(-0.4, 0.4), vy: R(1.2, 2.6), vz: R(-0.4, 0.4), w: r * R(0.9, 1.4), h: r * R(0.9, 1.4), gw: 0.5, life: R(1.8, 2.8), fi: 0.5, fo: 1.2, a: R(0.3, 0.5), fps: 14, rot: R(0, 6.28), spin: R(-0.3, 0.3), col: [0.05, 0.045, 0.045], drag: 0.6 }); } }
   explode(pos, size, T, y = 1) { if (T[2] <= T[0]) this.explo.add({ x: pos.x, y, z: pos.z, w: size, h: size, gw: 0.35, life: 1.25, fi: 0.03, fo: 0.5, a: 1, rot: R(0, 6.28), col: T }); this.balls.add({ x: pos.x, y: y * 0.8, z: pos.z, w: size * 0.6, h: size * 0.6, gw: 1.2, life: 0.32, fi: 0.03, fo: 0.25, a: 0.45, fps: 40, rot: R(0, 6.28), col: T }); }

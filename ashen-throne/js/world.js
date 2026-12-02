@@ -51,7 +51,7 @@ export function buildWorld(scene, tex, Q, fire, smoke, props) {
   // ---------- floor: lit cobbles + wet mirror layer ----------
   const floor = new THREE.Mesh(new THREE.CircleGeometry(27, 96).rotateX(-Math.PI / 2), floorMat); floor.receiveShadow = true; scene.add(floor);
   if (Q.reflect) {
-    const mirror = new Reflector(new THREE.CircleGeometry(27, 64), { textureWidth: Q.reflect, textureHeight: Q.reflect, color: 0xd8dde6, shader: WetShader, multisample: 0, clipBias: 0.003 });
+    const mirror = new Reflector(new THREE.CircleGeometry(27, 64), { textureWidth: Q.reflect, textureHeight: Q.reflect, color: 0x8e939c, shader: WetShader, multisample: 0, clipBias: 0.003 });
     mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.012; mirror.material.transparent = true; mirror.material.depthWrite = false; mirror.renderOrder = 1;
     mirror.material.uniforms.tNormal.value = tex.floorN; scene.add(mirror); W.mirror = mirror;
   }

@@ -122,13 +122,13 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
   // ---------- floor: chequered marble under water ----------
   const fm = marbleFloor(); fm.repeat.set(FW / 6, FD / 6);
   const fn = tex.floorN.clone(); fn.repeat.set(FW / 9, FD / 9); fn.wrapS = fn.wrapT = THREE.RepeatWrapping; fn.needsUpdate = true;
-  const floorMat = new THREE.MeshStandardMaterial({ map: fm, normalMap: fn, normalScale: new THREE.Vector2(0.08, 0.08), roughness: 0.1, metalness: 0, color: 0xd8d4cc, envMapIntensity: 1.2 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: fm, normalMap: fn, normalScale: new THREE.Vector2(0.08, 0.08), roughness: 0.42, metalness: 0, color: 0xb2aea6, envMapIntensity: 0.45 }); /* wet stone, not a mirror: the glare off it was hiding the fight */
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(FW, FD).rotateX(-Math.PI / 2), floorMat); floor.receiveShadow = true; scene.add(floor);
   if (Q.reflect) {
     const mirror = new Reflector(new THREE.PlaneGeometry(FW, FD), { textureWidth: Q.reflect, textureHeight: Q.reflect, color: 0xd4dcea, shader: WaterShader, multisample: 0, clipBias: 0.003 });
     mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.05; mirror.material.transparent = true; mirror.material.depthWrite = false; mirror.renderOrder = 1;
     mirror.material.uniforms.tNormal.value = tex.floorN; scene.add(mirror); W.mirror = mirror;
-  } else { floorMat.roughness = 0.12; floorMat.envMapIntensity = 1.2; }
+  } else { floorMat.roughness = 0.3; floorMat.envMapIntensity = 0.6; }
   let ripI = 0; const rips = Array.from({ length: NR }, () => ({ age: 9 }));
   W.ripple = (x, z, s = 1) => { if (!W.mirror) return; ripI = (ripI + 1) % NR; rips[ripI].age = 0; W.mirror.material.uniforms.uRip.value[ripI].set(x, z, 0, s); };
 
@@ -289,12 +289,12 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
 
   // ---------- moods follow her three forms: how much of the moon is covered, and what colour is left ----------
   const MOODS = {
-    1: { fog: 0x18223a, moon: 0xcfe0ff, moonI: 2.5, hemi: 0x8ea6dc, hemiI: 0.62, fire: [1.1, 1.9, 3.6], light: 0x9fc0ff, card: 0x3a4c78, dens: 0.0085, sky: [1.0, 1.0, 1.0], glass: 1.0, ecx: 1.3, ecs: 1.0, refl: 1 },
-    2: { fog: 0x241c10, moon: 0xffdca0, moonI: 2.1, hemi: 0xb09a6a, hemiI: 0.52, fire: [3.4, 2.1, 0.6], light: 0xffb450, card: 0x6a5226, dens: 0.01, sky: [0.8, 0.66, 0.5], glass: 0.95, ecx: 0.0, ecs: 0.84, refl: 0.42 },
-    3: { fog: 0x0a0c1a, moon: 0xc0b4ff, moonI: 1.9, hemi: 0x5a5c92, hemiI: 0.42, fire: [1.3, 1.1, 3.0], light: 0x8a78ff, card: 0x1e1c40, dens: 0.0105, sky: [0.42, 0.38, 0.66], glass: 0.6, ecx: 0.0, ecs: 1.02, refl: 0.85 }
+    1: { fog: 0x18223a, moon: 0xcfe0ff, moonI: 2.5, hemi: 0x8ea6dc, hemiI: 0.62, fire: [1.1, 1.9, 3.6], light: 0x9fc0ff, card: 0x3a4c78, dens: 0.0085, sky: [1.0, 1.0, 1.0], glass: 1.0, ecx: 1.3, ecs: 1.0, refl: 0.42 },
+    2: { fog: 0x241c10, moon: 0xffdca0, moonI: 2.1, hemi: 0xb09a6a, hemiI: 0.52, fire: [3.4, 2.1, 0.6], light: 0xffb450, card: 0x6a5226, dens: 0.01, sky: [0.8, 0.66, 0.5], glass: 0.95, ecx: 0.0, ecs: 0.84, refl: 0.26 },
+    3: { fog: 0x0a0c1a, moon: 0xc0b4ff, moonI: 1.9, hemi: 0x5a5c92, hemiI: 0.42, fire: [1.3, 1.1, 3.0], light: 0x8a78ff, card: 0x1e1c40, dens: 0.0105, sky: [0.42, 0.38, 0.66], glass: 0.6, ecx: 0.0, ecs: 1.02, refl: 0.45 }
   };
   const keys = ['fog', 'moon', 'hemi', 'light', 'card'], nums = ['moonI', 'dens', 'ecx', 'ecs', 'hemiI', 'glass', 'refl'];
-  const cur = { fog: new THREE.Color(), moon: new THREE.Color(), hemi: new THREE.Color(), light: new THREE.Color(), card: new THREE.Color(), fire: [0, 0, 0], sky: [0, 0, 0], moonI: 0, dens: 0, ecx: 0, ecs: 1, hemiI: 0.8, glass: 1, refl: 1 };
+  const cur = { fog: new THREE.Color(), moon: new THREE.Color(), hemi: new THREE.Color(), light: new THREE.Color(), card: new THREE.Color(), fire: [0, 0, 0], sky: [0, 0, 0], moonI: 0, dens: 0, ecx: 0, ecs: 1, hemiI: 0.8, glass: 1, refl: 0.42 };
   const tgt = { fog: new THREE.Color(), moon: new THREE.Color(), hemi: new THREE.Color(), light: new THREE.Color(), card: new THREE.Color() };
   let mood = MOODS[1];
   W.setMood = (p, instant) => { mood = MOODS[p]; for (const k of keys) tgt[k].setHex(mood[k]); if (instant) { for (const k of keys) cur[k].copy(tgt[k]); cur.fire = mood.fire.slice(); cur.sky = mood.sky.slice(); for (const n of nums) cur[n] = mood[n]; } };
