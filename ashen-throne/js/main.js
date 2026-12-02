@@ -36,7 +36,7 @@ G.touch = location.hash.includes('touch') || ((navigator.maxTouchPoints || 0) > 
 function uiScale() { const h = Math.min(innerWidth, innerHeight), st = document.documentElement.style; st.setProperty('--z', clamp(h / 720, 0.45, 1).toFixed(3)); st.setProperty('--zs', clamp(h / 640, 0.4, 1).toFixed(3)); st.setProperty('--b', clamp(h / 390, 0.85, 1.6).toFixed(3)); }
 if (G.touch) {
   document.body.classList.add('touch'); uiScale(); addEventListener('resize', uiScale);
-  const dpr = window.devicePixelRatio || 1; QUAL.low.pr = Math.min(dpr, 1.1); QUAL.mid.pr = Math.min(dpr, 1.5); QUAL.high.pr = Math.min(dpr, 2); QUAL.high.msaa = 2; Q = QUAL.mid;
+  const dpr = window.devicePixelRatio || 1; QUAL.low.pr = Math.min(dpr, 1.1); QUAL.mid.pr = Math.min(dpr, 1.25); QUAL.high.pr = Math.min(dpr, 1.75); QUAL.high.msaa = 2; Q = QUAL.mid;
   document.querySelectorAll('#qual button').forEach(x => x.classList.toggle('sel', x.dataset.q === 'mid'));
   document.querySelector('#victory .vagain').textContent = '點擊畫面　再戰一次'; $('skip').textContent = '點此略過'; $('prompt').textContent = '攻擊鍵　處決';
 }
@@ -143,6 +143,7 @@ function resize() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(G.pr); renderer.setSize(w, h); composer.setSize(w * G.pr, h * G.pr);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   const sc = h * G.pr * 0.5 / Math.tan(camera.fov * Math.PI / 360); fire.mat.uniforms.uScale.value = sc; smoke.mat.uniforms.uScale.value = sc;
+  if (G.started && boss) { try { composer.render(); } catch (e) { } } // resizing wipes the canvas: draw again at once or the screen blinks black for a frame
 }
 
 // =====================================================================
@@ -1579,9 +1580,10 @@ function frame(now) {
   if (raw < 0.25 && !document.hidden) { G.fAcc = (G.fAcc || 0) + raw; G.fN = (G.fN || 0) + 1; }
   if (G.fAcc >= 1) {
     const fps = G.fN / G.fAcc; G.fps = fps; G.fAcc = 0; G.fN = 0;
-    if (fps < 50 && G.pr > 0.55) { G.pr = Math.max(0.55, G.pr - 0.1); G.up = 0; resize(); }
-    else if (fps > 58 && G.pr < Q.pr) { G.up = (G.up || 0) + 1; if (G.up >= 5) { G.pr = Math.min(Q.pr, G.pr + 0.05); G.up = 0; resize(); } }
-    else G.up = 0;
+    // two slow seconds in a row before giving up sharpness, so one heavy moment in a cutscene does not start the picture stepping down
+    if (fps < 50 && G.pr > 0.55) { G.up = 0; G.low = (G.low || 0) + 1; if (G.low >= 2 || fps < 32) { G.low = 0; G.pr = Math.max(0.55, G.pr - (fps < 32 ? 0.2 : 0.1)); resize(); } }
+    else if (fps > 58 && G.pr < Q.pr) { G.low = 0; G.up = (G.up || 0) + 1; if (G.up >= 8 && !G.cine) { G.pr = Math.min(Q.pr, G.pr + 0.05); G.up = 0; resize(); } }
+    else { G.up = 0; G.low = 0; }
   }
 }
 G.step = (n = 1, dt = 1 / 60, nr = false) => { G.manual = true; for (let i = 0; i < n; i++) { G.fakeNow = (G.fakeNow || 0) + dt * 1000; tick(dt, G.fakeNow, nr || i < n - 1); } };
