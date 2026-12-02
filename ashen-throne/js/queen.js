@@ -84,7 +84,7 @@ export class Gown {
     const wx = i => dx[i] * cs + dz[i] * sn, wz = i => -dx[i] * sn + dz[i] * cs, I = (j, i) => (j * NS + ((i + NS) % NS)) * 3;
     const fx = legs ? (legs[0].x + legs[7].x) / 2 : hip.x, fz = legs ? (legs[0].z + legs[7].z) / 2 : hip.z;
     if (!this.init || this.last.distanceToSquared(hip) > 1.2) { // (re)hang it
-      for (let j = 0; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i), u = j / (NR - 1), drop = j * h * len[i], over = Math.max(0, drop - (top - FL)), r = W0 + 0.5 * grow * u + over; p[k] = q[k] = hip.x + wx(i) * r; p[k + 1] = q[k + 1] = Math.max(FL, top - drop); p[k + 2] = q[k + 2] = hip.z + wz(i) * r; }
+      for (let j = 0; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i), u = j / (NR - 1), drop = j * h * len[i], over = Math.max(0, drop - (top - FL)), r = W0 + 0.66 * grow * u + over; p[k] = q[k] = hip.x + wx(i) * r; p[k + 1] = q[k + 1] = Math.max(FL, top - drop); p[k + 2] = q[k + 2] = hip.z + wz(i) * r; }
       this.init = true;
     }
     this.last.copy(hip);
@@ -95,11 +95,11 @@ export class Gown {
         q[k] = p[k]; q[k + 1] = p[k + 1]; q[k + 2] = p[k + 2]; const fl = Math.sin(time * 1.7 + i * 0.8 + j * 0.4) * sdt * sdt * 0.5 * (j / NR); p[k] += vx + wx(i) * fl; p[k + 1] += vy + g; p[k + 2] += vz + wz(i) * fl; }
       for (let it = 0; it < 5; it++) {
         for (let i = 0; i < NS; i++) { const k = I(0, i), e = 1 + 0.16 * Math.abs(dx[i]); p[k] = hip.x + wx(i) * W0 * e; p[k + 1] = top; p[k + 2] = hip.z + wz(i) * W0 * e; } // the waistband
-        for (let j = 0; j < NR; j++) { const u = j / (NR - 1), rest = 2 * Math.PI * (W0 * 1.08 + 0.56 * grow * Math.pow(u, 1.15)) / NS;
+        for (let j = 0; j < NR; j++) { const u = j / (NR - 1), rest = 2 * Math.PI * (W0 * 1.08 + 0.74 * grow * Math.pow(u, 1.15)) / NS;
           for (let i = 0; i < NS; i++) { const k = I(j, i); if (j < NR - 1) link(k, I(j + 1, i), h * len[i], j === 0, false); if (j > 0) { link(k, I(j, i + 1), rest * (0.5 + 0.5 * len[i]), false, true); if (j < NR - 1 && it % 2 === 0) link(k, I(j + 1, i + 1), Math.hypot(rest, h * len[i]) * 1.03, false, true); } } }
         for (let j = 1; j < NR; j++) for (let i = 0; i < NS; i++) { const k = I(j, i);
-          { const v = clamp((top - p[k + 1]) / Math.max(top, 0.5), 0, 1), ax = hip.x + (fx - hip.x) * v, az = hip.z + (fz - hip.z) * v, ox = p[k] - ax, oz = p[k + 2] - az, d = Math.sqrt(ox * ox + oz * oz) || 1e-4, rin = (0.3 + 0.13 * v) * grow; if (d < rin) { p[k] = ax + ox / d * rin; p[k + 2] = az + oz / d * rin; } } // she is inside it
-          if (legs) for (let n = 0; n < legs.length; n++) { const lp = legs[n], ox = p[k] - lp.x, oy = p[k + 1] - lp.y, oz = p[k + 2] - lp.z, d2 = ox * ox + oy * oy + oz * oz, r = 0.27 * grow; if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2), f = (r - d) / d; p[k] += ox * f; p[k + 1] += oy * f; p[k + 2] += oz * f; } } // and so are her legs
+          { const v = clamp((top - p[k + 1]) / Math.max(top, 0.5), 0, 1), ax = hip.x + (fx - hip.x) * v, az = hip.z + (fz - hip.z) * v, ox = p[k] - ax, oz = p[k + 2] - az, d = Math.sqrt(ox * ox + oz * oz) || 1e-4, rin = (0.3 + 0.3 * v * v + 0.1 * v) * grow; if (d < rin) { p[k] = ax + ox / d * rin; p[k + 2] = az + oz / d * rin; } } // she is inside it
+          if (legs) for (let n = 0; n < legs.length; n++) { const lp = legs[n], ox = p[k] - lp.x, oy = p[k + 1] - lp.y, oz = p[k + 2] - lp.z; if (lp.y < 0.5 * grow) { if (p[k + 1] < lp.y + 0.45 * grow) { const d2 = ox * ox + oz * oz, r = 0.4 * grow; if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2), f = (r - d) / d; p[k] += ox * f; p[k + 2] += oz * f; } } } else { const d2 = ox * ox + oy * oy + oz * oz, r = 0.28 * grow; if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2), f = (r - d) / d; p[k] += ox * f; p[k + 1] += oy * f; p[k + 2] += oz * f; } } } // and so are her legs
           const fy = FL + 0.0035 * (NR - 1 - j); if (p[k + 1] < fy) { p[k + 1] = fy; p[k] -= (p[k] - q[k]) * 0.55; p[k + 2] -= (p[k + 2] - q[k + 2]) * 0.55; } } // lying on the wet floor it drags
       }
     }
@@ -229,14 +229,25 @@ export function buildQueenParts(ctx) {
         d += 0.05 * G2(x / 0.19, (y + 0.275) / 0.03) * (1 - 0.35 * G2(x / 0.035, 0)) + 0.058 * G2(x / 0.16, (y + 0.36) / 0.036); // lips, with the dip of the bow
         d -= 0.04 * G2(x / 0.21, (y + 0.315) / 0.013); d -= 0.02 * G2(x / 0.1, (y + 0.44) / 0.03);                             // the line between them; the hollow under the lower lip
         d += 0.07 * G2(x / 0.2, (y + 0.62) / 0.13);                                                                             // chin
-        x *= 1 - 0.3 * sm(0.05, -0.95, y); z = z * (0.9 + 0.1 * (1 - f)) + d * f; }
+        x *= 1 - 0.3 * sm(0.05, -0.95, y); z = z * (0.9 + 0.1 * (1 - f)) + d * 1.4 * f; }
       pa.setXYZ(i, x, y, z); }
     geo.computeVertexNormals();
-    const porcelain = new THREE.MeshPhysicalMaterial({ color: 0xd9d1c0, roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(1, 0.92, 0.8), envMapIntensity: 0.9 });
+    const FS = 1024, fc = document.createElement('canvas'), fm = document.createElement('canvas'); fc.width = fc.height = fm.width = fm.height = FS; const fx = fc.getContext('2d'), mx = fm.getContext('2d');
+    fx.fillStyle = '#ffffff'; fx.fillRect(0, 0, FS, FS); mx.fillStyle = '#000'; mx.fillRect(0, 0, FS, FS);
+    const U = (x, y) => { const st = Math.sqrt(Math.max(0.02, 1 - y * y)); return [(0.25 + Math.asin(clamp(x / st, -1, 1)) / (Math.PI * 2)) * FS, (Math.acos(clamp(y, -1, 1)) / Math.PI) * FS]; }; // face coordinates -> texture
+    const shade = (x, y, rx, ry, a) => { const [px, py] = U(x, y), g = fx.createRadialGradient(px, py, 0, px, py, rx * FS); g.addColorStop(0, 'rgba(96,78,60,' + a + ')'); g.addColorStop(1, 'rgba(96,78,60,0)'); fx.save(); fx.translate(px, py); fx.scale(1, ry / rx); fx.translate(-px, -py); fx.fillStyle = g; fx.fillRect(px - rx * FS, py - rx * FS, rx * 2 * FS, rx * 2 * FS); fx.restore(); };
+    for (const sd of [-1, 1]) { shade(sd * 0.34, 0.2, 0.045, 0.028, 0.5); shade(sd * 0.13, -0.02, 0.022, 0.05, 0.3); shade(sd * 0.42, -0.3, 0.05, 0.07, 0.22); } shade(0, -0.16, 0.03, 0.014, 0.45); shade(0, -0.315, 0.04, 0.008, 0.6); shade(0, -0.45, 0.03, 0.014, 0.35); // sockets, sides of the nose, under the cheekbones, under the nose, the mouth, under the lip
+    const line = (pts, w) => { for (const [g, col] of [[fx, '#e0b23c'], [mx, '#fff']]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); pts.forEach((q, i) => { const [px, py] = U(q[0], q[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); } };
+    line([[0, 0.72], [0, 0.4]], 5); line([[0, -0.5], [0, -0.78]], 5);                                             // a line down the brow, and one from the lip to the chin
+    for (const sd of [-1, 1]) { line([[sd * 0.2, 0.115], [sd * 0.27, 0.095], [sd * 0.36, 0.09], [sd * 0.45, 0.105], [sd * 0.5, 0.13]], 4); // the closed lash line, drawn in gold
+      line([[sd * 0.36, 0.07], [sd * 0.37, -0.1], [sd * 0.35, -0.3], [sd * 0.3, -0.5]], 4.5); line([[sd * 0.44, 0.08], [sd * 0.47, -0.06], [sd * 0.46, -0.2]], 3);                                  // tear tracks down the cheeks
+      line([[sd * 0.12, 0.4], [sd * 0.25, 0.44], [sd * 0.4, 0.42], [sd * 0.54, 0.34]], 3.5); }                   // the arch of the brow
+    const ft = new THREE.CanvasTexture(fc), mt = new THREE.CanvasTexture(fm); ft.colorSpace = THREE.SRGBColorSpace; ft.anisotropy = mt.anisotropy = 8;
+    const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, color: 0xc9c1b0, roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(1, 0.92, 0.8), envMapIntensity: 0.9 });
     const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.126, 0.186, 0.19); mask.position.set(0, 0.076, 0.03); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
     for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.043, 0.109, 0.196); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
     const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.156, 0.214); mark.rotation.z = Math.PI * 1.4; head.add(mark);
-    const tear = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.07, 0.004), gold); tear.position.set(0, -0.034, 0.2); tear.rotation.x = 0.42; head.add(tear); }
+    }
   { const vn = ptex.vn.clone(); vn.repeat.set(3, 3); vn.wrapS = vn.wrapT = THREE.RepeatWrapping; vn.needsUpdate = true;
     const hoodMat = new THREE.MeshPhysicalMaterial({ color: 0xc9c1b0, roughness: 0.62, side: THREE.DoubleSide, normalMap: vn, normalScale: new THREE.Vector2(0.8, 0.8), sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.6, 0.56, 0.48) });
     const cap = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.0, 0.292], [0.05, 0.283], [0.095, 0.258], [0.122, 0.225], [0.133, 0.19]]), 32), hoodMat); cap.scale.z = 1.1; cap.castShadow = true; head.add(cap);
