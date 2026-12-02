@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.56　2026-12-02';
+const VERSION = 'v1.57　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -120,7 +120,7 @@ function init() {
   if (G.moon) { for (const k of [1, 2, 3]) Object.assign(PH[k], QUEEN.ph[k]); document.querySelector('#victory h1').textContent = QUEEN.win[0]; document.querySelector('#victory h3').textContent = QUEEN.win[1];
     // she is a caster who keeps her distance: light from the glaive, fire out of the floor, the burst round her - and only two measured strokes of the blade
     Object.assign(BATK.wave, { ph: [1, 2, 3], w: 3.6, minD: 4.5, clip: 'Spell_Simple_Shoot', speed: 0.85 }); Object.assign(BATK.rain, { ph: [1, 2, 3], w: 2.8 }); Object.assign(BATK.nova, { ph: [1, 2, 3], w: 2.0 }); Object.assign(BATK.sweep, { w: 1.1, speed: 0.7 }); Object.assign(BATK.thrust, { w: 1.0 }); BATK.aerial.w = 3.4;
-    for (const k of ['punch', 'charge', 'leap', 'gust', 'breath', 'volley', 'cage', 'cross', 'feint', 'plough', 'strafe', 'whirl', 'firewall', 'clones', 'chain']) BATK[k].ph = [];
+    for (const k of ['punch', 'charge', 'leap', 'gust', 'breath', 'volley', 'cage', 'cross', 'feint', 'plough', 'strafe', 'triwave', 'whirl', 'firewall', 'clones', 'chain']) BATK[k].ph = [];
     BATK.tide = { custom: tideAtk, minD: 0, maxD: 30, w: 3.0, ph: [3] }; BATK.maelstrom = { custom: maelAtk, minD: 0, maxD: 30, w: 2.8, ph: [3] };
     BATK.mirror = { custom: mirrorAtk, minD: 0, maxD: 30, w: 2.6, ph: [1, 2] }; BATK.bell = { custom: bellAtk, minD: 0, maxD: 30, w: 2.4, ph: [1, 2] };
     BATK.beam = { custom: beamAtk, minD: 0, maxD: 30, w: 2.4, ph: [2] }; BATK.lances = { custom: lancesAtk, minD: 0, maxD: 30, w: 2.6, ph: [2] };
@@ -606,7 +606,8 @@ const BATK = {
   rain: { custom: rainAtk, minD: 0, maxD: 30, w: 1.8, ph: [3] },
   feint: { clip: 'Sword_Attack', speed: 0.8, wind: 0.5, dmg: 38, knock: true, minD: 0, maxD: 6.6, w: 2.4, ph: [1, 2], slam: true, cut: 0.7, holdR: [0.55, 1.4] },
   plough: { custom: ploughAtk, dmg: 22, knock: true, minD: 6, maxD: 30, w: 2.6, ph: [1, 2] },
-  strafe: { custom: strafeAtk, minD: 0, maxD: 30, w: 2.4, ph: [2, 3] },
+  strafe: { custom: strafeAtk, minD: 0, maxD: 30, w: 2.4, ph: [] }, // retired
+  triwave: { custom: triwaveAtk, minD: 4.5, maxD: 30, w: 2.4, ph: [2, 3] },
   whirl: { custom: whirlAtk, minD: 0, maxD: 11, w: 2.2, ph: [2] },
   firewall: { custom: firewallAtk, minD: 3, maxD: 30, w: 1.8, ph: [2, 3], ok: () => !G.walls.some(w => w.long) },
   clones: { custom: clonesAtk, minD: 0, maxD: 30, w: 2.6, ph: [3], breakOnHit: true },
@@ -1144,7 +1145,7 @@ function warn() { // unblockable attack coming: his eyes and blade flare red, re
   fire.spawn(h.x, h.y, h.z, 0, 0, 0, 0.22, 1.5, 4, 0.2, 0.12, 0.85); G.fl.color.setRGB(1, 0.12, 0.06); G.fl.position.copy(h); G.fl.intensity = 70;
 }
 // what the player reads under the boss bar; the second value marks moves that cannot be blocked
-const MOVE = { combo: ['連　斬', 0], overhead: ['斷罪重劈', 0], thrust: ['突　刺', 0], sweep: ['迴身橫掃', 0], punch: ['重　拳', 0], heavy: ['亂　舞', 0], wave: ['劍　氣', 0], leap: ['躍　擊', 1], blink: ['影　襲', 0], nova: ['深淵爆發', 1], rain: ['地　裂', 1], volley: ['劍陣齊射', 0], cage: ['劍　牢', 1], cross: ['迴旋雙刃', 0], charge: ['衝　撞', 0], gust: ['風　壓', 0], breath: ['焚　息', 1], aerial: ['空　襲', 1], tide: ['黑　潮', 1], maelstrom: ['渦　流', 1], feint: ['遲　斬', 0], plough: ['拖劍犁地', 0], strafe: ['低空掠襲', 1], whirl: ['火翼旋風', 1], firewall: ['火牆分場', 1], clones: ['影分身', 0], chain: ['連續瞬斬', 0], mirror: ['鏡月步', 0], bell: ['鐘聲震波', 1], beam: ['指針光束', 1], lances: ['十字聖槍', 1], tsunami: ['潮汐巨浪', 1], blackrain: ['黑　雨', 1] };
+const MOVE = { combo: ['連　斬', 0], overhead: ['斷罪重劈', 0], thrust: ['突　刺', 0], sweep: ['迴身橫掃', 0], punch: ['重　拳', 0], heavy: ['亂　舞', 0], wave: ['劍　氣', 0], leap: ['躍　擊', 1], blink: ['影　襲', 0], nova: ['深淵爆發', 1], rain: ['地　裂', 1], volley: ['劍陣齊射', 0], cage: ['劍　牢', 1], cross: ['迴旋雙刃', 0], charge: ['衝　撞', 0], gust: ['風　壓', 0], breath: ['焚　息', 1], aerial: ['空　襲', 1], tide: ['黑　潮', 1], maelstrom: ['渦　流', 1], feint: ['遲　斬', 0], plough: ['拖劍犁地', 0], strafe: ['低空掠襲', 1], triwave: ['烈焰三連斬', 0], whirl: ['火翼旋風', 1], firewall: ['火牆分場', 1], clones: ['影分身', 0], chain: ['連續瞬斬', 0], mirror: ['鏡月步', 0], bell: ['鐘聲震波', 1], beam: ['指針光束', 1], lances: ['十字聖槍', 1], tsunami: ['潮汐巨浪', 1], blackrain: ['黑　雨', 1] };
 function swordFx(pos, k = 1) { const c = boss.glowC; fire.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.3, 0.3 * k, c[0], c[1], c[2], 0.6, 0, 0, -0.6); }
 // One wing beat, the way a large flier does it: a long powered down-stroke with the wing fully spread and the tips
 // trailing upward, then a quicker up-stroke with the wing half folded and the tips trailing down.  s = 0..1 through the beat.
@@ -1325,6 +1326,17 @@ function ploughAtk(dt, d, toP) { // he drags the point of the sword along the fl
   else { v.t += dt; B.yaw = turn(B.yaw, toP, 3 * dt); if (v.t > 1.7) return true; }
 }
 // ---- the knight, second form
+function triwaveAtk(dt, d, toP) { // three cuts where he stands, and each throws a blade of fire along the floor: one wide to the left, one wide to the right, and the last, faster, straight at you
+  const B = boss, v = B.av, T = [0.7, 1.25, 1.85], OFF = [-0.42, 0.42, 0], CL = ['Sword_Regular_A', 'Sword_Regular_B', 'Sword_Regular_C'];
+  if (!v.s) { v.s = 1; v.n = 0; v.w = -1; sfx.whoosh(0.6, 80, 400, 0.6); }
+  B.yaw = turn(B.yaw, toP, 4 * dt);
+  for (let i = 0; i < 3; i++) if (v.w < i && B.at > T[i] - 0.34) { v.w = i; play(B.A, CL[i], { fade: 0.12, speed: 1.25 }); const t2 = B.A.bt; fire.spawn(t2.x, t2.y, t2.z, 0, 0, 0, 0.2, 0.8, 4, 2, 0.6, 1); sfx.glint(); }
+  B.trailOn = B.at > T[Math.min(v.n, 2)] - 0.16 && v.n < 3;
+  while (v.n < 3 && B.at > T[v.n]) { const i = v.n++, yaw = toP + OFF[i], dir = fwdOf(yaw, new V3()), m = crescent(), c = B.glowC; m.material.uniforms.uC.value.setRGB(c[0] * 2, c[1] * 2, c[2] * 2); m.rotation.y = yaw; if (i === 2) m.scale.multiplyScalar(1.25); scene.add(m);
+    const pos = dir.clone().multiplyScalar(2.6).add(B.pos); pos.y = 0; projectiles.push({ m, pos, dir, speed: i === 2 ? 23 : 16, life: 2.4, hit: false });
+    sfx.smp(['swing_01', 'swing_02', 'swing_03'], 1, 0.6); sfx.fire(0.45, 0.9); sfx.smp(['spell_fire_01', 'spell_fire_02'], 0.9, 0.85 + i * 0.1); shake(i === 2 ? 0.3 : 0.18, B.pos); vfx.burst(pos, 1.3, G.fxC(), 0, true); }
+  if (B.at > 2.45) return true;
+}
 function strafeAtk(dt, d, toP) { // two passes the length of the hall, a man's height off the floor, laying a wall of fire under him each time
   const B = boss, P = player, v = B.av; B.atk.hit = true;
   if (!v.s) { v.s = 1; v.pass = 0; play(B.A, 'NinjaJump_Start', { fade: 0.3, speed: 0.9 }); B.wingF = 1; warn(); }
