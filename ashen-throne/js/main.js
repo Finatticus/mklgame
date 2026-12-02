@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.59　2026-12-02';
+const VERSION = 'v1.60　2026-12-02';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -597,11 +597,17 @@ const BATK = {
   twin: { clip: 'Sword_Regular_Combo', speed: 0.95, wind: 0.6, dmg: 18, minD: 0, maxD: 5.8, w: 2.4, ph: [1, 2, 3], maxW: 2 },                    // two quick cuts and out
   stepcut: { clip: 'Sword_Regular_C', speed: 0.85, wind: 0.55, dmg: 26, minD: 5, maxD: 10, w: 2.6, ph: [1, 2, 3], lunge: 7, cut: 0.6 },           // a long step in behind a level cut
   crush: { clip: 'Sword_Heavy_Combo', speed: 0.95, wind: 0.7, dmg: 27, knock: true, minD: 0, maxD: 6.4, w: 2.2, ph: [1], maxW: 2 },              // two heavy blows, before he has the whole flurry
-  dthrust: { clip: 'Sword_Dash', speed: 0.9, wind: 0.55, dmg: 28, knock: true, minD: 3.5, maxD: 9, w: 2.0, ph: [2, 3], lunge: 8, holdR: [0.35, 0.9] }, // the point is held back, then sent
+  dthrust: { clip: 'Sword_Dash', speed: 0.9, wind: 0.55, dmg: 28, knock: true, minD: 3.5, maxD: 9, w: 2.0, ph: [1, 2, 3], lunge: 8, holdR: [0.35, 0.9] }, // the point is held back, then sent
   flank: { custom: flankAtk, steel: true, dmg: 20, minD: 0, maxD: 7, w: 3.0, ph: [1, 2, 3] },
-  pass: { custom: passAtk, steel: true, dmg: 24, knock: true, minD: 3, maxD: 12, w: 2.8, ph: [2, 3] },
+  pass: { custom: passAtk, steel: true, dmg: 24, knock: true, minD: 3, maxD: 12, w: 2.8, ph: [1, 2, 3] },
   retreat: { custom: retreatAtk, steel: true, dmg: 22, minD: 0, maxD: 5.5, w: 2.6, ph: [1, 2, 3] },
   whirlwind: { custom: whirlwindAtk, steel: true, dmg: 17, minD: 0, maxD: 7, w: 3.0, ph: [1, 2, 3] },
+  jumpcut: { custom: jumpcutAtk, steel: true, who: 'k', dmg: 32, knock: true, minD: 3, maxD: 11, w: 2.8, ph: [1, 2, 3] },
+  brawl: { custom: brawlAtk, steel: true, who: 'k', dmg: 16, minD: 0, maxD: 5.5, w: 2.8, ph: [1, 2, 3] },
+  chop: { custom: chopAtk, steel: true, who: 'k', dmg: 24, minD: 0, maxD: 6.5, w: 2.6, ph: [2, 3] },
+  poke3: { custom: poke3Atk, steel: true, who: 'q', dmg: 16, minD: 2.5, maxD: 9, w: 3.0, ph: [1, 2, 3] },
+  vault: { custom: vaultAtk, steel: true, who: 'q', dmg: 22, minD: 3, maxD: 11, w: 2.6, ph: [1, 2, 3] },
+  spin: { custom: spinAtk, steel: true, who: 'q', dmg: 20, minD: 0, maxD: 7, w: 2.8, ph: [1, 2, 3] },
   wave: { clip: 'Sword_Regular_B', speed: 0.5, wind: 0.6, dmg: 16, minD: 8, maxD: 30, w: 3, ph: [2, 3], proj: true },
   leap: { custom: leapAtk, dmg: 30, knock: true, unb: true, minD: 7, maxD: 30, w: 2.6, ph: [2, 3] },
   blink: { custom: blinkAtk, minD: 0, maxD: 30, w: 2.2, ph: [3] },
@@ -721,7 +727,7 @@ function buildBoss() {
   const light = new THREE.PointLight(0xffffff, 14, 16, 2); light.position.y = moonB ? 1.9 : 0.8; A.sword.group.add(light);
   parts.forEach((p, i) => { const a = i * 2.4 + 0.7, d = (3.2 + i * 0.9) * A.unit / A.scale * 2.4; p.userData.home = p.position.clone(); p.userData.hq = p.quaternion.clone(); p.userData.off = new V3(Math.sin(a) * d, -0.35 * d, Math.cos(a) * d * 0.8 + d * 0.5); p.userData.ax = new V3(Math.sin(a * 1.7), 0.4, Math.cos(a * 1.3)).normalize(); p.userData.spin = 5 + i * 1.3; });
   for (const n of Object.values(BATK)) if (n.clip) analyze(A, n.clip);
-  analyze(A, 'Sword_Attack');
+  for (const n of ['Sword_Attack', 'Sword_Regular_A', 'Sword_Regular_B', 'Sword_Regular_C', 'Sword_Dash', 'Punch_Jab', 'Punch_Cross', 'Melee_Hook', 'TreeChopping_Loop']) analyze(A, n);
   { const sw = A.swing; if (sw.Shield_Dash) sw.Shield_Dash.wins = [[0.3, 0.62]]; if (sw.Sword_Attack) sw.Sword_Attack.wins = [sw.Sword_Attack.wins[0]]; } // measured by blade speed, two clips came out wrong: the shoulder charge 'hit' in its first frames, before he had moved, and the overhead cut hit a second time on the way back up
   boss = { A, pos: new V3(), yaw: 0, r: 1.25, joint, glow, light, plates: [...A.mats, plate, skirt], crackI: 0.05, glowC: [0.5, 0.8, 1.9], trail: new Trail(scene, 0xffffff, 0.3, 60), cape: moonB ? new Cape(scene, 2.0, 4.2, 0xe8dfca, 10, 16) : new Cape(scene, 2.4, 3.8, 0x3a0909, 10, 16), postureMax: 100, grow: 1, parts, soul: 1, asm: 1, capeK: 1, ench: 1, swordK: 1, headG: head, back, halo, haloGlow, wings, wounds, woundGlow, rift, riftGlow, riftLight, wingSkin, wf: 0, wb: 0, hoverY: 0, haloA: 0, haloSpin: 1, haloR: null, haloLow: 0, roarT: 0, bladeGlow, x2, x3, hipsG: hips, pauld: parts.slice(1, 3), form: 1 };
   boss.wingC0 = [0.3, 0.11, 0.085]; boss.wingC1 = [0.04, 0.015, 0.015]; boss.wingE = 0.025; boss.haloK = 1; boss.wingBone = wingBone;
@@ -753,13 +759,13 @@ function endBossAtk(extra = 0) {
   // sometimes a string does not end where you expect: if you are still in his face he flows straight into a finisher
   // a blow is rarely alone: while you stay in reach he flows from one cut into the next - two in a row at first, three once he has changed - and only a guard held true breaks the string
   { const d = dist2(B.pos, player.pos), n = B.chainN || 0, steel = last && !isSpell(last) && !extra;
-    const nx = steel && !bonus && player.state !== 'dead' && n < [0, 3, 4, 5][B.phase] && Math.random() < [0, 0.88, 0.93, 0.96][B.phase] ? Object.values(BATK).filter(a => !isSpell(a) && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
+    const nx = steel && !bonus && player.state !== 'dead' && n < [0, 3, 4, 5][B.phase] && Math.random() < [0, 0.88, 0.93, 0.96][B.phase] ? Object.values(BATK).filter(a => !isSpell(a) && mine(a) && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
     if (nx.length) { B.chainN = n + 1; let tot = nx.reduce((q, a) => q + a.w, 0), r = Math.random() * tot, pick = nx[0]; for (const a of nx) { r -= a.w; if (r <= 0) { pick = a; break; } } startBossAtk(pick); }
     else B.chainN = 0; }
 }
 function pickAtk(d) {
   const B = boss, nsp = Object.values(BATK).filter(a => isSpell(a) && a.ph.includes(B.phase)).length, recent = (B.spells || []).slice(-Math.max(0, Math.min(2, nsp - 1))); // a form with only a few spells cannot wait for two others
-  const c = Object.values(BATK).filter(a => a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && a !== B.last && !recent.includes(a) && (!a.ok || a.ok()));
+  const c = Object.values(BATK).filter(a => mine(a) && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && a !== B.last && !recent.includes(a) && (!a.ok || a.ok()));
   { const spell = isSpell, steel = c.filter(a => !spell(a)); // after any spell the next thing is a blow you can guard, if you are in reach of one; and blade-work is weighted up throughout
     if (steel.length && B.last && spell(B.last)) { c.length = 0; c.push(...steel); }
     else if ((B.steelN || 0) >= 4) { const sp2 = c.filter(spell); if (sp2.length) { c.length = 0; c.push(...sp2); } } } // and after a run of steel, a spell, so the two are always woven together
@@ -783,9 +789,9 @@ function bossLogic(dt) {
       B.reactCd = (B.reactCd || 0) - dt; B.farT = d > 13 ? (B.farT || 0) + dt : 0;
       if (B.reactCd <= 0) { // he answers what you do
         const behind = Math.abs(angDiff(B.yaw, toP)) > 2.0;
-        if (P.state === 'drink' && P.t < 0.5 && d < 16) { B.reactCd = 5; startBossAtk(d > 6.5 ? BATK.thrust : BATK.punch); break; }      // drinking in front of him is punished
-        if (behind && d < 5.5 * B.grow) { B.reactCd = 3; startBossAtk(BATK.sweep); B.atk.spin = true; break; }                              // no camping behind his back
-        if (B.farT > 3.2) { B.reactCd = 4; B.farT = 0; startBossAtk(B.q ? (B.phase >= 2 && Math.random() < 0.6 ? BATK.aerial : BATK.wave) : B.phase >= 2 ? (Math.random() < 0.5 ? BATK.leap : BATK.aerial) : (Math.random() < 0.5 ? BATK.thrust : BATK.charge)); break; } // keep away and he comes to you
+        if (P.state === 'drink' && P.t < 0.5 && d < 16) { B.reactCd = 5; startBossAtk(B.q ? (d > 6.5 ? BATK.thrust : BATK.quick) : (d > 6.5 ? BATK.charge : BATK.punch)); break; }      // drinking in front of him is punished
+        if (behind && d < 5.5 * B.grow) { B.reactCd = 3; if (B.q) startBossAtk(BATK.spin); else { startBossAtk(BATK.sweep); B.atk.spin = true; } break; }                              // no camping behind his back
+        if (B.farT > 3.2) { B.reactCd = 4; B.farT = 0; startBossAtk(B.q ? (B.phase >= 2 && Math.random() < 0.6 ? BATK.aerial : BATK.wave) : B.phase >= 2 ? (Math.random() < 0.5 ? BATK.leap : BATK.aerial) : (Math.random() < 0.5 ? BATK.jumpcut : BATK.charge)); break; } // keep away and he comes to you
       }
       if (B.cd <= 0) { const a = pickAtk(d); if (a) { startBossAtk(a); break; } }
       if (d > (B.loco === 'Walk_Loop' ? 3.6 : 4.6)) { bMove(B.yaw, ph.walk, dt); if (B.mv.hover > 0.5 || B.q) bLoco(B.q ? 'Idle_Loop' : 'Sword_Idle', 0.7); else bLoco('Walk_Loop', ph.walk / 3.3); B.stepT -= dt; if (B.stepT <= 0 && B.mv.hover < 0.5 && !B.q) { B.stepT = B.phase === 3 ? 0.42 : 0.62; sfx.step(clamp(0.5 - d * 0.02, 0.1, 0.5)); G.trauma = Math.max(G.trauma, clamp(0.22 - d * 0.012, 0, 0.2)); } }
@@ -1029,7 +1035,7 @@ function bossPost(dt) {
   if (B.state !== 'atk' || !B.trailOn || B.atk.hit) return;
   const def = B.atk.def; let pt = null;
   const wn = B.atk.sw && B.atk.wi >= 0 ? B.atk.sw.wins[B.atk.wi] : null, prog = wn && B.atk.action ? clamp((B.atk.action.time - wn[0]) / (wn[1] - wn[0]), 0, 1) : 1; // how far through the cutting part of the swing he is
-  if (def.fist) { if (prog > 0.4 && dist2(B.pos, P.pos) < 3.6 && Math.abs(angDiff(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z))) < 1.0) pt = tmp.copy(P.pos).setY(1.3).clone(); }
+  if (def.fist || B.atk.fist) { if (prog > 0.4 && dist2(B.pos, P.pos) < 3.6 && Math.abs(angDiff(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z))) < 1.0) pt = tmp.copy(P.pos).setY(1.3).clone(); }
   else if (P.y < 1.0) { pt = bladeTouch(B.A, P, 0.85, 2.05);
     // the sword is huge and often passes over a man's head: if you are inside its sweep and in front of him, it connects
     // - but only once the blade has actually come round to you: its point on your side of him and down out of the air, or the cut all but finished.  A guard or a parry can only meet a blow that has arrived.
@@ -1155,7 +1161,7 @@ function warn() { // unblockable attack coming: his eyes and blade flare red, re
   fire.spawn(h.x, h.y, h.z, 0, 0, 0, 0.22, 1.5, 4, 0.2, 0.12, 0.85); G.fl.color.setRGB(1, 0.12, 0.06); G.fl.position.copy(h); G.fl.intensity = 70;
 }
 // what the player reads under the boss bar; the second value marks moves that cannot be blocked
-const MOVE = { combo: ['連　斬', 0], overhead: ['斷罪重劈', 0], thrust: ['突　刺', 0], sweep: ['迴身橫掃', 0], punch: ['重　拳', 0], heavy: ['亂　舞', 0], wave: ['劍　氣', 0], leap: ['躍　擊', 1], blink: ['影　襲', 0], nova: ['深淵爆發', 1], rain: ['地　裂', 1], volley: ['劍陣齊射', 0], cage: ['劍　牢', 1], cross: ['迴旋雙刃', 0], charge: ['衝　撞', 0], gust: ['風　壓', 0], breath: ['焚　息', 1], aerial: ['空　襲', 1], tide: ['黑　潮', 1], maelstrom: ['渦　流', 1], feint: ['遲　斬', 0], plough: ['拖劍犁地', 0], strafe: ['低空掠襲', 1], flank: ['影步連斬', 0], pass: ['穿身斬', 0], retreat: ['退步斬', 0], whirlwind: ['疾風連斬', 0], quick: ['迅　斬', 0], backhand: ['反手斬', 0], twin: ['雙連斬', 0], stepcut: ['踏前斬', 0], crush: ['重二連', 0], dthrust: ['遲　刺', 0], triwave: ['烈焰三連斬', 0], whirl: ['火翼旋風', 1], firewall: ['火牆分場', 1], clones: ['影分身', 0], chain: ['連續瞬斬', 0], mirror: ['鏡月步', 0], bell: ['鐘聲震波', 1], beam: ['指針光束', 1], lances: ['十字聖槍', 1], tsunami: ['潮汐巨浪', 1], blackrain: ['黑　雨', 1] };
+const MOVE = { combo: ['連　斬', 0], overhead: ['斷罪重劈', 0], thrust: ['突　刺', 0], sweep: ['迴身橫掃', 0], punch: ['重　拳', 0], heavy: ['亂　舞', 0], wave: ['劍　氣', 0], leap: ['躍　擊', 1], blink: ['影　襲', 0], nova: ['深淵爆發', 1], rain: ['地　裂', 1], volley: ['劍陣齊射', 0], cage: ['劍　牢', 1], cross: ['迴旋雙刃', 0], charge: ['衝　撞', 0], gust: ['風　壓', 0], breath: ['焚　息', 1], aerial: ['空　襲', 1], tide: ['黑　潮', 1], maelstrom: ['渦　流', 1], feint: ['遲　斬', 0], plough: ['拖劍犁地', 0], strafe: ['低空掠襲', 1], jumpcut: ['躍空斬', 0], brawl: ['拳劍連打', 0], chop: ['劈砸連環', 0], poke3: ['點水三刺', 0], vault: ['撐竿躍斬', 0], spin: ['月輪旋舞', 0], flank: ['影步連斬', 0], pass: ['穿身斬', 0], retreat: ['退步斬', 0], whirlwind: ['疾風連斬', 0], quick: ['迅　斬', 0], backhand: ['反手斬', 0], twin: ['雙連斬', 0], stepcut: ['踏前斬', 0], crush: ['重二連', 0], dthrust: ['遲　刺', 0], triwave: ['烈焰三連斬', 0], whirl: ['火翼旋風', 1], firewall: ['火牆分場', 1], clones: ['影分身', 0], chain: ['連續瞬斬', 0], mirror: ['鏡月步', 0], bell: ['鐘聲震波', 1], beam: ['指針光束', 1], lances: ['十字聖槍', 1], tsunami: ['潮汐巨浪', 1], blackrain: ['黑　雨', 1] };
 function swordFx(pos, k = 1) { const c = boss.glowC; fire.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.3, 0.3 * k, c[0], c[1], c[2], 0.6, 0, 0, -0.6); }
 // One wing beat, the way a large flier does it: a long powered down-stroke with the wing fully spread and the tips
 // trailing upward, then a quicker up-stroke with the wing half folded and the tips trailing down.  s = 0..1 through the beat.
@@ -1339,13 +1345,16 @@ function ploughAtk(dt, d, toP) { // he drags the point of the sword along the fl
 // ---- strings of steel.  Not one clip played through but a written sequence: each step is a cut, or a movement, or both,
 // and between the cuts he is somewhere else - at your flank, through you and behind you, a step out of reach and back in.
 const isSpell = a => !!((a.custom && !a.steel) || a.proj);
+const WHO = { k: ['overhead', 'feint', 'sweep', 'heavy', 'crush', 'punch', 'charge', 'stepcut', 'retreat', 'jumpcut', 'brawl', 'chop'], q: ['combo', 'thrust', 'dthrust', 'quick', 'backhand', 'twin', 'flank', 'pass', 'whirlwind', 'poke3', 'vault', 'spin'] };
+const mine = a => { if (a.who === undefined) { const k = Object.keys(BATK).find(n => BATK[n] === a); a.who = WHO.k.includes(k) ? 'k' : WHO.q.includes(k) ? 'q' : ''; } return !a.who || a.who === (boss.q ? 'q' : 'k'); };
 function runString(dt, d, toP, steps) {
   const B = boss, P = player, v = B.av, a = B.atk; if (v.i == null) { v.i = 0; v.ph = 0; }
   const st = steps[v.i]; if (!st) return true;
   const go = (to, T) => { const r = Math.hypot(to.x, to.z); if (r > ARENA_R - 1) to.multiplyScalar((ARENA_R - 1) / r); to.y = 0; v.mv = { from: B.pos.clone().setY(0), to, t: 0, T }; };
-  if (v.ph === 0) { v.ph = 1; v.t = 0; a.hit = false; a.wi = -1; v.mv = null; v.gl = false; v.thr = false;
+  if (v.ph === 0) { v.ph = 1; v.t = 0; a.hit = false; a.wi = -1; v.mv = null; v.gl = false; v.thr = false; a.fist = !!st.fist; v.hp = null; B.pos.y = 0;
     if (st.move) { go(st.move(), st.mt || 0.22); dustBurst(B.pos, 12, 3.5); sfx.whoosh(0.7, 200, 900, 0.22); if (world.ripple) world.ripple(B.pos.x, B.pos.z, 1.4); }
-    if (st.clip) { a.sw = B.A.swing[st.clip]; a.action = play(B.A, st.clip, { fade: st.fade == null ? 0.1 : st.fade, speed: st.sp * (st.wind || 1) }); } }
+    if (st.clip) { a.sw = B.A.swing[st.clip]; a.action = play(B.A, st.clip, { fade: st.fade == null ? 0.1 : st.fade, speed: st.sp * (st.wind || 1) }); }
+    if (st.hop) { const back = fwdOf(Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z), new V3()); v.hp = { from: B.pos.clone().setY(0), to: back.multiplyScalar(2.7).add(P.pos).setY(0) }; dustBurst(B.pos, 16, 4); sfx.whoosh(0.8, 120, 600, 0.5); } } // off the ground and down on top of you
   v.t += dt;
   if (v.mv) { const m = v.mv; m.t += dt; const k = Math.min(1, m.t / m.T), e = k * (2 - k); B.pos.lerpVectors(m.from, m.to, e); if (k >= 1) v.mv = null; else if (Math.random() < 0.6) dustBurst(B.pos, 2, 1.5); }
   if (!st.clip) { B.yaw = turn(B.yaw, toP, 14 * dt); if (!v.mv) { v.i++; v.ph = 0; } return; }
@@ -1354,6 +1363,7 @@ function runString(dt, d, toP, steps) {
   const lead = (w[0] - tc) / Math.max(act.timeScale, 0.05); B.windup = inW ? 1 : clamp(1 - lead / 0.7, 0, 1);
   if (!v.gl && lead < 0.26) { v.gl = true; const t2 = B.A.bt; fire.spawn(t2.x, t2.y, t2.z, 0, 0, 0, 0.14, 0.9, 3, 2.7, 2.3, 0.9); sfx.glint(); }
   if (!inW && tc < w[0] && !v.thr) B.yaw = turn(B.yaw, toP, (st.turn == null ? 9 : st.turn) * dt);
+  if (v.hp) { const k = clamp(tc / Math.max(w[0], 0.05), 0, 1); B.pos.lerpVectors(v.hp.from, v.hp.to, k * k * (3 - 2 * k)); B.pos.y = Math.sin(k * Math.PI) * st.hop; if (k >= 1) { v.hp = null; B.pos.y = 0; dustBurst(B.pos, 20, 5); shake(0.3, B.pos); } }
   if (st.lunge && tc < w[1] && lead < 0.3 && d > 3.1) bMove(B.yaw, st.lunge, dt);
   if (inW && a.wi !== 0) { a.wi = 0; a.hit = false; sfx.smp(['swing_01', 'swing_02', 'swing_03'], 1, 0.6 + 0.1 * v.i); sfx.whoosh(0.45, 140, 800, 0.3);
     if (st.through) { v.thr = true; go(fwdOf(B.yaw, new V3()).multiplyScalar(Math.min(d + 4.6, 10)).add(B.pos), Math.max(0.26, (w[1] - w[0]) / sp)); } } // straight through where you stand and out the other side
@@ -1368,8 +1378,25 @@ function flankAtk(dt, d, toP) { // a cut, and he is at your left; a cut, and he 
 function passAtk(dt, d, toP) { // he goes through you with the point, turns behind you and comes through again, and the third time the blade comes down
   return runString(dt, d, toP, [{ clip: 'Sword_Dash', sp: 1.0, wind: 0.5, fade: 0.3, through: true }, { clip: 'Sword_Dash', sp: 1.25, wind: 0.85, through: true, turn: 16 }, { clip: 'Sword_Attack', sp: 1.1, wind: 0.8, turn: 16, lunge: 9, tail: 0.18, after: slamFx }]);
 }
-function retreatAtk(dt, d, toP) { // he gives ground - a long step back out of your reach - and the instant you follow he is back in with three
-  return runString(dt, d, toP, [{ move: () => fwdOf(boss.yaw + Math.PI, new V3()).multiplyScalar(5.5).add(boss.pos), mt: 0.26 }, { clip: 'Sword_Regular_C', sp: 1.05, wind: 0.6, lunge: 17 }, { clip: 'Sword_Regular_A', sp: 1.2, lunge: 5 }, { clip: 'Sword_Regular_B', sp: 1.3, lunge: 5, tail: 0.14 }]);
+// -- the Ashen King's own: weight.  He leaves the ground, he uses his fist and the pommel, he chops like a man splitting wood.
+function jumpcutAtk(dt, d, toP) { return runString(dt, d, toP, [{ clip: 'Sword_Attack', sp: 0.85, wind: 0.5, fade: 0.25, hop: 3.4, tail: 0.22, after: slamFx }]); }
+function brawlAtk(dt, d, toP) { return runString(dt, d, toP, [{ clip: 'Punch_Jab', fist: true, sp: 1.1, wind: 0.55, fade: 0.25, lunge: 5 }, { clip: 'Punch_Cross', fist: true, sp: 1.15, lunge: 4 }, { clip: 'Melee_Hook', fist: true, sp: 1.0, lunge: 3 }, { clip: 'Sword_Attack', sp: 1.15, wind: 0.85, lunge: 6, tail: 0.2, after: slamFx }]); }
+function chopAtk(dt, d, toP) { return runString(dt, d, toP, [{ clip: 'TreeChopping_Loop', sp: 1.0, wind: 0.6, fade: 0.25, lunge: 5 }, { clip: 'Sword_Attack', sp: 1.2, wind: 0.9, lunge: 6, after: slamFx }, { clip: 'TreeChopping_Loop', sp: 1.25, lunge: 5 }, { clip: 'Sword_Attack', sp: 1.3, wind: 0.9, lunge: 6, tail: 0.2, after: slamFx }]); }
+function retreatAtk(dt, d, toP) { // he gives ground - a long step back out of your reach - and the instant you follow he is back in
+  return runString(dt, d, toP, [{ move: () => fwdOf(boss.yaw + Math.PI, new V3()).multiplyScalar(5.5).add(boss.pos), mt: 0.26 }, { clip: 'Sword_Regular_C', sp: 1.05, wind: 0.6, lunge: 17 }, { clip: 'Sword_Attack', sp: 1.2, wind: 0.9, lunge: 7, tail: 0.2, after: slamFx }]);
+}
+// -- the Saint's own: reach and turning.  The point of the glaive, the whole length of it going round, the shaft planted to vault on.
+function poke3Atk(dt, d, toP) { return runString(dt, d, toP, [{ clip: 'Sword_Dash', sp: 1.25, wind: 0.5, fade: 0.25, lunge: 7, tail: 0.02 }, { clip: 'Sword_Dash', sp: 1.5, lunge: 7, tail: 0.02 }, { clip: 'Sword_Dash', sp: 1.7, lunge: 9, tail: 0.14 }]); }
+function vaultAtk(dt, d, toP) { return runString(dt, d, toP, [{ clip: 'Sword_Regular_B', sp: 0.9, wind: 0.35, fade: 0.2, hop: 3.8 }, { clip: 'Sword_Regular_A', sp: 1.25, lunge: 4 }, { clip: 'Sword_Dash', sp: 1.25, wind: 0.9, lunge: 8, tail: 0.15 }]); }
+function spinAtk(dt, d, toP) { // the glaive held out at arm's length and she turns under it, twice round, three times in her last form, walking it into you
+  const B = boss, P = player, v = B.av, sw = B.A.swing.Sword_Regular_B;
+  if (!v.s) { v.s = 1; v.a = 0; v.hitA = -9; v.act = play(B.A, 'Sword_Regular_B', { fade: 0.25, speed: 0.001, start: (sw.wins[0][0] + sw.wins[0][1]) / 2 }); v.dirS = Math.random() < 0.5 ? 1 : -1; sfx.whoosh(0.7, 100, 500, 0.5); v.av0 = B.av; }
+  v.spin = true; v.act.timeScale = 0.001;
+  if (B.at < 0.5) { B.yaw = turn(B.yaw, toP, 6 * dt); B.windup = B.at / 0.5; if (!v.gl && B.at > 0.25) { v.gl = true; const t2 = B.A.bt; fire.spawn(t2.x, t2.y, t2.z, 0, 0, 0, 0.14, 0.9, 3, 2.7, 2.3, 0.9); sfx.glint(); } return; }
+  const turns = B.phase === 3 ? 3 : 2, w = 13 + 2 * B.phase, da = w * dt; v.a += da; B.yaw += da * v.dirS; B.trailOn = true; B.windup = 1; if (d > 2.6) bMove(toP, 4.6, dt);
+  if (Math.floor(v.a / Math.PI) !== Math.floor((v.a - da) / Math.PI)) { sfx.smp(['swing_01', 'swing_02', 'swing_03'], 0.9, 0.8); sfx.whoosh(0.4, 200, 900, 0.2); if (world.ripple) world.ripple(B.pos.x, B.pos.z, 1.5); }
+  if (d < 4.7 && P.y < 1.0 && v.a - v.hitA > 2.6 && Math.abs(angDiff(B.yaw, toP)) < 0.55) { v.hitA = v.a; hurtPlayer((B.atk.def.dmg || 20) * PH[B.phase].dmg, B.pos, { melee: true, point: tmp.copy(P.pos).setY(1.3).clone() }); }
+  if (v.a > turns * Math.PI * 2) { B.trailOn = false; if (!v.end) { v.end = B.at; play(B.A, 'Idle_Loop', { loop: true, fade: 0.25 }); } if (B.at - v.end > 0.25) return true; }
 }
 function whirlwindAtk(dt, d, toP) { // cut after cut, each quicker than the last, walking you backwards; the last one is brought down with both hands
   const v = boss.av; if (!v.steps) { v.steps = []; const n = 3 + boss.phase; for (let i = 0; i < n; i++) v.steps.push({ clip: i % 2 ? 'Sword_Regular_B' : 'Sword_Regular_A', sp: 0.95 + 0.14 * i, wind: i ? 1 : 0.45, fade: i ? 0.08 : 0.3, lunge: 6, tail: 0.03 }); v.steps.push({ clip: 'Sword_Attack', sp: 1.15, wind: 0.8, lunge: 8, tail: 0.2, after: slamFx }); }
@@ -1496,14 +1523,21 @@ function lancesAtk(dt) { // lances of light, drawn on the floor before they fall
     play(B.A, 'Spell_Simple_Shoot', { fade: 0.1 }); v.n++; }
   if (B.at > 0.4 + 1.3 + 1.15 + 1.0) return true;
 }
-function tsunamiAtk(dt, d, toP) { // the whole pool leans back behind her and then comes down the hall as one wave, taller than a man, wall to wall
+// a wave that comes from the far wall: it rises there, where you can see it, and crosses the whole hall toward you
+function farWave(dir, speed, hk, dmg) { const R0 = 44.5, o = new V3(-Math.sin(dir) * (ARENA_R + 3 + R0), 0, -Math.cos(dir) * (ARENA_R + 3 + R0)), w = G.tide && G.tide.wave(o, speed, R0 + 2 * ARENA_R + 10, { r0: R0, hk }); if (w) w.dmg = dmg; return w; }
+function swell(dir, k) { // the water piling up against the wall it will come from: spray, ripples, the floor trembling
+  const cx = -Math.sin(dir) * (ARENA_R - 1), cz = -Math.cos(dir) * (ARENA_R - 1), sx = Math.cos(dir), sz = -Math.sin(dir);
+  for (let n = 0; n < 3; n++) { const u = rnd(-13, 13), b = Math.abs(u) * Math.abs(u) / 26; G.real.mist(cx + sx * u + Math.sin(dir) * b, rnd(0.4, 1.2 + 2.6 * k), cz + sz * u + Math.cos(dir) * b, rnd(2.2, 3.8), rnd(0.8, 1.4), 0.22); if (world.ripple && Math.random() < 0.5) world.ripple(cx + sx * u + Math.sin(dir) * (b + rnd(0, 4)), cz + sz * u + Math.cos(dir) * (b + rnd(0, 4)), 1.6); }
+  G.trauma = Math.max(G.trauma, 0.06 + 0.1 * k);
+}
+function tsunamiAtk(dt, d, toP) { // the whole pool leans back to the wall behind her and then comes down the hall as one wave, taller than a man, wall to wall
   const B = boss, v = B.av; B.atk.hit = true;
-  if (!v.s) { v.s = 1; v.dir = toP; play(B.A, 'Spell_Simple_Idle_Loop', { loop: true, fade: 0.3 }); warn(); sfx.whoosh(1, 30, 160, 2.4); sfx.bell(0.5, 55); }
+  if (!v.s) { v.s = 1; v.dir = toP; play(B.A, 'Spell_Simple_Idle_Loop', { loop: true, fade: 0.3 }); warn(); sfx.whoosh(1, 30, 160, 2.4); sfx.bell(0.5, 55); sfx.boom(0.4); ctext('巨　浪　將　至', 'bad'); }
   B.yaw = turn(B.yaw, v.dir, 3 * dt);
-  if (!v.done) { B.coc = Math.min(0.42, (B.coc || 0) + dt * 0.35); G.trauma = Math.max(G.trauma, 0.12); if (world.ripple && Math.random() < 0.4) world.ripple(B.pos.x + rnd(-8, 8), B.pos.z + rnd(-8, 8), 1.4); }
-  if (!v.done && B.at > 1.6) { v.done = true; play(B.A, 'Spell_Simple_Shoot', { fade: 0.1 }); const o = new V3(B.pos.x - Math.sin(v.dir) * 46, 0, B.pos.z - Math.cos(v.dir) * 46), w = G.tide && G.tide.wave(o, 13, 80, { r0: 44.5, hk: 1.75 }); if (w) w.dmg = 30; shake(0.7); sfx.boom(0.7); sfx.splash(0.6); }
+  if (!v.done) { B.coc = Math.min(0.42, (B.coc || 0) + dt * 0.35); swell(v.dir, clamp(B.at / 1.5, 0, 1)); }
+  if (!v.done && B.at > 1.5) { v.done = true; play(B.A, 'Spell_Simple_Shoot', { fade: 0.1 }); farWave(v.dir, 10.5, 1.75, 30); shake(0.6); sfx.boom(0.7); sfx.splash(0.6); sfx.whoosh(1, 40, 260, 3); }
   if (v.done) B.coc = Math.max(0, (B.coc || 0) - dt);
-  if (B.at > 4.4) { B.coc = 0; return true; }
+  if (B.at > 4.2) { B.coc = 0; return true; }
 }
 function blackRainAtk(dt, d, toP) { // it rains black, everywhere, and the rain eats at you.  Only where the moon still falls through is it dry - and the moon does not keep still
   const B = boss, P = player, v = B.av, S = G.safe, T0 = 1.4, T1 = 7.6; B.atk.hit = true;
@@ -1643,12 +1677,12 @@ function skipTrans() { // run the rest of a transformation at once, in silence
   while (B.state === 'trans' && n++ < 4000) { G.fakeNow = (G.fakeNow || performance.now()) + 33; tick(1 / 30, G.fakeNow, true); }
   G.manual = was; G.hitstop = 0; G.slowT = 0; G.last = performance.now(); if (G.cine) G.cine.t = G.cine.dur; G.fade = 0.2; if (ms) setTimeout(() => { ms.gain.value = vol; }, 500); return true;
 }
-function tideAtk(dt) { // she draws the black water up and lets it go: a wall of it runs out across the whole floor, then another - go through it, not away from it
+function tideAtk(dt, d, toP) { // she calls the black water in from the wall behind her: one wall of it crosses the floor, then another - go through it, not away from it
   const B = boss, v = B.av;
-  if (!v.s) { v.s = 1; v.n = 0; play(B.A, 'Spell_Simple_Idle_Loop', { loop: true, fade: 0.3 }); warn(); sfx.whoosh(0.7, 40, 200, 1.1); }
-  if (v.n < 2) B.coc = Math.min(0.32, (B.coc || 0) + dt * 0.5); else B.coc = Math.max(0, (B.coc || 0) - dt * 1.5);
-  while (v.n < 2 && B.at > 1.15 + v.n * 1.3) { v.n++; play(B.A, 'Spell_Simple_Shoot', { fade: 0.1 }); const w = G.tide && G.tide.wave(B.pos, 11, 27); if (w) w.dmg = 24; B.coc = 0.05; waterBurst(B.pos, 1.6); sfx.whoosh(1, 50, 300, 1.1); shake(0.4); }
-  if (B.at > 1.15 + 1.3 + 1.7) { B.coc = 0; return true; }
+  if (!v.s) { v.s = 1; v.n = 0; v.dir = toP; play(B.A, 'Spell_Simple_Idle_Loop', { loop: true, fade: 0.3 }); warn(); sfx.whoosh(0.7, 40, 200, 1.1); sfx.boom(0.3); ctext('黑　潮　將　至', 'bad'); }
+  if (v.n < 2) { B.coc = Math.min(0.32, (B.coc || 0) + dt * 0.5); swell(v.dir, 0.5); } else B.coc = Math.max(0, (B.coc || 0) - dt * 1.5);
+  while (v.n < 2 && B.at > 1.2 + v.n * 1.6) { v.n++; play(B.A, 'Spell_Simple_Shoot', { fade: 0.1 }); farWave(v.dir, 10, 1.0, 24); B.coc = 0.05; sfx.whoosh(1, 50, 300, 2.4); sfx.splash(0.5); shake(0.3); }
+  if (B.at > 1.2 + 1.6 + 2.0) { B.coc = 0; return true; }
 }
 function maelAtk(dt) { // the water turns under your feet and drags you to the middle of it; then the middle comes up
   const B = boss, P = player, v = B.av;
