@@ -915,7 +915,7 @@ function bossLogic(dt) {
         g.rotation.set(Math.PI + 0.25 * Math.sin(G.time + i), -a, 0); g.scale.setScalar(Math.max(0.0001, ud.s * m.grow));
       }
     });
-    if (B.q) { const d = m.dark; for (const mm of B.A.mats) mm.color.setRGB(0.62 - 0.54 * d, 0.59 - 0.52 * d, 0.53 - 0.45 * d); B.q.gown.mat.color.setRGB(0.74, 0.73, 0.7); for (const sl of B.q.sleeves) sl.mesh.material.color.setRGB(0.74 - 0.6 * d, 0.73 - 0.61 * d, 0.7 - 0.57 * d); if (B.q.parts.porcelain) B.q.parts.porcelain.color.setRGB(0.7 - 0.12 * d, 0.67 - 0.2 * d, 0.6 - 0.2 * d); const e = (0.04 + 0.3 * d) * dead; B.q.gown.mat.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); B.q.parts.enamel.color.setRGB(0.72 - 0.5 * d, 0.7 - 0.5 * d, 0.65 - 0.47 * d); B.q.parts.sleeveMat.emissive.copy(B.q.gown.mat.emissive); }
+    if (B.q) { const d = m.dark; for (const mm of B.A.mats) mm.color.setRGB(0.62 - 0.54 * d, 0.59 - 0.52 * d, 0.53 - 0.45 * d); B.q.gown.mat.color.setRGB(0.74, 0.73, 0.7); for (const sl of B.q.sleeves) sl.mesh.material.color.setRGB(0.74 - 0.6 * d, 0.73 - 0.61 * d, 0.7 - 0.57 * d); if (B.q.parts.porcelain) B.q.parts.porcelain.color.setRGB(0.5 - 0.06 * d, 0.48 - 0.12 * d, 0.43 - 0.12 * d); const e = (0.04 + 0.3 * d) * dead; B.q.gown.mat.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); B.q.parts.enamel.color.setRGB(0.72 - 0.5 * d, 0.7 - 0.5 * d, 0.65 - 0.47 * d); B.q.parts.sleeveMat.emissive.copy(B.q.gown.mat.emissive); }
     else for (const mm of B.A.mats) mm.color.setScalar(0.3 - 0.17 * m.dark);
   }
   B.trail.mat.uniforms.uColor.value.setRGB(B.glowC[0], B.glowC[1], B.glowC[2]); B.trail.mat.uniforms.uGain.value = B.q ? 0.2 : 0.55;

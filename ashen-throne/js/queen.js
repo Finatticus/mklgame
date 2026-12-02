@@ -237,15 +237,27 @@ export function buildQueenParts(ctx) {
     const U = (x, y) => { const st = Math.sqrt(Math.max(0.02, 1 - y * y)); return [(0.25 + Math.asin(clamp(x / st, -1, 1)) / (Math.PI * 2)) * FS, (Math.acos(clamp(y, -1, 1)) / Math.PI) * FS]; }; // face coordinates -> texture
     const shade = (x, y, rx, ry, a) => { const [px, py] = U(x, y), g = fx.createRadialGradient(px, py, 0, px, py, rx * FS); g.addColorStop(0, 'rgba(96,78,60,' + a + ')'); g.addColorStop(1, 'rgba(96,78,60,0)'); fx.save(); fx.translate(px, py); fx.scale(1, ry / rx); fx.translate(-px, -py); fx.fillStyle = g; fx.fillRect(px - rx * FS, py - rx * FS, rx * 2 * FS, rx * 2 * FS); fx.restore(); };
     for (const sd of [-1, 1]) { shade(sd * 0.34, 0.2, 0.045, 0.028, 0.26); shade(sd * 0.13, -0.02, 0.022, 0.05, 0.3); shade(sd * 0.42, -0.3, 0.05, 0.07, 0.22); } shade(0, -0.16, 0.03, 0.014, 0.22); shade(0, -0.315, 0.036, 0.006, 0.4); shade(0, -0.45, 0.03, 0.014, 0.18); // sockets, sides of the nose, under the cheekbones, under the nose, the mouth, under the lip
-    const line = (pts, w) => { for (const [g, col] of [[fx, '#e0b23c'], [mx, '#fff']]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); pts.forEach((q, i) => { const [px, py] = U(q[0], q[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); } };
-    line([[0, 0.72], [0, 0.4]], 5); line([[0, -0.5], [0, -0.78]], 5);                                             // a line down the brow, and one from the lip to the chin
-    for (const sd of [-1, 1]) { line([[sd * 0.2, 0.115], [sd * 0.27, 0.095], [sd * 0.36, 0.09], [sd * 0.45, 0.105], [sd * 0.5, 0.13]], 4); // the closed lash line, drawn in gold
-      line([[sd * 0.36, 0.07], [sd * 0.37, -0.1], [sd * 0.35, -0.3], [sd * 0.3, -0.5]], 4.5); line([[sd * 0.44, 0.08], [sd * 0.47, -0.06], [sd * 0.46, -0.2]], 3);                                  // tear tracks down the cheeks
-      line([[sd * 0.12, 0.4], [sd * 0.25, 0.44], [sd * 0.4, 0.42], [sd * 0.54, 0.34]], 3.5); }                   // the arch of the brow
+    const line = (pts, w) => { for (const [g, col] of [[fx, '#f0c04a'], [mx, '#fff']]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); pts.forEach((q, i) => { const [px, py] = U(q[0], q[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); } };
+    const dot = (x, y, w) => line([[x, y], [x, y + 0.001]], w), arc = (cx, cy, r, a0, a1, w, n = 14) => line(Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.9]; }), w);
+    // brow: a crescent with a fan of rays over it, and a fine line down the bridge of the nose
+    arc(0, 0.6, 0.085, Math.PI * 1.15, Math.PI * 1.85, 9); for (let k = -3; k <= 3; k++) { const a = Math.PI / 2 + k * 0.3; line([[Math.cos(a) * 0.12, 0.6 + Math.sin(a) * 0.1], [Math.cos(a) * (0.2 - Math.abs(k) * 0.012), 0.6 + Math.sin(a) * (0.19 - Math.abs(k) * 0.02)]], k % 2 ? 5 : 7); }
+    dot(0, 0.47, 12); line([[0, 0.42], [0, 0.2]], 5);
+    // chin: three strokes from the lower lip, the middle one longest, beaded at the ends
+    line([[0, -0.47], [0, -0.82]], 10); dot(0, -0.87, 13); for (const sd of [-1, 1]) { line([[sd * 0.085, -0.5], [sd * 0.1, -0.72]], 7); dot(sd * 0.105, -0.76, 10); }
+    for (const sd of [-1, 1]) {
+      line([[sd * 0.19, 0.118], [sd * 0.27, 0.094], [sd * 0.36, 0.088], [sd * 0.45, 0.104], [sd * 0.52, 0.135]], 8);        // the closed lash line
+      for (let k = 0; k < 5; k++) { const x = sd * (0.24 + k * 0.06); line([[x, 0.085 - Math.abs(k - 2) * 0.004], [x + sd * 0.012, 0.045 - (2 - Math.abs(k - 2)) * 0.012]], 4.5); } // lashes
+      line([[sd * 0.36, 0.03], [sd * 0.375, -0.12], [sd * 0.36, -0.3], [sd * 0.31, -0.5], [sd * 0.27, -0.6]], 9.5); dot(sd * 0.26, -0.64, 12); // tear tracks down the cheeks, ending in a bead
+      line([[sd * 0.455, 0.04], [sd * 0.48, -0.08], [sd * 0.47, -0.24], [sd * 0.44, -0.36]], 6.5); dot(sd * 0.43, -0.4, 9);
+      arc(sd * 0.56, -0.12, 0.075, sd > 0 ? Math.PI * 0.6 : Math.PI * 0.4, sd > 0 ? Math.PI * 2.1 : -Math.PI * 1.1, 6); dot(sd * 0.56, -0.12, 9); // a curl on the cheekbone
+      line([[sd * 0.11, 0.41], [sd * 0.25, 0.455], [sd * 0.41, 0.435], [sd * 0.56, 0.35], [sd * 0.63, 0.25]], 8);         // the arch of the brow, with beads set above it
+      for (let k = 0; k < 4; k++) dot(sd * (0.2 + k * 0.11), 0.52 - k * k * 0.012, 8 - k);
+      line([[sd * 0.62, 0.2], [sd * 0.66, 0.02], [sd * 0.64, -0.2]], 5); }                                                   // a border down the temple, where the coif meets the face
     const ft = new THREE.CanvasTexture(fc), mt = new THREE.CanvasTexture(fm); ft.colorSpace = THREE.SRGBColorSpace; ft.anisotropy = mt.anisotropy = 8;
     const gc = document.createElement('canvas'); gc.width = gc.height = 256; { const gx = gc.getContext('2d'); gx.fillStyle = '#808080'; gx.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const v = Math.floor(90 + Math.random() * 80); gx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; gx.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5); } }
     const grainN = heightToNormal(gc, 1.4); grainN.repeat.set(5, 5);
-    const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, normalMap: grainN, normalScale: new THREE.Vector2(0.35, 0.35), color: 0xb2aa9a, roughness: 0.58, metalness: 0, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(1, 0.9, 0.76), envMapIntensity: 0.45 });
+    const reliefN = heightToNormal(fm, 2.2); reliefN.wrapS = reliefN.wrapT = THREE.ClampToEdgeWrapping;
+    const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, normalMap: reliefN, normalScale: new THREE.Vector2(0.9, 0.9), metalnessMap: mt, metalness: 1, emissiveMap: mt, emissive: new THREE.Color(0.2, 0.13, 0.03), color: 0x807a6e, roughness: 0.5, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(1, 0.9, 0.76), envMapIntensity: 0.9 });
     const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.117, 0.17, 0.134); mask.position.set(0, 0.082, 0.026); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
     for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.04, 0.11, 0.152); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
     const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.156, 0.162); mark.rotation.z = Math.PI * 1.4; head.add(mark);
