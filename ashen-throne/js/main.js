@@ -11,6 +11,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Sfx } from './audio.js';
 import { Particles, Trail, Rings, Cape, Wing, GradeShader } from './fx.js';
 import { buildWorld, ARENA_R } from './world.js';
+import { buildCathedral } from './world2.js';
+import { QUEEN, Gown, Eclipse, buildQueenParts } from './queen.js';
 
 const $ = id => document.getElementById(id);
 const V3 = THREE.Vector3;
@@ -28,6 +30,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
+G.bossId = location.hash.includes('ash') ? 'ash' : 'moon'; G.moon = G.bossId === 'moon';
 // phones and tablets: on-screen controls, HUD scaled to the short side, sharper default resolution (the canvas is few CSS pixels)
 G.touch = location.hash.includes('touch') || ((navigator.maxTouchPoints || 0) > 0 && matchMedia('(pointer: coarse)').matches);
 function uiScale() { const h = Math.min(innerWidth, innerHeight), st = document.documentElement.style; st.setProperty('--z', clamp(h / 720, 0.45, 1).toFixed(3)); st.setProperty('--zs', clamp(h / 640, 0.4, 1).toFixed(3)); st.setProperty('--b', clamp(h / 390, 0.85, 1.6).toFixed(3)); }
@@ -79,6 +82,7 @@ async function load() {
 }
 if (location.protocol !== 'file:') load().catch(e => { console.error(e); $('ldt').textContent = '載入失敗：' + e.message; });
 document.querySelectorAll('#qual button').forEach(b => b.onclick = () => { document.querySelectorAll('#qual button').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); Q = QUAL[b.dataset.q]; });
+document.querySelectorAll('#pick button').forEach(b => { b.classList.toggle('sel', b.dataset.b === G.bossId); b.onclick = () => { G.bossId = b.dataset.b; G.moon = G.bossId === 'moon'; document.querySelectorAll('#pick button').forEach(x => x.classList.toggle('sel', x === b)); }; });
 $('go').onclick = () => { try { if (!G.noLock) { sfx.init(); sfx.decode(assets.snd); } if (G.touch) { document.body.classList.add('play'); if (!G.noLock) { try { const f = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); if (f && f.then) f.then(() => screen.orientation?.lock?.('landscape')?.catch(() => { })).catch(() => { }); } catch (e) { } } } init(); } catch (e) { console.error(e); $('ldt').textContent = '錯誤：' + e.message + '\n' + (e.stack || '').split('\n')[1]; } };
 
 // =====================================================================
@@ -101,7 +105,8 @@ function init() {
   camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400);
 
   fire = new Particles(scene, 5000, true); smoke = new Particles(scene, 1200, false); rings = new Rings(scene);
-  world = buildWorld(scene, assets.tex, Q, fire, smoke, assets.props);
+  if (G.moon) { for (const k of [1, 2, 3]) Object.assign(PH[k], QUEEN.ph[k]); document.querySelector('#victory h1').textContent = QUEEN.win[0]; document.querySelector('#victory h3').textContent = QUEEN.win[1]; }
+  world = (G.moon ? buildCathedral : buildWorld)(scene, assets.tex, Q, fire, smoke, assets.props);
 
   const rt = new THREE.WebGLRenderTarget(innerWidth * G.pr, innerHeight * G.pr, { type: THREE.HalfFloatType, samples: Q.msaa });
   composer = new EffectComposer(renderer, rt);
@@ -114,6 +119,7 @@ function init() {
   G.fl = new THREE.PointLight(0xffd6a0, 0, 14, 2); scene.add(G.fl);
   // Shock fronts are thrown dust and embers, and danger zones are ground that visibly heats up - no painted circles.
   rings.ring = (pos, r0, r1, dur, color, op = 1) => {
+    if (world.ripple) world.ripple(pos.x, pos.z, Math.min(3.2, 0.6 + r1 * 0.2));
     const n = Math.min(110, r1 * 10) * Q.parts, sp = (r1 - r0) / dur;
     for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = sp * rnd(0.7, 1.15), sx = Math.sin(a), cz = Math.cos(a);
       smoke.spawn(pos.x + sx * r0, rnd(0.1, 0.5), pos.z + cz * r0, sx * v, rnd(0.2, 1.4), cz * v, dur * rnd(1.4, 2.2), rnd(0.5, 1.1), 0.17, 0.16, 0.15, 0.26 * op, 0, 2.4, 2.2);
@@ -211,7 +217,7 @@ function makeActor(scale, tune) {
     t.userData.rt = e; A.rt.push(e); A.bones[u] = t;
   }
   A.hipS = sb.pelvis; A.hipT = A.bones.Hips;
-  A.hipRatio = root.worldToLocal(A.hipT.getWorldPosition(new V3())).y / root.worldToLocal(A.hipS.getWorldPosition(new V3())).y;
+  A.hipY0 = root.worldToLocal(A.hipT.getWorldPosition(new V3())).y; A.hipRatio = A.hipY0 / root.worldToLocal(A.hipS.getWorldPosition(new V3())).y;
   A.unit = scale / A.bones.RightHand.getWorldScale(new V3()).x; // metres (at this actor's size) -> bone-local units
   A.mixer.stopAllAction();
   for (const n in assets.clips) A.actions[n] = A.mixer.clipAction(assets.clips[n]);
@@ -294,10 +300,10 @@ function bladeTouch(A, T, r, h) {
 // player
 // =====================================================================
 // How far each body change has progressed in forms 1 / 2 / 3, and when it happens inside each transformation (seconds).
-const MORPH = { horn: [1, 0.86, 0.86], cape: [1, 0, 0], wound: [0, 1, 1], wing: [0, 1, 1], spread: [0, 1, 1], x2: [0, 1, 1], rift: [0, 0, 1], tatter: [0, 0, 1], halo: [0, 0, 1], blade: [1, 1.12, 1.32], dark: [0, 0, 1], hover: [0, 0, 1], grow: [1, 1.08, 1.14] };
+const MORPH = { horn: [1, 0.86, 0.86], cape: [1, 0, 0], wound: [0, 1, 1], wing: [0, 1, 1], spread: [0, 1, 1], x2: [0, 1, 1], rift: [0, 0, 1], tatter: [0, 0, 1], halo: [0, 0, 1], blade: [1, 1.12, 1.32], dark: [0, 0, 1], hover: [0, 0, 1], grow: [1, 1.08, 1.14], ecx: [0.62, 0, 0], ecs: [1, 0.84, 1.02], cor: [0.5, 0.85, 1.3] };
 const MTL = {
-  2: { dur: 18.2, roar: 14.6, t: { horn: [2.2, 4.0], cape: [4.4, 8.4], wound: [8.8, 10.0], wing: [10.0, 12.2], spread: [12.4, 14.0], x2: [12.6, 13.8], blade: [12.8, 14.0], grow: [13.8, 16.2] } },
-  3: { dur: 21, roar: 17.6, t: { rift: [2.4, 5.4], tatter: [5.8, 9.0], halo: [9.4, 13.8], blade: [14.0, 15.6], dark: [13.8, 16.6], hover: [15.4, 17.4], grow: [15.8, 18.6] } }
+  2: { dur: 18.2, roar: 14.6, t: { ecx: [2.2, 4.6], ecs: [2.2, 4.6], cor: [12.4, 14.4], horn: [2.2, 4.0], cape: [4.4, 8.4], wound: [8.8, 10.0], wing: [10.0, 12.2], spread: [12.4, 14.0], x2: [12.6, 13.8], blade: [12.8, 14.0], grow: [13.8, 16.2] } },
+  3: { dur: 21, roar: 17.6, t: { ecs: [2.4, 5.4], cor: [13.8, 16.6], rift: [2.4, 5.4], tatter: [5.8, 9.0], halo: [9.4, 13.8], blade: [14.0, 15.6], dark: [13.8, 16.6], hover: [15.4, 17.4], grow: [15.8, 18.6] } }
 };
 function setMorphPhase(ph) { const B = boss; B.mv = B.mv || {}; for (const k in MORPH) B.mv[k] = MORPH[k][ph - 1]; B.backN = ph >= 2 ? 7 : 0; }
 const PATK = {
@@ -546,7 +552,10 @@ function taperedCurve(pts, r0, r1, mat) { // chain of tapering segments along a 
 }
 function buildBoss() {
   const crack = crackTexture(), glow = new THREE.MeshBasicMaterial({ color: 0xffffff }), joint = new THREE.MeshStandardMaterial({ emissive: 0xffffff });
-  const A = makeActor(2.4, m => { m.color.setScalar(0.3); m.metalness = 0.85; m.roughness = 0.5; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; });
+  const moonB = G.moon;
+  const A = makeActor(2.4, moonB ? (m => { m.color.setRGB(0.95, 0.9, 0.8); m.metalness = 0.3; m.roughness = 0.42; m.envMapIntensity = 0.8; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; })
+    : (m => { m.color.setScalar(0.3); m.metalness = 0.85; m.roughness = 0.5; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; }));
+  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
   const plate = steelMat(0x3a3a42, 0.55, 2, { emissive: new THREE.Color(0xffffff), emissiveMap: crack });
   const skirt = steelMat(0x34343c, 0.6, 3, { emissive: new THREE.Color(0xffffff), emissiveMap: crack, side: THREE.DoubleSide, flatShading: true });
   const trim = steelMat(0xb08a3a, 0.42, 1), horn = new THREE.MeshStandardMaterial({ color: 0x2b241b, metalness: 0.2, roughness: 0.55, normalMap: assets.ptex.mn });
@@ -565,7 +574,7 @@ function buildBoss() {
   // form 3: spectral swords that circle him
   const haloGlow = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const halo = new THREE.Group(); scene.add(halo);
-  for (let i = 0; i < 8; i++) { const g = new THREE.Group(), bl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.03), steelMat(0x101014, 0.4, 1)), core = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.0, 0.045), haloGlow), gd = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.07), trim); gd.position.y = 1.15; g.add(bl, core, gd); bl.castShadow = true; g.userData = { s: 0, free: false }; g.scale.setScalar(0.0001); halo.add(g); }
+  for (let i = 0; i < 8; i++) { const g = new THREE.Group(), bl = new THREE.Mesh(moonB ? new THREE.CylinderGeometry(0.012, 0.07, 2.5, 4) : new THREE.BoxGeometry(0.16, 2.3, 0.03), moonB ? steelMat(0xe6dfce, 0.3, 1, { metalness: 0.6 }) : steelMat(0x101014, 0.4, 1)), core = new THREE.Mesh(new THREE.BoxGeometry(moonB ? 0.02 : 0.04, 2.0, moonB ? 0.03 : 0.045), haloGlow), gd = moonB ? new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 20, Math.PI), trim) : new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.07), trim); gd.position.y = 1.15; if (moonB) { bl.scale.z = 0.35; gd.position.y = 1.32; gd.rotation.z = Math.PI; } g.add(bl, core, gd); bl.castShadow = true; g.userData = { s: 0, free: false }; g.scale.setScalar(0.0001); halo.add(g); }
   halo.visible = false;
   // form 2 extras: a burning core in the chest and blades along the forearms.  form 3 extras: tusks on the helm and a ridge of spines down the back
   const x2 = [], x3 = [];
@@ -579,7 +588,7 @@ function buildBoss() {
   const noise = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 90; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = rnd(6, 30), gr = x.createRadialGradient(px, py, 0, px, py, r), v = Math.floor(rnd(0, 150)); gr.addColorStop(0, 'rgb(' + v + ',' + v + ',' + v + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(px - r, py - r, r * 2, r * 2); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-  const lt = assets.ptex, wingSkin = new THREE.MeshStandardMaterial({ color: 0x7a2c20, map: lt.ld, normalMap: lt.ln, roughnessMap: lt.la, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, emissive: new THREE.Color(0, 0, 0), alphaMap: noise, alphaTest: 0.02, normalScale: new THREE.Vector2(1.6, 1.6) });
+  const lt = assets.ptex, wingSkin = new THREE.MeshStandardMaterial({ color: 0x7a2c20, map: moonB ? null : lt.ld, normalMap: lt.ln, roughnessMap: lt.la, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, emissive: new THREE.Color(0, 0, 0), alphaMap: noise, alphaTest: 0.02, normalScale: new THREE.Vector2(1.6, 1.6) });
   const wingBone = new THREE.MeshStandardMaterial({ color: 0x1c1512, roughness: 0.55, metalness: 0.15, normalMap: lt.ln });
   const wings = [1, -1].map(sd => { const w = new Wing(wingSkin, wingBone), holder = new THREE.Group(); w.group.scale.x = sd; holder.add(w.group); pieceU(A, 'Spine2', holder, sd * 0.11, 0.2, -0.17); holder.userData.base = holder.scale.x; holder.scale.setScalar(0.0001); return { w, holder, sd }; });
   const woundGlow = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -606,13 +615,21 @@ function buildBoss() {
     parts.push(pieceU(A, M + 'Arm', g));
   }
   const bladeGlow = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  attachSword(A, makeSword(1.3, 0.13, steelMat(0x2a2a30, 0.35, 1), trim, bladeGlow), A.scale);
+  attachSword(A, moonB ? makeSword(1.5, 0.078, steelMat(0xdcd6c8, 0.22, 1, { metalness: 0.85 }), steelMat(0xc9a24c, 0.3, 1), bladeGlow) : makeSword(1.3, 0.13, steelMat(0x2a2a30, 0.35, 1), trim, bladeGlow), A.scale);
   const light = new THREE.PointLight(0xffffff, 14, 16, 2); light.position.y = 0.8; A.sword.group.add(light);
   parts.forEach((p, i) => { const a = i * 2.4 + 0.7, d = (3.2 + i * 0.9) * A.unit / A.scale * 2.4; p.userData.home = p.position.clone(); p.userData.hq = p.quaternion.clone(); p.userData.off = new V3(Math.sin(a) * d, -0.35 * d, Math.cos(a) * d * 0.8 + d * 0.5); p.userData.ax = new V3(Math.sin(a * 1.7), 0.4, Math.cos(a * 1.3)).normalize(); p.userData.spin = 5 + i * 1.3; });
   for (const n of Object.values(BATK)) if (n.clip) analyze(A, n.clip);
   analyze(A, 'Sword_Attack');
-  boss = { A, pos: new V3(), yaw: 0, r: 1.25, joint, glow, light, plates: [...A.mats, plate, skirt], crackI: 0.05, glowC: [0.5, 0.8, 1.9], trail: new Trail(scene, 0xffffff, 0.3, 60), cape: new Cape(scene, 2.4, 3.8, 0x3a0909, 10, 16), postureMax: 100, grow: 1, parts, soul: 1, asm: 1, capeK: 1, ench: 1, swordK: 1, headG: head, back, halo, haloGlow, wings, wounds, woundGlow, rift, riftGlow, riftLight, wingSkin, wf: 0, wb: 0, hoverY: 0, haloA: 0, haloSpin: 1, haloR: null, haloLow: 0, roarT: 0, bladeGlow, x2, x3, hipsG: hips, pauld: parts.slice(1, 3), form: 1 };
-  dressCape(boss.cape, 0x7a1414, 60); setMorphPhase(1);
+  boss = { A, pos: new V3(), yaw: 0, r: 1.25, joint, glow, light, plates: [...A.mats, plate, skirt], crackI: 0.05, glowC: [0.5, 0.8, 1.9], trail: new Trail(scene, 0xffffff, 0.3, 60), cape: moonB ? new Cape(scene, 2.0, 4.2, 0xe8dfca, 10, 16) : new Cape(scene, 2.4, 3.8, 0x3a0909, 10, 16), postureMax: 100, grow: 1, parts, soul: 1, asm: 1, capeK: 1, ench: 1, swordK: 1, headG: head, back, halo, haloGlow, wings, wounds, woundGlow, rift, riftGlow, riftLight, wingSkin, wf: 0, wb: 0, hoverY: 0, haloA: 0, haloSpin: 1, haloR: null, haloLow: 0, roarT: 0, bladeGlow, x2, x3, hipsG: hips, pauld: parts.slice(1, 3), form: 1 };
+  boss.wingC0 = [0.3, 0.11, 0.085]; boss.wingC1 = [0.04, 0.015, 0.015]; boss.wingE = 0.025; boss.haloK = 1;
+  if (moonB) { // the saint wears none of the king's iron
+    head.visible = false; hips.visible = false; for (const g of boss.pauld) g.visible = false;
+    const qp = buildQueenParts({ A, pieceU, steelMat, glow, ptex: assets.ptex });
+    boss.q = { gown: new Gown(scene, assets.ptex.vn), ecl: new Eclipse(scene, qp.gold), parts: qp, hip: new V3(), head: new V3(), rip: 0, legs: Array.from({ length: 14 }, () => new V3()) };
+    boss.wingC0 = [0.86, 0.8, 0.62]; boss.wingC1 = [0.05, 0.03, 0.035]; boss.wingE = 0.09; wingBone.color.setHex(0x9a7a34); wingBone.metalness = 0.9; wingBone.roughness = 0.35;
+    dressCape(boss.cape, 0xd9d0bb, 20); boss.cape.mat.map = null; boss.cape.mat.needsUpdate = true; boss.cape.u.uEdge2.value.setRGB(4, 2.4, 0.6);
+  } else dressCape(boss.cape, 0x7a1414, 60);
+  setMorphPhase(1);
 }
 function setB(state) { boss.state = state; boss.t = 0; boss.loco = null; }
 function bLoco(name, speed) { const B = boss; if (B.loco !== name) { if (B.locoT > 0 && B.loco) return; B.loco = name; B.locoT = 0.6; play(B.A, name, { loop: true, fade: 0.5, speed }); } else B.A.cur.timeScale += (speed - B.A.cur.timeScale) * 0.1; }
@@ -812,7 +829,7 @@ function bossLogic(dt) {
   B.glow.color.setRGB(B.glowC[0] * 1.25 * dead * wg, B.glowC[1] * 1.25 * dead * wg, B.glowC[2] * 1.25 * dead * wg);
   if (B.warnT > 0) { B.warnT -= dt; const wk = 0.5 + 0.5 * Math.sin(B.warnT * 28); B.glow.color.setRGB(4.5 * wk + 1, 0.12, 0.06); } // eyes and blade burn red: this one cannot be blocked
   B.bladeGlow.color.copy(B.glow.color).multiplyScalar(B.ench);
-  B.light.color.setRGB(B.glowC[0], B.glowC[1], B.glowC[2]); B.light.intensity = (B.phase > 1 ? 16 : 8) * dead * (1 + B.wu * 2) * B.ench;
+  B.light.color.setRGB(B.glowC[0], B.glowC[1], B.glowC[2]); B.light.intensity = (B.phase > 1 ? 16 : 8) * (B.q ? 0.45 : 1) * dead * (1 + B.wu * 2) * B.ench;
   { // body changes driven by the morph dials (the transformation sequence turns them slowly; otherwise they rest at this form's values)
     const m = B.mv, u = B.A.unit, gc = B.glowC;
     if (B.state !== 'trans' && B.state !== 'dead') for (const key in MORPH) m[key] += (MORPH[key][B.phase - 1] - m[key]) * (1 - Math.exp(-3 * dt));
@@ -840,8 +857,8 @@ function bossLogic(dt) {
       wg.holder.rotation.set(0, wg.sd * (0.95 - 0.62 * B.wf - wFwd), wg.sd * (0.12 + flap * (0.35 + 0.65 * B.wf)));
       if (wg.holder.visible) wg.w.update(dt, wFold, wBend);
     }
-    B.wingSkin.alphaTest = 0.02 + 0.58 * m.tatter; B.wingSkin.color.setRGB(0.3 - 0.26 * m.tatter, 0.11 - 0.095 * m.tatter, 0.085 - 0.07 * m.tatter);
-    { const e = (0.025 + 0.05 * m.tatter) * dead; B.wingSkin.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); }
+    B.wingSkin.alphaTest = 0.02 + 0.58 * m.tatter; { const a = B.wingC0, b = B.wingC1, t = m.tatter; B.wingSkin.color.setRGB(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); }
+    { const e = (B.q ? B.wingE * (1 - 0.8 * m.tatter) + 0.015 * m.tatter : B.wingE + 0.05 * m.tatter) * dead; B.wingSkin.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); }
     if (m.tatter > 0.2 && B.alive && !B.hidden) for (const wg of B.wings) for (let i = 0; i < Q.parts * 3 * m.tatter; i++) { // the burnt wings shed embers and smoke along their span
       const w = Math.random(), ox = wg.sd * (0.5 + w * 3.2 * B.wf + 0.4), oy = 0.6 + w * 1.5 - w * w * 1.6, bx = chest.x + cs * ox - sn * (0.7 + w), bz = chest.z - sn * ox - cs * (0.7 + w);
       if (i % 2) smoke.spawn(bx, chest.y + oy, bz, -sn * 0.8, rnd(-0.3, 0.7), -cs * 0.8, rnd(0.5, 1), rnd(0.3, 0.7), 0.02, 0.0, 0.01, 0.38, 0, 0.6, 1.6);
@@ -872,7 +889,8 @@ function bossLogic(dt) {
         g.rotation.set(Math.PI + 0.25 * Math.sin(G.time + i), -a, 0); g.scale.setScalar(Math.max(0.0001, ud.s * m.grow));
       }
     });
-    for (const mm of B.A.mats) mm.color.setScalar(0.3 - 0.17 * m.dark);
+    if (B.q) { const d = m.dark; for (const mm of B.A.mats) mm.color.setRGB(0.95 - 0.86 * d, 0.9 - 0.82 * d, 0.8 - 0.71 * d); B.q.gown.mat.color.setRGB(0.8 - 0.71 * d, 0.78 - 0.7 * d, 0.74 - 0.65 * d); const e = (0.04 + 0.3 * d) * dead; B.q.gown.mat.emissive.setRGB(gc[0] * e, gc[1] * e, gc[2] * e); B.q.parts.enamel.color.setRGB(0.9 - 0.62 * d, 0.87 - 0.64 * d, 0.81 - 0.6 * d); }
+    else for (const mm of B.A.mats) mm.color.setScalar(0.3 - 0.17 * m.dark);
   }
   B.trail.mat.uniforms.uColor.value.setRGB(B.glowC[0], B.glowC[1], B.glowC[2]); B.trail.mat.uniforms.uGain.value = 0.55;
 }
@@ -880,6 +898,14 @@ function bossPost(dt) {
   const B = boss, P = player; updateBlade(B.A);
   B.trail.update(dt, B.A.bb, B.A.bt, B.trailOn && !B.hidden);
   B.A.bones.spine_03.getWorldPosition(tmp); tmp.y += 0.15;
+  if (B.q) { // gown and eclipse follow the body as it is posed this frame
+    const q = B.q, m = B.mv, g = B.grow, dead = (B.state === 'dead' ? B.dg : 1) * B.soul; B.A.bones.Hips.getWorldPosition(q.hip); B.A.bones.Head.getWorldPosition(q.head);
+    q.gown.mesh.visible = !B.hidden; q.ecl.group.visible = !B.hidden;
+    if (!B.hidden) { let li = 0; for (const sd of ['Left', 'Right']) { const a = B.A.bones[sd + 'UpLeg'].getWorldPosition(tmp), b = B.A.bones[sd + 'Leg'].getWorldPosition(tmp2), c = B.A.bones[sd + 'Foot'].getWorldPosition(tmp3), d = B.A.bones[sd + 'ToeBase'].getWorldPosition(q.legs[li++]); for (let i = 1; i <= 3; i++) { q.legs[li++].lerpVectors(a, b, i / 3); q.legs[li++].lerpVectors(b, c, i / 3); } }
+      q.gown.update(dt, q.hip, B.yaw, B.A.hipY0 * QUEEN.raise * g + 0.26 * g, g, G.time, q.legs);
+      q.ecl.update(dt, q.head, B.yaw, g, m.ecx, m.ecs, m.cor, B.haloK, B.glowC, dead, B.state === 'dead' && B.t > 8.6, G.time, 0.03 + 0.22 * m.dark); }
+    else { q.gown.init = false; q.ecl.init = false; }
+  }
   B.cape.mesh.visible = !B.hidden && B.cape.reveal > 0.01 && B.cape.burn < 0.99; B.cape.update(dt, B.A, B.yaw, 0.14 * B.grow, 2.4 * B.grow);
   if (B.phase >= 2 && B.alive && !B.hidden) { const n = Q.parts * 1.2; for (let i = 0; i < n; i++) { tmp.lerpVectors(B.A.bb, B.A.bt, Math.random()); const c = B.glowC; fire.spawn(tmp.x, tmp.y, tmp.z, rnd(-0.4, 0.4), rnd(0.5, 2), rnd(-0.4, 0.4), rnd(0.25, 0.55), rnd(0.18, 0.36), c[0], c[1], c[2], 0.3, 0, 0.5, -0.7); } }
   if (B.phase >= 2 && B.alive && !B.hidden) { // burning pauldrons and crown, embers shed by the cloak
@@ -1224,7 +1250,7 @@ function path(keys, t, out) { // smooth camera rail through timed points [t, x, 
 function wakeBoss() {
   const B = boss; if (B.state !== 'sleep') return;
   setB('wake'); play(B.A, 'Sword_Idle', { loop: true, fade: 0.7, speed: 0.6 }); startRoar(2.3); sfx.roar(0.5, 2.2, 0.9); sfx.smp('creature_roar_02', 1, 0.5); sfx.bell(0.6, 73); shake(0.5); $('boss').classList.add('on'); sfx.musicVol(0.5, 3);
-  rings.ring(B.pos, 1, 14, 1.2, [0.5, 0.8, 1.6], 0.5); dustBurst(B.pos, 30, 6); banner(PH[1].name, 'phase', '王座廳的守墓者', 3.4);
+  rings.ring(B.pos, 1, 14, 1.2, [0.5, 0.8, 1.6], 0.5); dustBurst(B.pos, 30, 6); banner(PH[1].name, 'phase', G.moon ? QUEEN.intro : '王座廳的守墓者', 3.4);
 }
 const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 function stepY(z) { return 1.36 * ease((-18.2 - z) / 1.9); } // height of the throne steps under a given z
@@ -1257,7 +1283,7 @@ function enchantFx(dt, k) { // runes of light winding up around him while the cl
   tmp.lerpVectors(B.A.bb, B.A.bt, Math.min(1, k * 1.2) * Math.random()); fire.spawn(tmp.x, tmp.y, tmp.z, rnd(-0.3, 0.3), rnd(0.2, 1), rnd(-0.3, 0.3), 0.5, 0.16, c[0] * 2.5, c[1] * 2.5, c[2] * 2.5, 0.9, 0, 0.5);
 }
 function finishIntro() {
-  const B = boss; world.setLitAll(1); world.candleLit = 1; setAssemble(1); B.soul = 1; B.capeK = 1; B.ench = 1; B.swordK = 1; B.pos.set(0, 0, -13); B.yaw = 0; G.fade = Math.max(G.fade, 0.99);
+  const B = boss; world.setLitAll(1); world.candleLit = 1; world.dim = 1; setAssemble(1); B.soul = 1; B.capeK = 1; B.ench = 1; B.swordK = 1; B.haloK = 1; B.headDown = 0; B.pos.set(0, 0, -13); B.yaw = 0; G.fade = Math.max(G.fade, 0.99);
   if (B.state === 'intro') { setB('sleep'); wakeBoss(); }
 }
 // Opening: the hall is dark; fires catch one after another as you walk in, the last light finds an empty suit of
@@ -1312,6 +1338,40 @@ function introCine() {
       if (B.swordK < 1) { const h = B.A.bones.RightHand.getWorldPosition(tmp); for (let i = 0; i < 6 * Q.parts; i++) fire.spawn(h.x + rnd(-0.5, 0.5), h.y + rnd(-0.3, 2.6) * B.swordK, h.z + rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(0.5, 2), rnd(-0.5, 0.5), rnd(0.3, 0.7), rnd(0.05, 0.1), 2.2, 2.8, 4.5, 1, 0, 0.6); } }
     once('ench', t0, T_ENCH, () => { sfx.smp(['metal_01', 'metal_02'], 0.6, 0.6); sfx.glint(); sfx.smp('spell_fire_05', 0.5, 1.5); sfx.bell(0.3, 147); sfx.bell(0.22, 220); });
     once('wake', t0, T_ROAR, () => finishIntro());
+  }, 2.2, () => finishIntro());
+}
+// Opening of the second fight: a drowned nave in the dark, and one figure kneeling in the water under the rose window
+// as still as the statues.  The candles round the walls catch one after another; the dead moon behind her head kindles
+// and puts out its rays; the fires answer; she lifts her head, stands out of the water, and the blade and mantle come to her.
+function introCineMoon() {
+  const B = boss, W = world, order = W.braziers.map((b, i) => i).sort((a, b) => W.braziers[a].z - W.braziers[b].z);
+  W.setLitAll(0); W.candleLit = 0; W.dim = 0.3; B.soul = 0; B.capeK = 0; B.ench = 0; B.swordK = 0; B.haloK = 0; B.headDown = 1; setB('intro'); B.pos.set(0, 0, -12.5); B.yaw = 0;
+  play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0, speed: 0.35 });
+  const SLOW = 1.35, T_CAND = 2.4, T_HALO = 6.6, T_FIRE = 9.4, T_RISE = 11.4, T_ENCH = 14.4, T_ROAR = 19.4, T_END = 21.2, bx = 0, bz = -12.5;
+  const Pk = [[0, 3.0, 1.0, 27], [6.3, 2.2, 1.5, 3.5], [6.5, -6.4, 2.0, -6.6], [9.3, -4.8, 2.7, -7.8], [9.5, 5.6, 1.1, -5.0], [T_ENCH, 4.6, 2.1, -5.4]];
+  const Lk = [[0, 0, 4.2, -14], [6.3, 0, 2.8, -12.5], [6.5, 0, 2.3, -12.8], [9.3, 0, 3.1, -12.9], [9.5, 0, 3.0, -12.5], [T_ENCH, 0, 4.2, -12.5]];
+  const ev = {}; const once = (k, t, at, fn) => { if (!ev[k] && t >= at) { ev[k] = 1; fn(); } };
+  startCine(T_END * SLOW, (tr, p, l) => {
+    const t = tr / SLOW;
+    if (t <= T_ENCH) { path(Pk, t, p); path(Lk, t, l); }
+    else { const k = ease((t - T_ENCH) / (T_ROAR - T_ENCH)), a = Math.atan2(4.6 - bx, -5.4 - bz) + k * Math.PI * 2, r = 8.4 - 1.2 * Math.sin(k * Math.PI), h = 2.1 + 1.7 * Math.sin(k * Math.PI); p.set(bx + Math.sin(a) * r, h, bz + Math.cos(a) * r); l.set(bx, 4.2, bz); }
+    // candles round the walls
+    W.candleLit = ease((t - T_CAND) / 3.2);
+    once('cand', t, T_CAND, () => { sfx.smp('spell_fire_02', 0.4, 1.5); sfx.bell(0.3, 110); if (W.ripple) W.ripple(bx, bz, 1.2); });
+    once('cand2', t, T_CAND + 1.6, () => sfx.smp('spell_fire_01', 0.3, 1.7));
+    // the moon behind her head kindles, the rays come out one after another, and the light comes back into the hall
+    B.soul = ease((t - T_HALO) / 1.6); B.haloK = ease((t - T_HALO - 0.3) / 2.8); W.dim = 0.3 + 0.7 * ease((t - T_HALO) / 4);
+    once('halo', t, T_HALO, () => { sfx.glint(); sfx.bell(0.4, 147); sfx.bell(0.25, 220); G.flash = 0.25; grade.uniforms.uFlash.value.set(0.5, 0.6, 0.9, 0); });
+    if (t > T_HALO && t < T_FIRE && Math.random() < 0.7) { const h = B.A.bones.Head.getWorldPosition(tmp), a = rnd(0, 6.283), r = rnd(1.4, 3); fire.spawn(h.x + Math.sin(a) * r, h.y + 0.6 + Math.cos(a) * r, h.z - 1.2, -Math.sin(a) * 1.4, -Math.cos(a) * 1.4, 0, rnd(0.6, 1.1), rnd(0.04, 0.08), 2.2, 2.6, 3.6, 1, 0, 0.3); }
+    order.forEach((bi, n) => once('b' + n, t, T_FIRE + Math.floor(n / 2) * 0.5 + (n % 2) * 0.12, () => igniteBrazier(bi)));
+    // she lifts her head and stands; water runs off the hem
+    B.headDown = 1 - ease((t - T_RISE + 0.9) / 1.3);
+    once('rise', t, T_RISE, () => { play(B.A, 'Sword_Idle', { loop: true, fade: 2.0, speed: 0.5 }); sfx.smp('cloth', 0.8, 0.6); sfx.splash(0.7); if (W.ripple) W.ripple(bx, bz, 2.4); });
+    if (t > T_RISE && t < T_RISE + 2.2) for (let i = 0; i < 5 * Q.parts; i++) { const a = rnd(0, 6.283), r = rnd(0.8, 2); fire.spawn(bx + Math.sin(a) * r, rnd(0.3, 2.2), bz + Math.cos(a) * r, rnd(-0.3, 0.3), rnd(-1.5, 0), rnd(-0.3, 0.3), rnd(0.4, 0.8), rnd(0.03, 0.05), 1.6, 2.0, 2.8, 0.8, 9, 0.2); }
+    if (t > T_ENCH && t < T_ROAR) { const k = (t - T_ENCH) / (T_ROAR - T_ENCH - 0.4); B.swordK = ease((t - T_ENCH) / 1.3); B.capeK = ease((k - 0.22) / 0.78); B.ench = ease((k - 0.12) * 1.3); enchantFx(1 / 60, clamp(k, 0, 1));
+      if (B.swordK < 1) { const h = B.A.bones.RightHand.getWorldPosition(tmp); for (let i = 0; i < 6 * Q.parts; i++) fire.spawn(h.x + rnd(-0.5, 0.5), h.y + rnd(-0.3, 2.8) * B.swordK, h.z + rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(0.5, 2), rnd(-0.5, 0.5), rnd(0.3, 0.7), rnd(0.05, 0.1), 2.4, 2.8, 4.2, 1, 0, 0.6); } }
+    once('ench', t, T_ENCH, () => { sfx.smp(['metal_01', 'metal_02'], 0.6, 0.6); sfx.glint(); sfx.smp('spell_fire_05', 0.5, 1.5); sfx.bell(0.3, 147); sfx.bell(0.22, 220); });
+    once('wake', t, T_ROAR, () => finishIntro());
   }, 2.2, () => finishIntro());
 }
 function transCine(to) {
@@ -1385,6 +1445,22 @@ function victoryCine() { // a slow circle round the one left standing, the falle
     if (Math.random() < 0.5 * Q.parts) { const b = rnd(0, 6.283), rr = rnd(0.5, 6); fire.spawn(P.pos.x + Math.sin(b) * rr, rnd(0, 0.4), P.pos.z + Math.cos(b) * rr, rnd(-0.15, 0.15), rnd(0.4, 1.1), rnd(-0.15, 0.15), rnd(3, 6), rnd(0.03, 0.06), 2.6, 1.9, 0.8, 0.9, -0.05, 0.1); } }, 0.1);
   document.body.classList.add('vict');
 }
+function waterFx(dt) { // the floor of the cathedral is a pool: anything that touches it leaves rings and throws a little spray
+  const W = world; if (!W.ripple) return; const P = player, B = boss;
+  const splash = (x, z, s, snd) => { W.ripple(x, z, s); const n = Math.round(7 * s * Q.parts);
+    for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = rnd(0.6, 2.2) * s; fire.spawn(x + Math.sin(a) * 0.15, 0.08, z + Math.cos(a) * 0.15, Math.sin(a) * v, rnd(1.4, 3.4) * Math.sqrt(s), Math.cos(a) * v, rnd(0.3, 0.55), rnd(0.02, 0.045), 0.9, 1.1, 1.5, 0.75, 9.5, 0.4); }
+    if (s > 0.9) for (let i = 0; i < 3 * Q.parts; i++) smoke.spawn(x + rnd(-0.3, 0.3), 0.15, z + rnd(-0.3, 0.3), rnd(-0.8, 0.8), rnd(0.4, 1.2), rnd(-0.8, 0.8), rnd(0.4, 0.8), rnd(0.3, 0.6), 0.5, 0.56, 0.66, 0.16, 1.5, 1.5, 1.6);
+    if (snd) sfx.splash(snd); };
+  const feet = (A, st, thr, s, snd) => { for (const n of ['LeftFoot', 'RightFoot']) { const y = A.bones[n].getWorldPosition(tmp).y; if (st[n] === undefined) st[n] = false; if (!st[n] && y < thr) { st[n] = true; splash(tmp.x, tmp.z, s, snd); } else if (st[n] && y > thr * 1.35) st[n] = false; } };
+  G.wf = G.wf || { p: {}, b: {}, roll: 0, hem: 0, bp: new V3() };
+  if (P.y < 0.3) feet(P.A, G.wf.p, 0.15, P.state === 'roll' ? 0.9 : 0.55, P.state === 'dead' ? 0 : 0.22);
+  if (P.state === 'roll' || P.state === 'down') { G.wf.roll -= dt; if (G.wf.roll <= 0) { G.wf.roll = 0.14; splash(P.pos.x, P.pos.z, 0.9, 0.3); } } else G.wf.roll = 0;
+  if (!B.hidden && B.pos.y + (B.hoverY || 0) < 0.5) {
+    if (B.q) { const sp = Math.hypot(B.pos.x - G.wf.bp.x, B.pos.z - G.wf.bp.z) / Math.max(dt, 1e-3); G.wf.hem -= dt * clamp(sp, 0, 6); if (G.wf.hem <= 0) { G.wf.hem = 1.3; const a = rnd(0, 6.283), h = B.q.gown.hem, r = B.q.gown.hemR * rnd(0.5, 1); splash(h.x + Math.sin(a) * r, h.z + Math.cos(a) * r, 1.1, 0.3); } }
+    else feet(B.A, G.wf.b, 0.36, 1.5, 0.45);
+  }
+  G.wf.bp.copy(B.pos);
+}
 function resetFight() {
   const P = player, B = boss; clearHazards(); G.stat = { time: 0, hits: 0, parry: 0 }; if (G.soul) { G.soul.on = false; G.soul.mesh.visible = false; G.soul.light.intensity = 0; } $('victory').classList.remove('on'); document.body.classList.remove('vict'); world.vglow = 0; B.headDown = 0; B.shakeX = 0; B.dg = 1;
   P.pos.set(0, 0, 11.5); P.yaw = Math.PI; P.hp = P.maxHp; P.st = P.maxSt; P.flasks = 4; P.imp.set(0, 0, 0); P.inv = 0; P.healLeft = 0; P.stDelay = 0; P.y = 0; P.ghost = 1; P.A.mixer.stopAllAction(); P.A.cur = null; setP('free'); P.trail.clear();
@@ -1392,7 +1468,8 @@ function resetFight() {
   B.A.root.visible = true; B.A.mixer.stopAllAction(); B.A.cur = null; setB('sleep'); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0 }); B.trail.clear(); B.cape.init = false; P.cape.init = false;
   cam.yaw = 0; cam.pitch = 0.16; cam.pivot.set(0, 1.5, 11.5); G.time = 0; G.lock = false; G.desat = 0; G.slowT = 0; G.hitstop = 0; G.dmgT = 0; G.dmgSum = 0; G.fade = 0;
   world.setMood(1, false); sfx.setPhase(1); sfx.musicVol(0.22, 1); world.setLitAll(1); world.candleLit = 1; setAssemble(1); B.soul = 1;
-  if (!G.noCine) introCine();
+  world.dim = 1; B.haloK = 1; if (B.q) { B.q.gown.init = false; B.q.ecl.init = false; }
+  if (!G.noCine) (G.moon ? introCineMoon : introCine)();
   $('bn').textContent = PH[1].name; $('bsub').textContent = ''; $('boss').classList.remove('on'); $('banner').style.opacity = 0; bannerT = 0; updatePips();
 }
 G.reset = resetFight;
@@ -1523,7 +1600,7 @@ function tick(dtR, now, skipRender) {
   B.A.root.position.copy(B.pos); B.A.root.position.y += B.hoverY || 0; B.A.root.position.x += B.shakeX || 0; B.A.root.rotation.order = 'YXZ'; B.A.root.rotation.y = B.yaw; B.pitchS = (B.pitchS || 0) + ((B.pitch || 0) + 0.1 * B.mv.hover - (B.pitchS || 0)) * Math.min(1, 6 * dt); B.A.root.rotation.x = B.pitchS;
   P.A.mixer.update(dt); B.A.mixer.update(dt); retarget(P.A); retarget(B.A); roarPose(dt);
   P.A.root.updateMatrixWorld(true); B.A.root.updateMatrixWorld(true);
-  playerPost(dt); bossPost(dt); updateHazards(dt); updateSoul(dt);
+  playerPost(dt); bossPost(dt); updateHazards(dt); updateSoul(dt); waterFx(dt);
   if (B.alive && !G.cine && !['sleep', 'intro', 'wake'].includes(B.state) && P.state !== 'dead') G.stat.time += dtR;
   world.update(dt, Q.parts); fire.update(dt); smoke.update(dt); rings.update(dt);
   updateCamera(dtR); hud(dtR);

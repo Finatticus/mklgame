@@ -81,6 +81,11 @@ export class Sfx {
     [58, 61, 87, 116].forEach(fr => { const o = this._osc('sawtooth', fr * pitch, t, dur); o.frequency.linearRampToValueAtTime(fr * pitch * 1.25, t + dur * 0.3); o.frequency.linearRampToValueAtTime(fr * pitch * 0.7, t + dur); lg.connect(o.frequency); o.connect(bp); });
     const n = this._noise(t, dur), nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 1100; nf.Q.value = 0.8; n.connect(nf); nf.connect(this._g(vol * 0.35, t, dur * 0.2, dur * 0.8));
   }
+  splash(vol = 0.3) { // a foot or a hem coming down in shallow water: a short bright slap, then the wash
+    if (!this.ctx) return; const t = this.ctx.currentTime, r = 0.85 + Math.random() * 0.3;
+    const n = this._noise(t, 0.09), f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(2600 * r, t); f.frequency.exponentialRampToValueAtTime(900 * r, t + 0.08); f.Q.value = 0.8; n.connect(f); f.connect(this._g(vol * 0.9, t, 0.002, 0.08));
+    const n2 = this._noise(t, 0.42), f2 = this.ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.setValueAtTime(1300 * r, t); f2.frequency.exponentialRampToValueAtTime(380, t + 0.4); f2.Q.value = 0.5; n2.connect(f2); f2.connect(this._g(vol * 0.5, t + 0.02, 0.03, 0.38));
+  }
   step(vol = 0.3) {
     if (!this.ctx) return; const t = this.ctx.currentTime;
     const o = this._osc('sine', 70, t, 0.2); o.frequency.exponentialRampToValueAtTime(30, t + 0.15); o.connect(this._g(vol, t, 0.004, 0.18));
