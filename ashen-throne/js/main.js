@@ -31,6 +31,8 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
+const VERSION = 'v1.32　2026-12-02'; // shown on the start screen so an installed copy can be checked against the latest build
+{ const v = document.createElement('div'); v.id = 'ver'; v.textContent = '版本 ' + VERSION; v.style.cssText = 'position:absolute;right:18px;bottom:14px;font-size:13px;letter-spacing:.12em;color:#cfc6b0;opacity:.75'; const st = $('start'); if (st) st.appendChild(v); }
 G.bossId = location.hash.includes('ash') ? 'ash' : 'moon'; G.moon = G.bossId === 'moon';
 // phones and tablets: on-screen controls, HUD scaled to the short side, sharper default resolution (the canvas is few CSS pixels)
 G.touch = location.hash.includes('touch') || ((navigator.maxTouchPoints || 0) > 0 && matchMedia('(pointer: coarse)').matches);
