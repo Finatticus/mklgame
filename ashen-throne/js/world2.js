@@ -43,9 +43,9 @@ let seed = 7; const sr = () => { seed = (seed * 16807) % 2147483647; return seed
 // lozenge marble paving: cream and deep green-grey, veined, with thin brass joints
 function marbleFloor() {
   const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), N = 4, t = S / N;
-  x.fillStyle = '#d9d2c2'; x.fillRect(0, 0, S, S);
-  for (let j = -1; j <= N; j++) for (let i = -1; i <= N; i++) { const cx = (i + 0.5) * t, cy = (j + 0.5) * t; x.fillStyle = '#27332f'; x.beginPath(); x.moveTo(cx, cy - t / 2); x.lineTo(cx + t / 2, cy); x.lineTo(cx, cy + t / 2); x.lineTo(cx - t / 2, cy); x.fill(); }
-  for (let k = 0; k < 220; k++) { let px = Math.random() * S, py = Math.random() * S, a = Math.random() * 6.28; x.strokeStyle = Math.random() < 0.5 ? 'rgba(255,250,240,' + rnd(0.05, 0.22) + ')' : 'rgba(40,36,30,' + rnd(0.05, 0.18) + ')'; x.lineWidth = rnd(0.6, 2.4); x.beginPath(); x.moveTo(px, py); for (let n = 0; n < 8; n++) { a += rnd(-0.7, 0.7); px += Math.cos(a) * rnd(14, 46); py += Math.sin(a) * rnd(14, 46); x.lineTo(px, py); } x.stroke(); }
+  x.fillStyle = '#e4d9c0'; x.fillRect(0, 0, S, S);
+  for (let j = -1; j <= N; j++) for (let i = -1; i <= N; i++) { const cx = (i + 0.5) * t, cy = (j + 0.5) * t; x.fillStyle = '#07070a'; x.beginPath(); x.moveTo(cx, cy - t / 2); x.lineTo(cx + t / 2, cy); x.lineTo(cx, cy + t / 2); x.lineTo(cx - t / 2, cy); x.fill(); }
+  for (let k = 0; k < 220; k++) { let px = Math.random() * S, py = Math.random() * S, a = Math.random() * 6.28; x.strokeStyle = Math.random() < 0.5 ? 'rgba(250,240,215,' + rnd(0.03, 0.1) + ')' : 'rgba(120,96,58,' + rnd(0.05, 0.16) + ')'; x.lineWidth = rnd(0.6, 2.4); x.beginPath(); x.moveTo(px, py); for (let n = 0; n < 8; n++) { a += rnd(-0.7, 0.7); px += Math.cos(a) * rnd(14, 46); py += Math.sin(a) * rnd(14, 46); x.lineTo(px, py); } x.stroke(); }
   for (let k = 0; k < 60; k++) { const px = Math.random() * S, py = Math.random() * S, r = rnd(30, 120), g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(60,70,60,0.12)'); g.addColorStop(1, 'rgba(60,70,60,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }
   x.strokeStyle = '#8a6f38'; x.lineWidth = 3; for (let i = -N; i <= 2 * N; i++) { x.beginPath(); x.moveTo(i * t + t / 2, 0); x.lineTo(i * t + t / 2 + S, S); x.stroke(); x.beginPath(); x.moveTo(i * t + t / 2, 0); x.lineTo(i * t + t / 2 - S, S); x.stroke(); }
   const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return tx;
@@ -57,6 +57,24 @@ function ashlar() {
   for (let j = 0; j < rows; j++) { let px = -(j % 2) * 90 - sr() * 40; while (px < S) { const w = 150 + sr() * 110, v = 196 + Math.floor(sr() * 34), t = sr(); x.fillStyle = 'rgb(' + v + ',' + Math.floor(v * (0.975 - t * 0.02)) + ',' + Math.floor(v * (0.93 - t * 0.04)) + ')'; x.fillRect(px + 2, j * rh + 2, w - 4, rh - 4); px += w; } }
   for (let k = 0; k < 2600; k++) { x.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,250' : '70,66,58') + ',' + rnd(0.02, 0.07) + ')'; x.fillRect(Math.random() * S, Math.random() * S, rnd(1, 5), rnd(1, 5)); }
   for (let k = 0; k < 70; k++) { const px = Math.random() * S, py = Math.random() * S, h = rnd(60, 260), g = x.createLinearGradient(0, py, 0, py + h); g.addColorStop(0, 'rgba(60,62,58,' + rnd(0.05, 0.16) + ')'); g.addColorStop(1, 'rgba(60,62,58,0)'); x.fillStyle = g; x.fillRect(px, py, rnd(6, 26), h); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+// old ivory: warm cream, darker in the grain, crossed by the fine arcs every tusk carries; cut in large panels
+function ivoryTex() {
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.fillStyle = '#e9dfc8'; x.fillRect(0, 0, S, S);
+  for (let k = 0; k < 90; k++) { const px = Math.random() * S, py = Math.random() * S, r = rnd(60, 240), g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(' + (Math.random() < 0.5 ? '246,238,220' : '196,176,138') + ',' + rnd(0.1, 0.24) + ')'); g.addColorStop(1, 'rgba(220,205,170,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }
+  x.lineWidth = 1; for (let k = 0; k < 520; k++) { const py = Math.random() * S, px = Math.random() * S, len = rnd(80, 420); x.strokeStyle = 'rgba(150,126,84,' + rnd(0.05, 0.16) + ')'; x.beginPath(); x.moveTo(px, py); x.bezierCurveTo(px + len * 0.3, py + rnd(-5, 5), px + len * 0.7, py + rnd(-5, 5), px + len, py + rnd(-3, 3)); x.stroke(); } // the long grain
+  for (let k = 0; k < 150; k++) { const cx = Math.random() * S, cy = Math.random() * S, r = rnd(40, 160), a0 = rnd(0, 6.28); x.strokeStyle = 'rgba(170,146,100,' + rnd(0.04, 0.1) + ')'; x.beginPath(); x.arc(cx, cy, r, a0, a0 + rnd(0.3, 0.9)); x.stroke(); } // crossing arcs
+  for (let k = 0; k < 26; k++) { let px = Math.random() * S, py = Math.random() * S, a = rnd(0, 6.28); x.strokeStyle = 'rgba(96,74,44,' + rnd(0.2, 0.42) + ')'; x.lineWidth = rnd(0.5, 1.3); x.beginPath(); x.moveTo(px, py); for (let n = 0; n < 7; n++) { a += rnd(-0.5, 0.5); px += Math.cos(a) * rnd(8, 36); py += Math.sin(a) * rnd(8, 36); x.lineTo(px, py); } x.stroke(); } // age cracks
+  x.strokeStyle = 'rgba(92,72,44,0.5)'; x.lineWidth = 2.5; for (const v of [0, 0.5]) { x.beginPath(); x.moveTo(0, v * S + 1); x.lineTo(S, v * S + 1); x.stroke(); } for (const [u, v0] of [[0.02, 0], [0.52, 0], [0.27, 0.5], [0.77, 0.5]]) { x.beginPath(); x.moveTo(u * S, v0 * S); x.lineTo(u * S, (v0 + 0.5) * S); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+// obsidian: black glass.  Almost no colour of its own - faint smoky bands frozen in the flow, and a scatter of grey 'snowflakes'
+function obsidianTex() {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.fillStyle = '#060608'; x.fillRect(0, 0, S, S);
+  for (let k = 0; k < 40; k++) { const py = Math.random() * S, h = rnd(4, 40), g = x.createLinearGradient(0, py, 0, py + h); g.addColorStop(0, 'rgba(60,62,76,0)'); g.addColorStop(0.5, 'rgba(60,62,76,' + rnd(0.1, 0.3) + ')'); g.addColorStop(1, 'rgba(60,62,76,0)'); x.fillStyle = g; x.save(); x.translate(S / 2, py); x.rotate(rnd(-0.25, 0.25)); x.fillRect(-S, 0, S * 2, h); x.restore(); }
+  for (let k = 0; k < 110; k++) { const px = Math.random() * S, py = Math.random() * S, r = rnd(1.5, 7), g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(150,152,160,' + rnd(0.2, 0.5) + ')'); g.addColorStop(1, 'rgba(150,152,160,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 function woodTexture() {
@@ -89,11 +107,14 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
   const setup = (t, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   setup(tex.floorN); setup(tex.wallD, true); setup(tex.wallN); setup(tex.wallA); setup(tex.blockD, true); setup(tex.blockN); setup(tex.blockA);
   // pale limestone: the same scanned masonry, bleached
-  const ash = ashlar(), grain = tex.wallN.clone(); grain.repeat.set(3, 3); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.needsUpdate = true;
-  const stone = (col, ns) => new THREE.MeshStandardMaterial({ map: ash, normalMap: grain, roughness: 0.92, metalness: 0, color: col, normalScale: new THREE.Vector2(ns, ns), envMapIntensity: 0.35 });
-  const wallMat = stone(0xd6d2c8, 0.5), pierMat = stone(0xe6e2d8, 0.35), trimMat = new THREE.MeshStandardMaterial({ normalMap: grain, normalScale: new THREE.Vector2(0.3, 0.3), color: 0xddd8cc, roughness: 0.85, envMapIntensity: 0.35 });
+  const ivT = ivoryTex(), obT = obsidianTex(), grain = tex.wallN.clone(); grain.repeat.set(2, 2); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.needsUpdate = true;
+  const flow = tex.floorN.clone(); flow.repeat.set(0.35, 0.35); flow.wrapS = flow.wrapT = THREE.RepeatWrapping; flow.needsUpdate = true;
+  // ivory: soft polish - a broad, warm highlight under a thin lacquer of handling;  obsidian: a black mirror with the faint ripple of fractured glass
+  const ivory = (col, rough) => new THREE.MeshPhysicalMaterial({ map: ivT, normalMap: grain, normalScale: new THREE.Vector2(0.12, 0.12), color: col, roughness: rough, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.35, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color(1, 0.9, 0.7), envMapIntensity: 0.7 });
+  const obsidian = () => new THREE.MeshPhysicalMaterial({ map: obT, normalMap: flow, normalScale: new THREE.Vector2(0.1, 0.1), color: 0xffffff, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, reflectivity: 0.9, envMapIntensity: 2.2 });
+  const wallMat = ivory(0xdcd4c2, 0.5), trimMat = ivory(0xf0e8d6, 0.36), pierMat = obsidian();
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x14130f, roughness: 0.5, metalness: 0.95 }), goldMat = new THREE.MeshStandardMaterial({ color: 0xc8a04a, roughness: 0.3, metalness: 1, envMapIntensity: 1.6 });
-  const woodMat = new THREE.MeshStandardMaterial({ map: woodTexture(), color: 0x9a8c7c, roughness: 0.75 }), marbleMat = new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.35, envMapIntensity: 0.7 });
+  const woodMat = new THREE.MeshStandardMaterial({ map: woodTexture(), color: 0x9a8c7c, roughness: 0.75 }), marbleMat = pierMat;
   const add = (geo, mat, x, y, z, ry = 0, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = shadow; m.receiveShadow = true; scene.add(m); return m; };
   const box = (w, h, d, mat, x, y, z, ry = 0, shadow = true, s = 4) => add(scaleBoxUV(new THREE.BoxGeometry(w, h, d), w, h, d, s), mat, x, y, z, ry, shadow);
   const PX = 23, WX = 32, ZE = 36, FW = 2 * WX + 4, FD = 2 * ZE + 6, PH_ = 25, TOP = 1.2 + PH_ + 1.5;
@@ -101,7 +122,7 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
   // ---------- floor: chequered marble under water ----------
   const fm = marbleFloor(); fm.repeat.set(FW / 6, FD / 6);
   const fn = tex.floorN.clone(); fn.repeat.set(FW / 9, FD / 9); fn.wrapS = fn.wrapT = THREE.RepeatWrapping; fn.needsUpdate = true;
-  const floorMat = new THREE.MeshStandardMaterial({ map: fm, normalMap: fn, normalScale: new THREE.Vector2(0.08, 0.08), roughness: 0.3, metalness: 0, color: 0xb9bcc0, envMapIntensity: 0.6 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: fm, normalMap: fn, normalScale: new THREE.Vector2(0.08, 0.08), roughness: 0.1, metalness: 0, color: 0xd8d4cc, envMapIntensity: 1.2 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(FW, FD).rotateX(-Math.PI / 2), floorMat); floor.receiveShadow = true; scene.add(floor);
   if (Q.reflect) {
     const mirror = new Reflector(new THREE.PlaneGeometry(FW, FD), { textureWidth: Q.reflect, textureHeight: Q.reflect, color: 0xd4dcea, shader: WaterShader, multisample: 0, clipBias: 0.003 });
@@ -206,7 +227,7 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
   for (const sd of [-1, 1]) box(1.6, 1.0, 2 * ZE, trimMat, sd * (PX - 0.2), VY - 0.3, 0, 0, false); // wall plate the ribs spring from
 
   // what is outside: towers and flying buttresses against the sky, so the nave reads as one part of something far larger
-  { const far = new THREE.MeshStandardMaterial({ color: 0x8f96a8, roughness: 1 });
+  { const far = new THREE.MeshStandardMaterial({ color: 0x2c3040, roughness: 0.6 });
     for (const [x, z, h, r] of [[-52, -58, 86, 7], [48, -62, 104, 8], [0, -80, 128, 10], [-72, 6, 70, 6], [74, -14, 78, 6.5], [-62, 54, 62, 6], [60, 62, 66, 6]]) { add(new THREE.CylinderGeometry(r * 0.8, r, h * 0.62, 8), far, x, h * 0.31, z, 0, false); add(new THREE.ConeGeometry(r * 0.86, h * 0.38, 8), far, x, h * 0.81, z, 0, false); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; add(new THREE.ConeGeometry(r * 0.2, h * 0.16, 5), far, x + Math.sin(a) * r * 0.85, h * 0.68, z + Math.cos(a) * r * 0.85, 0, false); } }
     for (const sd of [-1, 1]) for (const z of pierZ) { const m = box(1.4, 1.4, 17, far, sd * (WX + 8), 33, z, Math.PI / 2, false); m.rotation.z = -sd * 0.7; box(2.2, 42, 2.6, far, sd * (WX + 14.5), 21, z, 0, false); add(new THREE.ConeGeometry(1.5, 7, 4), far, sd * (WX + 14.5), 45.5, z, Math.PI / 4, false); } }
   // ---------- chandeliers: iron hoops of candles on long chains ----------
@@ -235,7 +256,7 @@ export function buildCathedral(scene, tex, Q, fire, smoke, props) {
 
   // ---------- fallen masonry and the saints ----------
   if (props) {
-    const prep = (o, shadow) => o.traverse(m => { if (m.isMesh) { m.castShadow = shadow; m.receiveShadow = true; m.material = m.material.clone(); m.material.color.setRGB(1.6, 1.56, 1.5); m.material.envMapIntensity = 0.5; } });
+    const prep = (o, shadow) => o.traverse(m => { if (m.isMesh) { m.castShadow = shadow; m.receiveShadow = true; m.material = m.material.clone(); m.material.color.setRGB(2.1, 1.95, 1.62); m.material.roughness = 0.5; m.material.metalness = 0; m.material.envMapIntensity = 0.5; } });
     const heap = [[PX + 2.5, 14], [PX + 4, 10.5], [PX - 1, 17.5], [PX + 5.5, 16], [-PX - 4, -4], [PX + 1, 21], [16, 28], [-26, 30]];
     heap.forEach((h, i) => { const o = (i % 3 ? props.rock : props.boulder).clone(), sc = i % 3 ? rnd(2, 4.2) : rnd(0.9, 1.5); o.scale.setScalar(sc); o.position.set(h[0], -0.03 * sc, h[1]); o.rotation.y = rnd(0, 6.283); prep(o, false); scene.add(o); });
     const place = (x, z, ry, lying) => { const o = props.statue.clone(); prep(o, true); const holder = new THREE.Group(); holder.add(o); scene.add(holder);

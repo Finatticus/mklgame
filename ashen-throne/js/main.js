@@ -105,7 +105,10 @@ function init() {
   camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400);
 
   fire = new Particles(scene, 5000, true); smoke = new Particles(scene, 1200, false); rings = new Rings(scene);
-  if (G.moon) { for (const k of [1, 2, 3]) Object.assign(PH[k], QUEEN.ph[k]); document.querySelector('#victory h1').textContent = QUEEN.win[0]; document.querySelector('#victory h3').textContent = QUEEN.win[1]; }
+  if (G.moon) { for (const k of [1, 2, 3]) Object.assign(PH[k], QUEEN.ph[k]); document.querySelector('#victory h1').textContent = QUEEN.win[0]; document.querySelector('#victory h3').textContent = QUEEN.win[1];
+    // she is a caster who keeps her distance: light from the glaive, fire out of the floor, the burst round her - and only two measured strokes of the blade
+    Object.assign(BATK.wave, { ph: [1, 2, 3], w: 3.6, minD: 4.5, clip: 'Spell_Simple_Shoot', speed: 0.85 }); Object.assign(BATK.rain, { ph: [1, 2, 3], w: 2.8 }); Object.assign(BATK.nova, { ph: [1, 2, 3], w: 2.0 }); Object.assign(BATK.sweep, { w: 1.1, speed: 0.7 }); Object.assign(BATK.thrust, { w: 1.0 }); BATK.aerial.w = 3.4;
+    for (const k of ['combo', 'overhead', 'punch', 'charge', 'heavy', 'leap', 'gust', 'breath']) BATK[k].ph = []; }
   world = (G.moon ? buildCathedral : buildWorld)(scene, assets.tex, Q, fire, smoke, assets.props);
 
   const rt = new THREE.WebGLRenderTarget(innerWidth * G.pr, innerHeight * G.pr, { type: THREE.HalfFloatType, samples: Q.msaa });
@@ -666,17 +669,17 @@ function bossLogic(dt) {
     case 'idle': {
       if (B.flinch > 0) { B.flinch -= dt; break; }
       B.yaw = turn(B.yaw, toP, 3.4 * dt); B.cd -= dt;
-      if (P.state === 'dead') { bLoco('Sword_Idle', 0.7); break; }
+      if (P.state === 'dead') { bLoco(B.q ? 'Idle_Loop' : 'Sword_Idle', 0.7); break; }
       B.reactCd = (B.reactCd || 0) - dt; B.farT = d > 13 ? (B.farT || 0) + dt : 0;
       if (B.reactCd <= 0) { // he answers what you do
         const behind = Math.abs(angDiff(B.yaw, toP)) > 2.0;
         if (P.state === 'drink' && P.t < 0.5 && d < 16) { B.reactCd = 5; startBossAtk(d > 6.5 ? BATK.thrust : BATK.punch); break; }      // drinking in front of him is punished
         if (behind && d < 5.5 * B.grow) { B.reactCd = 3; startBossAtk(BATK.sweep); B.atk.spin = true; break; }                              // no camping behind his back
-        if (B.farT > 3.2) { B.reactCd = 4; B.farT = 0; startBossAtk(B.phase >= 2 ? (Math.random() < 0.5 ? BATK.leap : BATK.aerial) : (Math.random() < 0.5 ? BATK.thrust : BATK.charge)); break; } // keep away and he comes to you
+        if (B.farT > 3.2) { B.reactCd = 4; B.farT = 0; startBossAtk(B.q ? (B.phase >= 2 && Math.random() < 0.6 ? BATK.aerial : BATK.wave) : B.phase >= 2 ? (Math.random() < 0.5 ? BATK.leap : BATK.aerial) : (Math.random() < 0.5 ? BATK.thrust : BATK.charge)); break; } // keep away and he comes to you
       }
       if (B.cd <= 0) { const a = pickAtk(d); if (a) { startBossAtk(a); break; } }
-      if (d > (B.loco === 'Walk_Loop' ? 3.6 : 4.6)) { bMove(B.yaw, ph.walk, dt); if (B.mv.hover > 0.5) bLoco('Sword_Idle', 0.7); else bLoco('Walk_Loop', ph.walk / 3.3); B.stepT -= dt; if (B.stepT <= 0 && B.mv.hover < 0.5) { B.stepT = B.phase === 3 ? 0.42 : 0.62; sfx.step(clamp(0.5 - d * 0.02, 0.1, 0.5)); G.trauma = Math.max(G.trauma, clamp(0.22 - d * 0.012, 0, 0.2)); } }
-      else bLoco('Sword_Idle', 0.7);
+      if (d > (B.loco === 'Walk_Loop' ? 3.6 : 4.6)) { bMove(B.yaw, ph.walk, dt); if (B.mv.hover > 0.5 || B.q) bLoco(B.q ? 'Idle_Loop' : 'Sword_Idle', 0.7); else bLoco('Walk_Loop', ph.walk / 3.3); B.stepT -= dt; if (B.stepT <= 0 && B.mv.hover < 0.5 && !B.q) { B.stepT = B.phase === 3 ? 0.42 : 0.62; sfx.step(clamp(0.5 - d * 0.02, 0.1, 0.5)); G.trauma = Math.max(G.trauma, clamp(0.22 - d * 0.012, 0, 0.2)); } }
+      else bLoco(B.q ? 'Idle_Loop' : 'Sword_Idle', 0.7);
       break;
     }
     case 'atk': {
@@ -911,7 +914,7 @@ function bossPost(dt) {
     q.gown.mesh.visible = !B.hidden; q.ecl.group.visible = !B.hidden;
     if (!B.hidden) { let li = 0; for (const sd of ['Left', 'Right']) { const a = B.A.bones[sd + 'UpLeg'].getWorldPosition(tmp), b = B.A.bones[sd + 'Leg'].getWorldPosition(tmp2), c = B.A.bones[sd + 'Foot'].getWorldPosition(tmp3), d = B.A.bones[sd + 'ToeBase'].getWorldPosition(q.legs[li++]); for (let i = 1; i <= 3; i++) { q.legs[li++].lerpVectors(a, b, i / 3); q.legs[li++].lerpVectors(b, c, i / 3); } }
       q.gown.update(dt, q.hip, B.yaw, B.A.hipY0 * QUEEN.raise * g + 0.26 * g, g, G.time, q.legs);
-      q.ecl.update(dt, q.head, B.yaw, g, m.ecx, m.ecs, m.cor, B.haloK, B.glowC, dead, B.state === 'dead' && B.t > 8.6, G.time, 0.03 + 0.22 * m.dark, m.wing, m.spread, m.tatter, B.flyS || 0);
+      q.ecl.update(dt, tmp.set(B.pos.x, B.pos.y + (B.hoverY || 0) + 4.7 * g, B.pos.z), B.yaw, g, m.ecx, m.ecs, m.cor, B.haloK, B.glowC, dead, B.state === 'dead' && B.t > 8.6, G.time, 0.03 + 0.22 * m.dark, m.wing, m.spread, m.tatter, B.flyS || 0);
       ['Left', 'Right'].forEach((sd, i) => q.sleeves[i].update(dt, B.A.bones[sd + 'Arm'].getWorldPosition(tmp), B.A.bones[sd + 'ForeArm'].getWorldPosition(tmp2), B.A.bones[sd + 'Hand'].getWorldPosition(tmp3), 2.4 * QUEEN.upper * g)); }
     else { q.gown.init = false; q.ecl.init = false; }
     for (const sl of q.sleeves) sl.mesh.visible = !B.hidden;

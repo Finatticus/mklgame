@@ -141,8 +141,8 @@ export class Eclipse {
     const g = this.group = new THREE.Group(); scene.add(g); this.R = 1.05;
     this.bright = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }); this.rim = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const dark = new THREE.MeshBasicMaterial({ color: 0x030304 }), R = this.R;
-    this.moon = new THREE.Mesh(new THREE.CircleGeometry(R, 56), this.bright); g.add(this.moon);
-    this.shadow = new THREE.Group(); for (const s of [1, -1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(R, 56), s > 0 ? dark : gold); d.position.z = 0.035 * s; if (s < 0) d.rotation.y = Math.PI; this.shadow.add(d); } g.add(this.shadow);
+    this.moon = new THREE.Mesh(new THREE.CircleGeometry(R, 56), this.bright); this.moon.visible = false; g.add(this.moon);
+    this.shadow = new THREE.Group(); for (const s of [1, -1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(R, 56), s > 0 ? dark : gold); d.position.z = 0.035 * s; if (s < 0) d.rotation.y = Math.PI; this.shadow.add(d); } this.shadow.visible = false; g.add(this.shadow);
     this.rimMesh = new THREE.Mesh(new THREE.TorusGeometry(R * 1.015, 0.012, 6, 72), this.rim); g.add(this.rimMesh);
     const frame = new THREE.Mesh(new THREE.TorusGeometry(R * 1.1, 0.03, 8, 72), gold); frame.castShadow = true; g.add(frame, new THREE.Mesh(new THREE.TorusGeometry(R * 1.2, 0.012, 6, 72), gold));
     this.rayMat = gold.clone(); this.rayMat.emissive = new THREE.Color(0, 0, 0); this.rays = new THREE.Group(); g.add(this.rays); this.N = 44;
@@ -162,7 +162,7 @@ export class Eclipse {
   // head: her head (world).  ecx/ecs/cor: the eclipse dials.  k: how far it has kindled.  open/spread: the armillary.  brk: how far it has broken.
   update(dt, head, yaw, grow, ecx, ecs, cor, k, glow, dead, free, time, spin, open, spread, brk, fly) {
     const g = this.group, R = this.R, sn = Math.sin(yaw), cs = Math.cos(yaw);
-    if (!free) { const tx = head.x - sn * 0.85 * grow, ty = head.y + 0.5 * grow, tz = head.z - cs * 0.85 * grow, kk = this.init ? 1 - Math.exp(-13 * dt) : 1; this.pos.x += (tx - this.pos.x) * kk; this.pos.y += (ty - this.pos.y) * kk; this.pos.z += (tz - this.pos.z) * kk; this.init = true; this.drop = 0; g.rotation.set(-0.1, yaw, 0); }
+    if (!free) { const tx = head.x - sn * 1.25 * grow, ty = head.y, tz = head.z - cs * 1.25 * grow, kk = this.init ? 1 - Math.exp(-13 * dt) : 1; this.pos.x += (tx - this.pos.x) * kk; this.pos.y += (ty - this.pos.y) * kk; this.pos.z += (tz - this.pos.z) * kk; this.init = true; this.drop = 0; g.rotation.set(-0.1, yaw, 0); }
     else { this.drop = Math.min(1, this.drop + dt * 0.12); if (this.pos.y > 2.8) this.pos.y -= dt * 0.14; } // she has fallen: it hangs where it was, and the shadow slides off the moon
     g.position.copy(this.pos); g.scale.setScalar(grow);
     const ex = ecx + this.drop * 1.5; this.shadow.position.set(-ex * R, ex * R * 0.18, 0); this.shadow.scale.setScalar(ecs);
@@ -207,18 +207,20 @@ export function buildQueenParts(ctx) {
   const { A, pieceU, steelMat, glow, ptex } = ctx;
   const gold = steelMat(0xd2a84e, 0.26, 1, { envMapIntensity: 1.7 }), enamel = steelMat(0xb9b3a5, 0.34, 2, { metalness: 0.2, envMapIntensity: 1.0, side: THREE.DoubleSide });
   const head = new THREE.Group(), L2 = pts => pts.map(q => new THREE.Vector2(q[0], q[1]));
-  // helm: narrow chin, high cheek, tall crown of the skull - one unbroken porcelain surface
-  const helm = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.0, -0.115], [0.034, -0.105], [0.07, -0.07], [0.098, -0.015], [0.115, 0.05], [0.121, 0.115], [0.115, 0.18], [0.096, 0.235], [0.06, 0.275], [0.0, 0.292]]), 40), enamel); helm.scale.z = 1.28; helm.position.z = 0.018; helm.castShadow = true; head.add(helm);
-  const seam = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 5, 40, Math.PI * 0.9), gold); seam.scale.set(0.157, 0.2, 0.157); seam.rotation.set(0, -Math.PI / 2, 0); seam.position.set(0, 0.1, 0.018); head.add(seam);
-  const eye = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.006, 0.02), glow); eye.position.set(0, 0.112, 0.168); head.add(eye);
-  for (const sd of [-1, 1]) { const tear = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.09, 0.006), gold); tear.position.set(sd * 0.04, 0.055, 0.158); tear.rotation.x = 0.16; head.add(tear); }
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.113, 0.009, 6, 36), gold); band.rotation.x = Math.PI / 2; band.scale.y = 1.28; band.position.set(0, 0.2, 0.018); head.add(band);
-  for (let i = -8; i <= 8; i++) { const a = i * 0.185, h = 0.36 - Math.abs(i) * 0.03 + (i % 2 ? -0.07 : 0), c = new THREE.Mesh(new THREE.ConeGeometry(0.0065, h, 5), gold); // a sunburst of fine needles, tallest over the brow
-    const dd = new V3(Math.sin(a) * 0.3, 1, Math.cos(a) * 0.12).normalize(); c.quaternion.setFromUnitVectors(new V3(0, 1, 0), dd); c.position.set(Math.sin(a) * 0.108, 0.205, 0.018 + Math.cos(a) * 0.138).addScaledVector(dd, h / 2); head.add(c); }
-  { const cr = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 20, Math.PI * 1.25), gold); cr.position.set(0, 0.24, 0.156); cr.rotation.z = Math.PI * 1.375; head.add(cr); }
+  // The knight's own helm stays - it is real armour, properly made - under a silk hood: a close cap over the crown of the
+  // skull and a long curtain falling from the brow band to the shoulders, open at the face.
+  const eye = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.008, 0.02), glow); eye.position.set(0, 0.095, 0.119); head.add(eye);
   { const vn = ptex.vn.clone(); vn.repeat.set(3, 3); vn.wrapS = vn.wrapT = THREE.RepeatWrapping; vn.needsUpdate = true;
-    const veilMat = new THREE.MeshPhysicalMaterial({ color: 0xc4bdad, roughness: 0.7, side: THREE.DoubleSide, normalMap: vn, transparent: true, opacity: 0.9, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.9, 0.86, 0.76) });
-    const veil = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.118, 0.2], [0.132, 0.1], [0.14, 0.0], [0.16, -0.12], [0.2, -0.3], [0.245, -0.5], [0.29, -0.72]]), 28, Math.PI * 0.6, Math.PI * 1.8), veilMat); veil.scale.z = 1.12; veil.castShadow = true; head.add(veil); }
+    const hoodMat = new THREE.MeshPhysicalMaterial({ color: 0xc9c1b0, roughness: 0.62, side: THREE.DoubleSide, normalMap: vn, normalScale: new THREE.Vector2(0.8, 0.8), sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.6, 0.56, 0.48) });
+    const cap = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.0, 0.292], [0.05, 0.283], [0.095, 0.258], [0.122, 0.225], [0.133, 0.19]]), 32), hoodMat); cap.scale.z = 1.1; cap.castShadow = true; head.add(cap);
+    const fall = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.133, 0.195], [0.142, 0.11], [0.147, 0.02], [0.158, -0.08], [0.19, -0.26], [0.235, -0.46], [0.275, -0.66], [0.3, -0.8]]), 32, Math.PI * 0.42, Math.PI * 1.16), hoodMat); fall.scale.z = 1.1; fall.castShadow = true; head.add(fall); // wraps the back and sides, 0.42pi clear either side of the nose
+  }
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.011, 6, 36), gold); band.rotation.x = Math.PI / 2; band.scale.y = 1.1; band.position.y = 0.195; head.add(band);
+  const band2 = new THREE.Mesh(new THREE.TorusGeometry(0.137, 0.005, 6, 36), gold); band2.rotation.x = Math.PI / 2; band2.scale.y = 1.1; band2.position.y = 0.172; head.add(band2);
+  for (let i = -8; i <= 8; i++) { const a = i * 0.185, h = 0.34 - Math.abs(i) * 0.028 + (i % 2 ? -0.07 : 0), c = new THREE.Mesh(new THREE.ConeGeometry(0.0065, h, 5), gold); // a sunburst of fine needles, tallest over the brow
+    const dd = new V3(Math.sin(a) * 0.3, 1, Math.cos(a) * 0.12).normalize(); c.quaternion.setFromUnitVectors(new V3(0, 1, 0), dd); c.position.set(Math.sin(a) * 0.133, 0.2, Math.cos(a) * 0.146).addScaledVector(dd, h / 2); head.add(c); }
+  { const cr = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 20, Math.PI * 1.25), gold); cr.position.set(0, 0.236, 0.152); cr.rotation.z = Math.PI * 1.375; head.add(cr);
+    for (const sd of [-1, 1]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.2, 4), gold); ch.position.set(sd * 0.132, 0.09, 0.062); head.add(ch); const dr = new THREE.Mesh(new THREE.OctahedronGeometry(0.014), gold); dr.scale.y = 1.8; dr.position.set(sd * 0.132, -0.03, 0.062); head.add(dr); } } // temple chains with a drop
   pieceU(A, 'Head', head);
   for (const M of ['Left', 'Right']) { const g = new THREE.Group(); // three narrow overlapping leaves on each shoulder, each rimmed in gold
     for (let i = 0; i < 3; i++) { const r = 0.125 - i * 0.012, s = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), enamel); s.rotation.x = Math.PI; s.scale.set(0.95, 1.5, 1.05); s.position.y = 0.03 + i * 0.075; s.castShadow = true; g.add(s);
