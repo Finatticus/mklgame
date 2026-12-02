@@ -230,7 +230,8 @@ function makeActor(scale, tune) {
   return A;
 }
 function roarPose(dt) { // chest out, head thrown back, on top of whatever the body is doing
-  const B = boss; if (B.headDown > 0) { const hx = tmp3.set(1, 0, 0); B.A.bones.Neck.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.3 * B.headDown)); B.A.bones.Head.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.4 * B.headDown)); B.A.bones.Spine2.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.14 * B.headDown)); }
+  const B = boss; if (B.q && B.alive && B.state !== 'down' && B.state !== 'stun') { const b = B.A.bones, ax = tmp3.set(1, 0, 0), k = B.state === 'atk' ? 0.45 : 1; for (const [n, a] of [['Spine', -0.035], ['Spine1', -0.06], ['Spine2', -0.07], ['Neck', -0.1], ['Head', 0.03]]) b[n].quaternion.multiply(_q1.setFromAxisAngle(ax, a * k)); }
+  if (B.headDown > 0) { const hx = tmp3.set(1, 0, 0); B.A.bones.Neck.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.3 * B.headDown)); B.A.bones.Head.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.4 * B.headDown)); B.A.bones.Spine2.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.14 * B.headDown)); }
   if (!(B.roarT > 0)) return; B.roarT -= dt; const k = Math.sin(clamp(1 - B.roarT / B.roarD, 0, 1) * Math.PI), b = B.A.bones, ax = tmp3.set(1, 0, 0);
   for (const [n, a] of [['Spine', -0.1], ['Spine1', -0.14], ['Spine2', -0.14], ['Neck', -0.18], ['Head', -0.22]]) b[n].quaternion.multiply(_q1.setFromAxisAngle(ax, a * k));
   for (const [n, a] of [['LeftArm', 0.3], ['RightArm', -0.3]]) b[n].quaternion.premultiply(_q1.setFromAxisAngle(tmp3.set(0, 0, 1), a * k));
@@ -561,7 +562,7 @@ function buildBoss() {
   const moonB = G.moon;
   const A = makeActor(2.4, moonB ? (m => { m.color.setRGB(0.62, 0.59, 0.53); m.metalness = 0.3; m.roughness = 0.42; m.envMapIntensity = 0.8; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; })
     : (m => { m.color.setScalar(0.3); m.metalness = 0.85; m.roughness = 0.5; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = crack; }));
-  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
+  if (moonB) { A.hipRatio *= QUEEN.raise; A.bones.Spine.scale.setScalar(QUEEN.upper); A.bones.Head.scale.multiplyScalar(QUEEN.head); A.bones.Head.position.y += 0.075 * A.unit; A.bones.Neck.position.y += 0.02 * A.unit; A.root.updateMatrixWorld(true); } // long-legged and narrow: hips carried higher under the gown, everything above them a little smaller
   const plate = steelMat(0x3a3a42, 0.55, 2, { emissive: new THREE.Color(0xffffff), emissiveMap: crack });
   const skirt = steelMat(0x34343c, 0.6, 3, { emissive: new THREE.Color(0xffffff), emissiveMap: crack, side: THREE.DoubleSide, flatShading: true });
   const trim = steelMat(0xb08a3a, 0.42, 1), horn = new THREE.MeshStandardMaterial({ color: 0x2b241b, metalness: 0.2, roughness: 0.55, normalMap: assets.ptex.mn });

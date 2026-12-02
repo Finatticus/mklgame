@@ -233,10 +233,10 @@ export function buildQueenParts(ctx) {
       pa.setXYZ(i, x, y, z); }
     geo.computeVertexNormals();
     const porcelain = new THREE.MeshPhysicalMaterial({ color: 0xd9d1c0, roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(1, 0.92, 0.8), envMapIntensity: 0.9 });
-    const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.116, 0.158, 0.14); mask.position.set(0, 0.112, 0.024); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
-    for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.04, 0.141, 0.152); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
-    const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.18, 0.163); mark.rotation.z = Math.PI * 1.4; head.add(mark);
-    const tear = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.07, 0.004), gold); tear.position.set(0, 0.02, 0.156); tear.rotation.x = 0.42; head.add(tear); }
+    const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.126, 0.186, 0.19); mask.position.set(0, 0.076, 0.03); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
+    for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.043, 0.109, 0.196); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
+    const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.156, 0.214); mark.rotation.z = Math.PI * 1.4; head.add(mark);
+    const tear = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.07, 0.004), gold); tear.position.set(0, -0.034, 0.2); tear.rotation.x = 0.42; head.add(tear); }
   { const vn = ptex.vn.clone(); vn.repeat.set(3, 3); vn.wrapS = vn.wrapT = THREE.RepeatWrapping; vn.needsUpdate = true;
     const hoodMat = new THREE.MeshPhysicalMaterial({ color: 0xc9c1b0, roughness: 0.62, side: THREE.DoubleSide, normalMap: vn, normalScale: new THREE.Vector2(0.8, 0.8), sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.6, 0.56, 0.48) });
     const cap = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.0, 0.292], [0.05, 0.283], [0.095, 0.258], [0.122, 0.225], [0.133, 0.19]]), 32), hoodMat); cap.scale.z = 1.1; cap.castShadow = true; head.add(cap);
@@ -254,7 +254,10 @@ export function buildQueenParts(ctx) {
       const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.97, 0.007, 5, 24), gold); rim.rotation.x = Math.PI / 2; rim.scale.set(0.95, 1.05, 1); rim.position.y = 0.03 + i * 0.075; g.add(rim); }
     pieceU(A, M + 'Arm', g); }
   { const g = new THREE.Group(), collar = new THREE.Mesh(new THREE.LatheGeometry(L2([[0.075, -0.02], [0.085, 0.03], [0.11, 0.075]]), 24), enamel); g.add(collar);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.006, 5, 28), gold); rim.rotation.x = Math.PI / 2; rim.position.y = 0.075; g.add(rim); pieceU(A, 'Neck', g); }
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.006, 5, 28), gold); rim.rotation.x = Math.PI / 2; rim.position.y = 0.075; g.add(rim);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.094, 0.23, 24), new THREE.MeshPhysicalMaterial({ color: 0xd9d1c0, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.5, sheenColor: new THREE.Color(1, 0.92, 0.8) })); neck.position.y = 0.11; neck.castShadow = true; g.add(neck); // the throat, porcelain like the face
+    for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.092 - k * 0.0052, 0.0045, 5, 28), gold); r.rotation.x = Math.PI / 2; r.position.y = 0.03 + k * 0.045; g.add(r); } // a tall collar of gold rings
+    pieceU(A, 'Neck', g); }
   const sleeveMat = silkMat(sleeveTextures(), [1, 1]);
   return { gold, enamel, head, sleeveMat, porcelain: parts.porcelain };
 }
