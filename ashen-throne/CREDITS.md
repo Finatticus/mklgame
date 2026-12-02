@@ -8,3 +8,7 @@
 
 - `assets/hdr/interior.hdr` - "Afrikaans Church Interior" HDRI, Poly Haven, CC0 - https://polyhaven.com/a/afrikaans_church_interior
 - `assets/tex/silk_*.jpg` - "Crepe Satin" fabric scan, Poly Haven, CC0 - https://polyhaven.com/a/crepe_satin
+
+## Fire, blast and smoke
+
+- `assets/vfx/flame.jpg`, `fireball.jpg`, `explosion.jpg`, `smoke.jpg` - converted from Unity Labs "VFX Image Sequences & Flipbooks" (Flame02, FireBall01, Explosion01, WispySmoke01), CC0. https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks

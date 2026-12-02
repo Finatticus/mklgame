@@ -107,7 +107,7 @@ export class Gown {
     }
     if (!isFinite(p[p.length - 2])) { this.init = false; return; }
     const out = this.geo.attributes.position.array, col = this.geo.attributes.color.array, lvl = 1 - ink * 1.3;
-    for (let j = 0; j < NR; j++) { const u = j / (NR - 1), e = clamp((u - lvl + 0.16) / 0.2, 0, 1), sh = 1 - 0.93 * e * e * (3 - 2 * e); // dye climbing from the hem like ink in water
+    for (let j = 0; j < NR; j++) { const u = j / (NR - 1), e = clamp((u - lvl + 0.16) / 0.2, 0, 1), sh = 1 - 0.975 * e * e * (3 - 2 * e); // dye climbing from the hem like ink in water
       for (let i = 0; i <= NS; i++) { const k = I(j, i), o = (j * (NS + 1) + i) * 3; out[o] = p[k]; out[o + 1] = p[k + 1]; out[o + 2] = p[k + 2]; col[o] = sh; col[o + 1] = sh * (1 - 0.12 * e); col[o + 2] = sh * (1 - 0.1 * e); } }
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true; this.geo.computeVertexNormals();
     { const nr = this.geo.attributes.normal.array; for (let j = 0; j < NR; j++) { const a = j * (NS + 1) * 3, b = a + NS * 3; for (let n = 0; n < 3; n++) { const v = (nr[a + n] + nr[b + n]) * 0.5; nr[a + n] = nr[b + n] = v; } } }
@@ -261,27 +261,47 @@ export function buildQueenParts(ctx) {
     const reliefN = heightToNormal(fm, 2.2); reliefN.wrapS = reliefN.wrapT = THREE.ClampToEdgeWrapping;
     const porcelain = new THREE.MeshPhysicalMaterial({ map: ft, normalMap: reliefN, normalScale: new THREE.Vector2(0.9, 0.9), metalnessMap: mt, metalness: 1, emissiveMap: mt, emissive: new THREE.Color(0.2, 0.13, 0.03), color: 0x807a6e, roughness: 0.5, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(1, 0.9, 0.76), envMapIntensity: 0.9 });
     const mask = new THREE.Mesh(geo, porcelain); mask.scale.set(0.117, 0.17, 0.134); mask.position.set(0, 0.082, 0.026); mask.castShadow = true; head.add(mask); parts.porcelain = porcelain;
-    { // the last form: the mask breaks round one eye.  It is painted on a second skin whose alpha map records how far each
-      // mark lies from that eye, so a single dial makes the damage spread outward from it
-      const cc = document.createElement('canvas'), ca = document.createElement('canvas'); cc.width = cc.height = ca.width = ca.height = FS; const cx = cc.getContext('2d'), ax = ca.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, FS, FS); ax.fillStyle = '#000'; ax.fillRect(0, 0, FS, FS);
-      const hs = i => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); }, grey = d => { const v = Math.round(255 * (1 - 0.9 * clamp(d, 0, 1))); return 'rgb(' + v + ',' + v + ',' + v + ')'; }, E = [0.34, 0.15];
-      const stroke = (a, b, w, col, d) => { const [x0, y0] = U(a[0], a[1]), [x1, y1] = U(b[0], b[1]); for (const [g, st, lw] of d == null ? [[cx, col, w]] : [[cx, col, w], [ax, grey(d), w + 2]]) { g.strokeStyle = st; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } };
-      const poly = Array.from({ length: 13 }, (_, i) => { const a = i / 13 * Math.PI * 2, r = 0.17 + 0.08 * hs(i); return [E[0] + Math.cos(a) * r * 1.05, E[1] + Math.sin(a) * r * 0.78 + 0.02]; }); // the piece that falls away
-      for (const [g, st] of [[cx, '#020103'], [ax, grey(0.3)]]) { g.fillStyle = st; g.beginPath(); poly.forEach((q, i) => { const [px, py] = U(q[0], q[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); g.fill(); }
-      { const [px, py] = U(E[0], E[1] + 0.01), R2 = 36, gr = cx.createRadialGradient(px, py, 0, px, py, R2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.4, 'rgba(0,0,0,1)'); gr.addColorStop(0.5, 'rgba(255,246,255,1)'); gr.addColorStop(0.64, 'rgba(150,120,255,0.7)'); gr.addColorStop(1, 'rgba(60,40,140,0)'); cx.fillStyle = gr; cx.beginPath(); cx.arc(px, py, R2, 0, 6.3); cx.fill(); } // what looks out of the hole: a ring of cold light - an eclipse for an eye
-      for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; stroke(E, [E[0] + Math.cos(a) * 0.15, E[1] + Math.sin(a) * 0.11], 3, '#020103', 0.04 + i * 0.05); }
-      let id = 20; const crack = (p0, ang, len, d0, w) => { let p = p0, d = d0; const n = Math.ceil(len / 0.055);
-        for (let i = 0; i < n; i++) { ang += (hs(id++) - 0.5) * 1.1; const q = [p[0] + Math.cos(ang) * 0.055, p[1] + Math.sin(ang) * 0.05]; if (Math.abs(q[0]) > 0.6 || q[1] > 0.52 || q[1] < -0.8) break;
-          const ww = w * (1 - 0.7 * i / n); stroke(p, q, ww, '#020103', d); stroke(p, q, ww * 0.28, '#5a46a0', null);
-          if (hs(id++) < 0.24 && len > 0.2) crack(q, ang + (hs(id++) < 0.5 ? 0.9 : -0.9), len * 0.45, d, ww * 0.7);
+    { // The last form: the mask breaks round one eye - and it really breaks.  The porcelain itself carries a map of
+      // fifteen shards, each with the moment it lets go; as the dial turns they drop out one by one and leave a hole you
+      // can look into, with something looking back.  Hairline cracks show on the shards before they fall; long cracks
+      // run on across the face afterwards, with a chipped pale edge and a black core, and the gold tears run black.
+      const CS = 2048, K = CS / FS, mk = S => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+      const hc = mk(FS), hx = hc.getContext('2d'); hx.fillStyle = '#fff'; hx.fillRect(0, 0, FS, FS);
+      const pc = mk(FS), px = pc.getContext('2d');
+      const cc = mk(CS), ca = mk(CS), cx = cc.getContext('2d'), ax = ca.getContext('2d'); cx.fillStyle = '#040306'; cx.fillRect(0, 0, CS, CS); ax.fillStyle = '#000'; ax.fillRect(0, 0, CS, CS);
+      const hs = i => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); }, grey = d => { const v = Math.round(255 * (1 - 0.9 * clamp(d, 0, 1))); return 'rgb(' + v + ',' + v + ',' + v + ')'; };
+      const E = [0.34, 0.15], pol = (a, r) => [E[0] + Math.cos(a) * r * 1.05, E[1] + Math.sin(a) * r * 0.8 + 0.015], U2 = (x, y) => { const q = U(x, y); return [q[0] * K, q[1] * K]; };
+      const NO = 10, ang = j => ((j % NO) + 0.5 * (hs(j % NO + 90) - 0.5)) / NO * 6.2832, I = j => pol(ang(j), 0.08 + 0.05 * hs(j % NO + 40)), O = j => pol(ang(j), 0.2 + 0.08 * hs(j % NO + 60));
+      const shards = []; for (let i = 0; i < 5; i++) shards.push({ pts: [E, I(2 * i), I(2 * i + 1), I(2 * i + 2)], v: 0.06 + 0.034 * ((i * 3) % 5) });
+      for (let j = 0; j < NO; j++) shards.push({ pts: [I(j), O(j), O(j + 1), I(j + 1)], v: 0.28 + 0.044 * ((j * 7) % NO), j });
+      const path = (g, pts, f) => { g.beginPath(); pts.forEach((q, i) => { const [x, y] = f(q[0], q[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); };
+      for (const sh of shards) { const v = Math.round(sh.v * 255), col = 'rgb(' + v + ',' + v + ',' + v + ')'; hx.fillStyle = col; hx.strokeStyle = col; hx.lineWidth = 1.2; path(hx, sh.pts, U); hx.fill(); hx.stroke(); }
+      for (const sh of shards) { px.lineJoin = 'round'; px.strokeStyle = 'rgba(210,202,186,0.9)'; px.lineWidth = 2.0; path(px, sh.pts, U); px.stroke(); px.strokeStyle = '#08060c'; px.lineWidth = 1.1; path(px, sh.pts, U); px.stroke(); }
+      const stroke = (a, b, w, col, d) => { const [x0, y0] = U2(a[0], a[1]), [x1, y1] = U2(b[0], b[1]); for (const [g, st, lw] of d == null ? [[cx, col, w]] : [[cx, col, w], [ax, grey(d), w + 2.5]]) { g.strokeStyle = st; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } };
+      const fallAt = v => 0.25 + 0.45 * v / 0.72, out = (q, k) => [E[0] + (q[0] - E[0]) * k, E[1] + (q[1] - E[1]) * k];
+      for (const sh of shards) if (sh.j != null) { const d = fallAt(sh.v) / 0.928, a = out(O(sh.j), 1.035), b = out(O(sh.j + 1), 1.035); stroke(a, b, 9, '#e6dfcf', d); stroke(out(a, 0.985), out(b, 0.985), 3.5, '#2a2622', null); } // the broken edge: the thickness of the mask, unglazed
+      let id = 20; const crack = (p0, a0, len, d0, w, lvl) => { let p = p0, d = d0, a = a0; const n = Math.ceil(len / 0.03);
+        for (let i = 0; i < n; i++) { a += (hs(id++) - 0.5) * 0.9; const q = [p[0] + Math.cos(a) * 0.03, p[1] + Math.sin(a) * 0.027]; if (Math.abs(q[0]) > 0.61 || q[1] > 0.53 || q[1] < -0.82) break;
+          const ww = Math.max(1.6, w * (1 - 0.75 * i / n)); stroke(p, q, ww + 1.8, '#cfc6b4', d); stroke(p, q, ww, '#030205', null);
+          if (lvl < 2 && hs(id++) < 0.11) crack(q, a + (hs(id++) < 0.5 ? 1 : -1) * (0.6 + 0.6 * hs(id++)), len * 0.42, d, ww * 0.6, lvl + 1);
           p = q; d += (1 - d0) / n; } };
-      [[2.6, 0.75], [3.5, 0.85], [1.5, 0.3], [4.5, 0.75], [5.4, 0.4], [0.5, 0.25], [3.05, 0.55]].forEach(([a, len], i) => crack([E[0] + Math.cos(a) * 0.19, E[1] + Math.sin(a) * 0.14], a, len, 0.32 + 0.05 * i, 6.5));
-      for (const sd of [-1, 1]) { const pts = [[sd * 0.33, 0.07], [sd * 0.335, -0.1], [sd * 0.32, -0.3], [sd * 0.3, -0.5], [sd * 0.285, -0.66]]; for (let i = 0; i < pts.length - 1; i++) stroke(pts[i], pts[i + 1], 13 - i * 2.2, '#030206', 0.5 + i * 0.12); // the gold tears run black
-        const p2 = [[sd * 0.27, 0.06], [sd * 0.25, -0.14], [sd * 0.24, -0.3]]; for (let i = 0; i < 2; i++) stroke(p2[i], p2[i + 1], 6 - i * 2, '#030206', 0.6 + i * 0.15); }
-      const ct = new THREE.CanvasTexture(cc), at = new THREE.CanvasTexture(ca); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = at.anisotropy = 8;
-      const cm = new THREE.MeshBasicMaterial({ map: ct, alphaMap: at, alphaTest: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-      const cmesh = new THREE.Mesh(geo, cm); cmesh.scale.copy(mask.scale).multiplyScalar(1.004); cmesh.position.copy(mask.position); cmesh.visible = false; head.add(cmesh); parts.crack = cm; parts.crackMesh = cmesh; }
-    for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.04, 0.11, 0.152); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); } // light under the closed lids: it turns red when she means to kill
+      [[1, 0.35], [3, 0.7], [4, 0.9], [6, 0.85], [7, 0.5], [9, 0.3]].forEach(([j, len]) => { const sh = shards[5 + j], d = fallAt(sh.v) / 0.928; crack(out(O(j), 1.03), ang(j), len, Math.max(0.12, d - 0.2), 7, 0); });
+      for (const sd of [-1, 1]) { const pts = [[sd * 0.33, 0.06], [sd * 0.338, -0.06], [sd * 0.33, -0.2], [sd * 0.318, -0.34], [sd * 0.3, -0.5], [sd * 0.288, -0.66]]; // the gold tears run black, pooling and thinning the way ink does
+        for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 4; k++) { const t0 = k / 4, t1 = (k + 1) / 4, a = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t0, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t0], b = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t1, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t1]; stroke(a, b, (22 - i * 3.4) * (0.75 + 0.5 * hs(id++)), '#020104', 0.5 + (i + t0) * 0.1); }
+        { const [bx, by] = U2(sd * 0.286, -0.685); for (const [g, st] of [[cx, '#020104'], [ax, grey(1)]]) { g.fillStyle = st; g.beginPath(); g.ellipse(bx, by, 9, 15, 0, 0, 6.3); g.fill(); } }
+        const p2 = [[sd * 0.265, 0.05], [sd * 0.25, -0.1], [sd * 0.243, -0.24], [sd * 0.246, -0.33]]; for (let i = 0; i < 3; i++) stroke(p2[i], p2[i + 1], 10 - i * 3, '#020104', 0.6 + i * 0.12);
+        const p3 = [[sd * 0.4, 0.05], [sd * 0.415, -0.05], [sd * 0.41, -0.16]]; for (let i = 0; i < 2; i++) stroke(p3[i], p3[i + 1], 7 - i * 3, '#020104', 0.7 + i * 0.14); }
+      const T = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }, ht = T(hc), ct = T(cc, 1), at = T(ca), pt = T(pc, 1);
+      porcelain.alphaMap = ht; porcelain.alphaTest = 0.004;
+      const pre = new THREE.MeshBasicMaterial({ map: pt, alphaMap: ht, alphaTest: 0.004, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const cm = new THREE.MeshPhysicalMaterial({ map: ct, alphaMap: at, alphaTest: 1, roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      const over = m => { const o = new THREE.Mesh(geo, m); o.scale.copy(mask.scale).multiplyScalar(1.003); o.position.copy(mask.position); o.visible = false; head.add(o); return o; };
+      parts.pre = pre; parts.preMesh = over(pre); parts.crack = cm; parts.crackMesh = over(cm);
+      const eye = new THREE.Group(), voidM = new THREE.MeshBasicMaterial({ color: 0x000000 }); // behind the hole: nothing, and in the nothing a ring of cold light
+      const dark = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), voidM); dark.scale.set(1, 0.85, 0.5); dark.position.z = -0.04; eye.add(dark);
+      eye.add(new THREE.Mesh(new THREE.TorusGeometry(0.0125, 0.0026, 8, 28), glow), new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0008, 6, 28), glow)); const pup = new THREE.Mesh(new THREE.CircleGeometry(0.0105, 20), voidM); pup.position.z = 0.0005; eye.add(pup);
+      eye.position.set(0.04, 0.109, 0.129); eye.rotation.y = 0.3; eye.visible = false; head.add(eye); parts.eye = eye; }
+    for (const sd of [-1, 1]) { const lid = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0016, 4, 16, Math.PI * 0.8), glow); lid.position.set(sd * 0.04, 0.11, 0.152); lid.rotation.set(0.2, sd * 0.3, Math.PI * 1.1); head.add(lid); if (sd > 0) parts.lid = lid; } // light under the closed lids: it turns red when she means to kill
     const mark = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0022, 5, 16, Math.PI * 1.2), gold); mark.position.set(0, 0.156, 0.162); mark.rotation.z = Math.PI * 1.4; head.add(mark);
     }
   { const vn = ptex.vn.clone(); vn.repeat.set(3, 3); vn.wrapS = vn.wrapT = THREE.RepeatWrapping; vn.needsUpdate = true;
@@ -309,5 +329,5 @@ export function buildQueenParts(ctx) {
     for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.077 - k * 0.0056, 0.004, 5, 28), gold); r.rotation.x = Math.PI / 2; r.position.y = 0.03 + k * 0.045; g.add(r); } // a tall collar of gold rings
     parts.neckG = pieceU(A, 'Neck', g); }
   const sleeveMat = silkMat(sleeveTextures(), [1, 1]);
-  return { gold, enamel, head, sleeveMat, porcelain: parts.porcelain, neckG: parts.neckG, crack: parts.crack, crackMesh: parts.crackMesh };
+  return { gold, enamel, head, sleeveMat, porcelain: parts.porcelain, neckG: parts.neckG, crack: parts.crack, crackMesh: parts.crackMesh, pre: parts.pre, preMesh: parts.preMesh, eye: parts.eye, lid: parts.lid };
 }
