@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.63　2026-12-03';
+const VERSION = 'v1.64　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -552,7 +552,7 @@ function playerPost(dt) {
   hurtBoss(def.dmg, def.post, pt, def.heavy);
 }
 function hurtPlayer(dmg, from, o = {}) {
-  const P = player; if (P.state === 'dead' || P.inv > 0) return false; if (!isFinite(dmg)) dmg = 25; dmg *= 2; if (G.god) dmg = 0.01;
+  const P = player; if (P.state === 'dead' || P.inv > 0) return false; if (!isFinite(dmg)) dmg = 25; dmg *= o.melee ? 2.5 : 2; /* steel is slower than his spells and hits harder */ if (G.god) dmg = 0.01;
   if (P.iframe) { if (P.state === 'roll' && !(G.dodgeT > 0)) { ctext('閃　避', 'good'); G.dodgeT = 0.5; G.slowT = Math.max(G.slowT, 0.12); G.slowF = 0.45; } return false; }
   const dirTo = Math.atan2(from.x - P.pos.x, from.z - P.pos.z), facing = Math.abs(angDiff(P.yaw, dirTo)) < 1.9;
   const pt = o.point || tmp.copy(P.pos).setY(1.2).clone(), away = fwdOf(dirTo, new V3()).multiplyScalar(-1);
@@ -583,9 +583,9 @@ function killPlayer() {
 // boss
 // =====================================================================
 const PH = {
-  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 3000, glow: [0.55, 0.85, 1.9], cd: [0.4, 0.75], speed: 1.16, walk: 2.6, dmg: 1.2 },
-  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 3600, glow: [1.9, 0.6, 0.1], cd: [0.25, 0.5], speed: 1.26, walk: 3.2, dmg: 1.38 },
-  3: { name: '深淵化身', sub: '最終型態', hp: 4200, glow: [1.7, 0.1, 0.18], cd: [0.12, 0.32], speed: 1.36, walk: 4.0, dmg: 1.55 }
+  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 3000, glow: [0.55, 0.85, 1.9], cd: [0.4, 0.75], speed: 1.0, walk: 2.6, dmg: 1.2 },
+  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 3600, glow: [1.9, 0.6, 0.1], cd: [0.25, 0.5], speed: 1.08, walk: 3.2, dmg: 1.38 },
+  3: { name: '深淵化身', sub: '最終型態', hp: 4200, glow: [1.7, 0.1, 0.18], cd: [0.12, 0.32], speed: 1.16, walk: 4.0, dmg: 1.55 }
 };
 const BATK = {
   combo: { clip: 'Sword_Regular_Combo', speed: 0.8, wind: 0.6, dmg: 20, minD: 0, maxD: 6.0, w: 3, ph: [1, 2, 3] },
@@ -916,7 +916,7 @@ function bossLogic(dt) {
         $('bn').textContent = np.name; $('bsub').textContent = np.sub; updatePips(); banner(np.name, 'phase', np.sub, 3.6);
       }
       if (B.hpFill) { B.hp = Math.min(B.maxHp, B.hp + B.maxHp * dt / 2); }
-      if (t > tl.dur) { B.lift = 0; B.hunch = 0; B.coc = 0; if (B.q) world.dim = 1; B.hpFill = false; B.hp = B.maxHp; setMorphPhase(to); B.wingF = null; setB('idle'); B.cd = 0.4; }
+      if (t > tl.dur) { B.lift = 0; B.hunch = 0; B.coc = 0; if (B.q) world.dim = 1; B.hpFill = false; B.hp = B.maxHp; setMorphPhase(to); B.wingF = null; setB('idle'); faceOff(); }
       break;
     }
     case 'dead': bossDeath(dt, toP); break;
@@ -1672,6 +1672,13 @@ function judgeAtk(dt, d, toP) { // she rises against the window, a black shape o
       hazards.push({ pos: p, r, t: 0, delay: dl, dmg: last ? 34 : 22, lance: true, big: last }); rings.disc(p, r, dl); play(B.A, 'Spell_Simple_Shoot', { fade: 0.1 }); sfx.glint(); v.n++; v.next = v.t + (v.n === 6 ? 0.9 : 0.55); }
     if (v.n >= 7 && v.t > v.next + 1.5) { v.s = 3; v.t = 0; play(B.A, 'Spell_Simple_Idle_Loop', { loop: true, fade: 0.4 }); } }
   else { v.t += dt; B.pos.y = Math.max(0, B.pos.y - 3.4 * dt); if (B.pos.y <= 0 && !v.land) { v.land = v.t; waterBurst(B.pos, 1.0); } if (v.land && v.t > v.land + 1.3) return true; } // she comes down slowly, and is slow to gather herself: this is the opening
+}
+function faceOff() { // the change is over: the two of them stand apart again, facing, and he gives you a breath before the first blow
+  const B = boss, P = player, dir = tmp.subVectors(P.pos, B.pos).setY(0); if (dir.lengthSq() < 0.01) dir.set(0, 0, 1); dir.normalize();
+  const to = new V3().copy(B.pos).addScaledVector(dir, 10).setY(0); if (Math.hypot(to.x, to.z) > ARENA_R - 2.5) { dir.copy(B.pos).setY(0).multiplyScalar(-1); if (dir.lengthSq() < 0.01) dir.set(0, 0, 1); dir.normalize(); to.copy(B.pos).addScaledVector(dir, 10).setY(0); }
+  B.pos.y = 0; B.yaw = Math.atan2(dir.x, dir.z); B.cd = 2.8; B.reactCd = 3.2; B.farT = 0; B.cdBonus = 0; B.hitN = 0;
+  if (P.state !== 'dead') { P.pos.copy(to); P.y = 0; P.imp.set(0, 0, 0); P.yaw = Math.atan2(-dir.x, -dir.z); P.inv = Math.max(P.inv, 1.8); P.st = P.maxSt; cam.yaw = P.yaw + Math.PI; cam.pitch = 0.16; }
+  clearHazards(); clearBombs();
 }
 function skipTrans() { // run the rest of a transformation at once, in silence
   const B = boss; if (B.state !== 'trans' || !G.cine || B.t < 1.2) return false;
