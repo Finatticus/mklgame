@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.66　2026-12-03';
+const VERSION = 'v1.67　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -290,6 +290,10 @@ function roarPose(dt) { // chest out, head thrown back, on top of whatever the b
   if (B.headDown) { const hx = tmp3.set(1, 0, 0); B.A.bones.Neck.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.3 * B.headDown)); B.A.bones.Head.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.4 * B.headDown)); B.A.bones.Spine2.quaternion.multiply(_q1.setFromAxisAngle(hx, 0.14 * B.headDown)); }
   if (B.hunch > 0 || B.spasm > 0) { const b = B.A.bones, ax = tmp3.set(1, 0, 0), h = B.hunch || 0, sp = B.spasm > 0 ? Math.sin(B.spasm * Math.PI) : 0; if (B.spasm > 0) B.spasm -= dt * 2.4;
     for (const [n, a, c] of [['Spine', 0.1, -0.08], ['Spine1', 0.14, -0.12], ['Spine2', 0.16, -0.14], ['Neck', 0.2, -0.2], ['Head', 0.15, -0.25]]) b[n].quaternion.multiply(_q1.setFromAxisAngle(ax, a * h + c * sp)); }
+  { const at = B.alive && B.state === 'atk' && B.atk, tg = at ? (B.trailOn ? -0.55 : B.windup || 0) : 0, c0 = B.coil || 0, c = B.coil = c0 + (tg - c0) * (1 - Math.exp(-(tg < c0 ? 26 : 8) * dt));
+    if (Math.abs(c) > 0.01) { const b = B.A.bones, amp = at ? clamp((B.atk.def.dmg || 22) / 22, 0.65, 1.5) : 1, sh = at && B.atk.held && B.atk.hold > 0 ? Math.sin(G.time * 41) * 0.014 : 0, ax = tmp3.set(1, 0, 0), k = c * amp;
+      for (const [n, a] of [['Spine', -0.08], ['Spine1', -0.11], ['Spine2', -0.12]]) b[n].quaternion.multiply(_q1.setFromAxisAngle(ax, a * k + sh));
+      tmp3.set(0, 1, 0); for (const [n, a] of [['Spine1', 0.2], ['Spine2', 0.22], ['Neck', -0.18], ['Head', -0.16]]) b[n].quaternion.multiply(_q1.setFromAxisAngle(tmp3, a * k)); } }
   if (!(B.roarT > 0)) return; B.roarT -= dt; const k = Math.sin(clamp(1 - B.roarT / B.roarD, 0, 1) * Math.PI), b = B.A.bones, ax = tmp3.set(1, 0, 0);
   for (const [n, a] of [['Spine', -0.1], ['Spine1', -0.14], ['Spine2', -0.14], ['Neck', -0.18], ['Head', -0.22]]) b[n].quaternion.multiply(_q1.setFromAxisAngle(ax, a * k));
   for (const [n, a] of [['LeftArm', 0.3], ['RightArm', -0.3]]) b[n].quaternion.premultiply(_q1.setFromAxisAngle(tmp3.set(0, 0, 1), a * k));
@@ -752,7 +756,7 @@ function bLoco(name, speed) { const B = boss; if (B.loco !== name) { if (B.locoT
 function startBossAtk(def) {
   const B = boss; setB('atk'); B.at = 0; B.av = {}; B.last = def; if (isSpell(def)) { (B.spells || (B.spells = [])).push(def); if (B.spells.length > 2) B.spells.shift(); B.steelN = 0; } else B.steelN = (B.steelN || 0) + 1; /* the last two spells cast: neither comes round again until two others have */
   { const key = Object.keys(BATK).find(k2 => BATK[k2] === def), mv2 = MOVE[key]; if (mv2) { const e = $('bmove'); e.textContent = (key === 'leap' && B.mv.wing > 0.5 ? '俯　衝' : mv2[0]) + (mv2[1] ? '　·　無法格擋' : ''); e.className = mv2[1] ? 'on unb' : 'on'; G.moveT = 2.4; } }
-  B.atk = { def, wi: -1, hit: false, hold: def.holdR ? rnd(def.holdR[0], def.holdR[1]) : def === BATK.overhead && Math.random() < 0.4 ? rnd(0.35, 0.8) : 0 }; // the overhead is sometimes held at the top to catch an early roll
+  B.atk = { def, wi: -1, hit: false, T: clamp(0.3 + (def.dmg || 20) * 0.022, 0.6, 1.1), hold: def.holdR ? rnd(def.holdR[0], def.holdR[1]) : def === BATK.overhead && Math.random() < 0.4 ? rnd(0.35, 0.8) : 0 }; // the overhead is sometimes held at the top to catch an early roll
   sfx.smp(['giant_01', 'giant_02', 'giant_03', 'giant_04', 'giant_05', 'creature_monster_02', 'creature_monster_03'], 0.6, rnd(0.6, 0.75));
   if (def.clip) { B.atk.sw = B.A.swing[def.clip]; if (def.maxW) B.atk.sw = Object.assign({}, B.atk.sw, { wins: B.atk.sw.wins.slice(0, def.maxW) }); B.atk.action = play(B.A, def.clip, { fade: 0.38, speed: def.speed * def.wind }); }
 }
@@ -805,9 +809,9 @@ function bossLogic(dt) {
       if (def.custom) { const r = def.custom(dt, d, toP); if (r === true) endBossAtk(); break; }
       const sw = a.sw, act = a.action, tc = act.time, w = sw.wins, first = w[0][0], last = w[w.length - 1][1], sp = def.speed * ph.speed;
       let wi = -1; for (let i = 0; i < w.length; i++) if (tc >= w[i][0] && tc <= w[i][1]) wi = i;
-      if (a.hold > 0 && tc > first - 0.2 && tc < first - 0.03) { a.hold -= dt; act.timeScale = 0.03; }
-      else { let want = tc < first - 0.06 ? Math.min(sp * Math.min(1, def.wind * 1.4), first / 0.85) : sp; const ni = w.findIndex(x => x[0] > tc); if (ni > 0 && wi < 0) want = Math.min(want, (w[ni][0] - w[ni - 1][1]) / 0.45); /* between two cuts of a combination there is always time to see the second coming */ a.want = want; act.timeScale += (want - act.timeScale) * (want < act.timeScale && tc < first - 0.06 ? 1 : Math.min(1, 14 * dt)); }
-      { const nx = w.find(x => x[0] > tc), lead = nx ? (nx[0] - tc) / Math.max(a.want || sp, 0.05) + (a.hold > 0 && tc < first ? a.hold : 0) : 9; B.windup = wi >= 0 ? 1 : clamp(1 - lead / 0.9, 0, 1);
+      if (a.hold > 0 && tc > first - 0.2 && tc < first - 0.03) { a.hold -= dt; act.timeScale = 0.03; a.held = true; }
+      else { let want = tc < first - 0.06 ? Math.min(sp * Math.min(1, def.wind * 1.4), first / a.T) : sp; const ni = w.findIndex(x => x[0] > tc); if (ni > 0 && wi < 0) want = Math.min(want, (w[ni][0] - w[ni - 1][1]) / 0.45); /* between two cuts of a combination there is always time to see the second coming */ if (a.held && tc < first) want = Math.min(want, 0.5); a.want = want; act.timeScale += (want - act.timeScale) * (want < act.timeScale && tc < first - 0.06 ? 1 : Math.min(1, 14 * dt)); }
+      { const nx = w.find(x => x[0] > tc), lead = nx ? (nx[0] - tc) / Math.max(a.want || sp, 0.05) + (a.hold > 0 && tc < first ? a.hold : 0) : 9; B.windup = wi >= 0 ? 1 : clamp(1 - lead / 0.9, 0, 1); if (a.held && tc < first) B.windup = 1;
         if (nx && wi < 0 && lead < 0.45 && a.glint !== nx && !def.proj) { a.glint = nx; tell(lead, def.unb); } }
       if (wi < 0 && tc < last) {
         B.yaw = turn(B.yaw, toP, (tc < first ? 3.6 : 2.6) * (a.spin ? 2.8 : 1) * dt);
@@ -1361,7 +1365,7 @@ function runString(dt, d, toP, steps) {
   if (v.mv) { const m = v.mv; m.t += dt; const k = Math.min(1, m.t / m.T), e = k * (2 - k); B.pos.lerpVectors(m.from, m.to, e); if (k >= 1) v.mv = null; else if (Math.random() < 0.6) dustBurst(B.pos, 2, 1.5); }
   if (!st.clip) { B.yaw = turn(B.yaw, toP, 14 * dt); if (!v.mv) { v.i++; v.ph = 0; } return; }
   const act = a.action, tc = act.time, w = a.sw.wins[0], inW = tc >= w[0] && tc <= w[1], sp = st.sp * PH[B.phase].speed;
-  act.timeScale = tc < w[0] - 0.04 ? Math.min(sp * (st.wind || 1), w[0] / (v.nc === 1 ? 0.85 : 0.5)) : sp;
+  act.timeScale = tc < w[0] - 0.04 ? Math.min(sp * (st.wind || 1), w[0] / (v.nc === 1 ? a.T : 0.5)) : sp;
   const lead = (w[0] - tc) / Math.max(act.timeScale, 0.05); B.windup = inW ? 1 : clamp(1 - lead / 0.7, 0, 1);
   if (!v.gl && lead < 0.42) { v.gl = true; tell(lead); }
   if (!inW && tc < w[0] && !v.thr) B.yaw = turn(B.yaw, toP, (st.turn == null ? 9 : st.turn) * dt);
@@ -1667,10 +1671,8 @@ function judgeAtk(dt, d, toP) { // she rises against the window, a black shape o
     if (v.n >= 7 && v.t > v.next + 1.5) { v.s = 3; v.t = 0; play(B.A, 'Spell_Simple_Idle_Loop', { loop: true, fade: 0.4 }); } }
   else { v.t += dt; B.pos.y = Math.max(0, B.pos.y - 3.4 * dt); if (B.pos.y <= 0 && !v.land) { v.land = v.t; waterBurst(B.pos, 1.0); } if (v.land && v.t > v.land + 1.3) return true; } // she comes down slowly, and is slow to gather herself: this is the opening
 }
-function tell(lead, unb) { // every cut announces itself the same way: the blade flares, he flashes, and a ring closes on your feet - it shuts at the instant the blow lands
-  const B = boss, t2 = B.A.bt, c = unb ? [3.4, 0.3, 0.2] : [3.4, 2.9, 1.9]; lead = clamp(lead, 0.14, 0.5);
-  fire.spawn(t2.x, t2.y, t2.z, 0, 0, 0, 0.16, 1.5, c[0], c[1], c[2], 1); fire.spawn(t2.x, t2.y, t2.z, 0, 0, 0, 0.3, 0.7, c[0] * 1.5, c[1] * 1.5, c[2] * 1.5, 1); B.flash = Math.max(B.flash || 0, 0.1); sfx.glint();
-  rings.list.push({ m: rings._mesh(rings.ringGeo, c, player.pos, 0.08), r0: 2.7, r1: 0.5, dur: lead, t: 0, op: 1, grow: true, follow: true });
+function tell(lead, unb) { // only a glint along the edge and the ring of the steel; the warning itself is in the body - see the coil in roarPose
+  const t2 = boss.A.bt, c = unb ? [3.4, 0.3, 0.2] : [3, 2.7, 2.3]; fire.spawn(t2.x, t2.y, t2.z, 0, 0, 0, 0.14, 0.9, c[0], c[1], c[2], 0.9); sfx.glint();
 }
 function faceOff() { // the change is over: the two of them stand apart again, facing, and he gives you a breath before the first blow
   const B = boss, P = player, dir = tmp.subVectors(P.pos, B.pos).setY(0); if (dir.lengthSq() < 0.01) dir.set(0, 0, 1); dir.normalize();
