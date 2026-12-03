@@ -33,7 +33,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.70　2026-12-03';
+const VERSION = 'v1.71　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -941,7 +941,7 @@ function bossLogic(dt) {
     case 'dead': bossDeath(dt, toP); break;
   }
   // phase visuals
-  const gc = PH[B.state === 'trans' && B.t > 1.5 ? B.transTo : B.phase].glow, k = 1 - Math.exp(-2 * dt), pulse = 1 + 0.25 * Math.sin(G.time * 3) + (B.state === 'stun' ? -0.6 : 0) + (B.flash > 0 ? 3 : 0);
+  const gc = PH[B.state === 'trans' && B.t > (B.h ? HTL[B.transTo].glowAt : 1.5) ? B.transTo : B.phase].glow, k = Math.max(0, 1 - Math.exp(-2 * dt)), pulse = 1 + 0.25 * Math.sin(G.time * 3) + (B.state === 'stun' ? -0.6 : 0) + (B.flash > 0 ? 3 : 0);
   B.flash = Math.max(0, B.flash - dt);
   for (let i = 0; i < 3; i++) B.glowC[i] += (gc[i] - B.glowC[i]) * k;
   const dead = (B.state === 'dead' ? B.dg : 1) * B.soul;
@@ -1422,7 +1422,7 @@ function whirlwindAtk(dt, d, toP) { // cut after cut, each quicker than the last
 // Everything he does is announced by his body - the arm cocked back, the crouch before the spring, the wolf that stops circling and sets itself.
 // =====================================================================
 const _hc = new THREE.Color();
-const HTL = { 2: { dur: 9.4, roar: 5.0, shots: [[0, 'wide'], [1.2, 'chest'], [4.4, 'front'], [7.2, 'orbit']] }, 3: { dur: 8.8, roar: 4.2, shots: [[0, 'wide'], [1.4, 'high'], [3.6, 'front'], [6.6, 'orbit']] } };
+const HTL = { 2: { dur: 15.0, roar: 11.6, glowAt: 8.9 }, 3: { dur: 15.6, roar: 11.2, glowAt: 8.3 } };
 function snowBurst(p, n, sp, up = 1) { n *= Q.parts; for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), s = rnd(0.3, 1) * sp; smoke.spawn(p.x + Math.sin(a) * 0.4, 0.15, p.z + Math.cos(a) * 0.4, Math.sin(a) * s, rnd(0.4, 2.2) * up, Math.cos(a) * s, rnd(0.8, 1.8), rnd(0.5, 1.2), 0.82, 0.86, 0.93, 0.34, 0, 2.2, 2.2); } }
 function iceFx(at) { const B = boss, p = at && at.isVector3 ? at : fwdOf(B.yaw, new V3()).multiplyScalar(3.0 * B.grow).add(B.pos); p.y = 0; snowBurst(p, 26, 5); sparks(tmp2.copy(p).setY(0.15), 24, [1.5, 1.9, 2.6], 7); shake(0.4, p); sfx.boom(0.5); sfx.smp(['stones_01', 'stones_02', 'stones_03'], 0.6, 1.5); }
 function hHowl(vol = 1, pitch = 1) { sfx.roar(0.45 * vol, 2.4, 1.5 * pitch); sfx.smp(['creature_roar_01', 'creature_roar_02'], 0.8 * vol, 1.3 * pitch); }
@@ -1433,7 +1433,7 @@ function hOffhand(on) { // while he throws, the spear waits in his left hand
   h.lh.scale.copy(W.group.scale); if (on && sp.parent !== h.lh) h.lh.add(sp); else if (!on && sp.parent !== W.group) W.group.add(sp); h.off = on;
 }
 function hInit() { // once: the things that are his but were not made with his clothes
-  const B = boss, h = B.h; if (h.ready) return; h.ready = true; h.shots = []; h.props = []; h.ghosts = []; h.spikes = []; h.waves = []; h.lines = []; packInit(); world.onBreak = hHoleOpens; h.pv = new V3(); h.pp = player.pos.clone(); h.howlCd = 0; h.gap = 0; h.frost = 0; h.stormT = 0; h.low = 0; h.wet = 0; h.javT = 0;
+  const B = boss, h = B.h; if (h.ready) return; h.ready = true; h.shots = []; h.props = []; h.ghosts = []; h.spikes = []; h.waves = []; h.lines = []; h.orbs = []; h.lances = []; packInit(); world.onBreak = hHoleOpens; h.pv = new V3(); h.pp = player.pos.clone(); h.howlCd = 0; h.gap = 0; h.frost = 0; h.stormT = 0; h.low = 0; h.wet = 0; h.javT = 0;
   h.jh = makeSpear(h.parts.M, 1.7, 0.85).group; h.jh.visible = false; B.A.sword.group.add(h.jh);
   h.col = { lock: h.parts.F.lock.color.clone(), mat: h.parts.F.mat.color.clone(), matD: h.parts.F.matD.color.clone() };
 }
@@ -1548,7 +1548,7 @@ function hHoleOpens(q) { const p = tmp2.set(q.x, 0, q.z).clone(); sfx.splash(0.7
 function hBreak() {
   const B = boss, P = player, p = fwdOf(B.yaw, new V3()).multiplyScalar(3.1 * B.grow).add(B.pos); p.y = 0; iceFx(p); shake(0.7, p); sfx.iceCrack(0.9); sfx.smp(['stones_01', 'stones_03'], 1, 0.7);
   if (dist2(P.pos, p) < 3.0 && P.y < 1.2) hurtPlayer(15 * PH[B.phase].dmg, p, { unb: true, knock: true });
-  const ok = (x, z) => world.holes.length < 3 && Math.hypot(x, z) < ARENA_R - 2.5 && !world.holes.some(q => Math.hypot(q.x - x, q.z - z) < 5.5);
+  const ok = (x, z) => world.holes.length < 4 && Math.hypot(x, z) < ARENA_R - 2.5 && !world.holes.some(q => Math.hypot(q.x - x, q.z - z) < 5.5);
   if (ok(p.x, p.z)) world.breakIce(p.x, p.z, 2.5, 1.9);
   if (ok(P.pos.x, P.pos.z)) world.breakIce(P.pos.x, P.pos.z, 2.3, 2.4); // and the crack runs to where you are standing: you have that long to be somewhere else
 }
@@ -1571,8 +1571,8 @@ function hquakeAtk(dt, d, toP) {
 function hWaves(dt) { const P = player, h = boss.h;
   for (let i = h.waves.length - 1; i >= 0; i--) { const w = h.waves[i]; w.r += w.v * dt; const k = 1 - (w.r - 1.4) / (w.R - 1.4);
     while (w.next < w.r) { const n = Math.round(6.283 * w.next / 2.5); for (let j = 0; j < n; j++) { const a = (j + rnd(-0.3, 0.3)) / n * 6.283, x = w.x + Math.sin(a) * w.next, z = w.z + Math.cos(a) * w.next; if (Math.hypot(x, z) < ARENA_R + 1.5) hSpike(x, z, rnd(0.45, 0.95) * (0.5 + 0.5 * k), 0.16, 0.8); } w.next += 1.15; }
-    for (let j = 0; j < (4 + w.r) * Q.parts; j++) { const a = rnd(0, 6.283), x = w.x + Math.sin(a) * w.r, z = w.z + Math.cos(a) * w.r; smoke.spawn(x, 0.2, z, Math.sin(a) * 3, rnd(1, 3.5), Math.cos(a) * 3, rnd(0.4, 0.8), rnd(0.4, 0.8), 0.85, 0.9, 0.97, 0.3, 0, 1.5, 1.5); }
-    const dP = Math.hypot(P.pos.x - w.x, P.pos.z - w.z); if (!w.hit && Math.abs(dP - w.r) < 0.65 && P.y < 0.5 && hurtPlayer(w.dmg, tmp2.set(w.x, 0.6, w.z), {})) w.hit = true;
+    for (let j = 0; j < (4 + w.r) * Q.parts; j++) { const a = rnd(0, 6.283), x = w.x + Math.sin(a) * w.r, z = w.z + Math.cos(a) * w.r; if (w.soul) fire.spawn(x, rnd(0.1, 1.7), z, Math.sin(a) * 2.5, rnd(0.3, 2), Math.cos(a) * 2.5, rnd(0.3, 0.55), rnd(0.06, 0.13), 0.5, 1.1, 2.5, 0.85, 0, 0.5); else smoke.spawn(x, 0.2, z, Math.sin(a) * 3, rnd(1, 3.5), Math.cos(a) * 3, rnd(0.4, 0.8), rnd(0.4, 0.8), 0.85, 0.9, 0.97, 0.3, 0, 1.5, 1.5); }
+    const dP = Math.hypot(P.pos.x - w.x, P.pos.z - w.z); if (!w.hit && Math.abs(dP - w.r) < 0.65 && P.y < 0.5 && hurtPlayer(w.dmg, tmp2.set(w.x, 0.6, w.z), {})) { w.hit = true; if (w.soul) useSt(35); }
     if (w.r >= w.R) h.waves.splice(i, 1); } }
 // ---- the axe into the ice, and the ice answers along a line: three at first, and then two more through the gaps you ran to
 function hSpikeLines(angles) { const B = boss, P = player, p = fwdOf(B.yaw, new V3()).multiplyScalar(2.9 * B.grow).add(B.pos), base = Math.atan2(P.pos.x - p.x, P.pos.z - p.z); sfx.iceCrack(0.8); sfx.smp(['stones_02', 'stones_03'], 0.7, 1.3);
@@ -1642,7 +1642,7 @@ function hGhosts(dt) { const B = boss, P = player, h = B.h;
 // They do not come onto the ice unless he calls them; one or two come, straight at you, once, and go back to their places.
 function packInit() { const h = boss.h; if (h.pack) return; h.pack = []; const n = G.touch ? 5 : 8;
   for (let i = 0; i < n; i++) { const a0 = -2.35 + 4.7 * (i + 0.5) / n + rnd(-0.1, 0.1); h.pack.push({ W: new Wolf(scene, assets.hunt.wolf, rnd(0.98, 1.16)), a0, a: a0, r: rnd(21.9, 23.8), need: i % 3 === 1 ? 1 : i % 3 === 0 ? 2 : 3, dir: Math.random() < 0.5 ? 1 : -1 }); } packReset(); }
-function packReset() { const h = boss.h; for (const w of h.pack) { w.a = w.a0; w.t = rnd(0, 4); w.T = rnd(3, 8); w.pace = Math.random() < 0.4; w.hw = rnd(5, 26); w.sub = ''; const W = w.W, p = W.pos; p.set(Math.sin(w.a) * w.r, 0, Math.cos(w.a) * w.r); p.y = shoreH(p.x, p.z); W.yaw = w.a + Math.PI; W.howl = 0; if (w.need === 1) { w.st = 'post'; W.show(true); W.play('idle_loop'); } else { w.st = 'hide'; W.show(false); } } }
+function packReset() { const h = boss.h; for (const w of h.pack) { w.a = w.a0; w.t = rnd(0, 4); w.T = rnd(3, 8); w.pace = Math.random() < 0.4; w.hw = rnd(5, 26); w.sub = ''; w.fast = 0; w.sang = 0; w.hwT = 0; const W = w.W, p = W.pos; p.set(Math.sin(w.a) * w.r, 0, Math.cos(w.a) * w.r); p.y = shoreH(p.x, p.z); W.yaw = w.a + Math.PI; W.howl = 0; if (w.need === 1) { w.st = 'post'; W.show(true); W.play('idle_loop'); } else { w.st = 'hide'; W.show(false); } } }
 function packHowl(t0, t1) { for (const w of boss.h.pack) if (w.st === 'post') w.hw = rnd(t0, t1); }
 function packSend(n) { const B = boss, P = player, h = B.h, toB = Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z); // only ones you can see coming without turning your back on him
   const c = h.pack.filter(w => w.st === 'post' || w.st === 'howl').map(w => ({ w, k: angDiff(toB, Math.atan2(w.W.pos.x - P.pos.x, w.W.pos.z - P.pos.z)) })).filter(o => Math.abs(o.k) > 0.2 && Math.abs(o.k) < 1.5).sort((a, b) => Math.abs(a.k) - Math.abs(b.k));
@@ -1653,6 +1653,7 @@ function packTick(dt) {
   const B = boss, P = player, h = B.h, quiet = !!G.cine || B.state === 'sleep' || B.state === 'intro' || !B.alive;
   for (const w of h.pack) { if (w.st === 'gone') continue; const W = w.W, p = W.pos; w.t += dt;
     const go = (yaw, sp, tk = 6) => { W.yaw = turn(W.yaw, yaw, tk * dt); p.x += Math.sin(W.yaw) * sp * dt; p.z += Math.cos(W.yaw) * sp * dt; p.y = Math.hypot(p.x, p.z) > 19.8 ? shoreH(p.x, p.z) : 0; }, px = Math.sin(w.a) * w.r, pz = Math.cos(w.a) * w.r;
+    if (w.st === 'intro') continue;
     if (w.st === 'hide') { if (B.alive && B.phase >= w.need) { w.st = 'come'; W.show(true); w.a = w.a0; p.set(Math.sin(w.a0) * (w.r + 11), 0, Math.cos(w.a0) * (w.r + 11)); W.yaw = w.a0 + Math.PI; } else continue; }
     let up = 0;
     if (w.st === 'come') { const dx = px - p.x, dz = pz - p.z, dd = Math.hypot(dx, dz), far = dd > 4.5; go(Math.atan2(dx, dz), far ? 8.5 : 2.6, 5); W.play(far ? 'run_loop' : 'walk_loop', { speed: far ? 1.2 : 1.05 }); if (dd < 0.5) { w.st = 'post'; w.t = 0; w.T = rnd(3, 8); w.pace = false; } }
@@ -1671,7 +1672,7 @@ function packTick(dt) {
         if (!w.hitP && dW < 1.35 && P.y < 1.0) { const par = G.stat.parry; if (hurtPlayer(10 * PH[B.phase].dmg, tmp2.copy(p).setY(0.9), {})) { w.hitP = true; if (G.stat.parry > par) packYelp(w, P.pos); } }
         if (w.st === 'hunt' && w.go >= w.L) { w.st = 'come'; w.t = 0; p.y = 0; } } }
     else if (w.st === 'mourn') { W.yaw = turn(W.yaw, Math.atan2(B.pos.x - p.x, B.pos.z - p.z), 3 * dt); W.play('idle_loop'); if (!w.hd && w.t > w.hT) { w.hd = 1; sfx.howl(clamp(0.5 - Math.hypot(P.pos.x - p.x, P.pos.z - p.z) * 0.011, 0.1, 0.4), rnd(0.7, 1.0)); } if (w.hd) up = ease((w.t - w.hT) / 0.5) * ease((w.hT + 2.8 - w.t) / 0.6); if (w.t > w.T) { w.st = 'leave'; w.t = 0; } }
-    else if (w.st === 'leave') { go(Math.atan2(p.x, p.z), 2.4, 3); W.play('walk_loop', { speed: 1.0 }); if (Math.hypot(p.x, p.z) > w.r + 13) { w.st = 'gone'; W.show(false); } } // one by one they turn and go back into the trees
+    else if (w.st === 'leave') { go(Math.atan2(p.x, p.z), w.fast ? 9.5 : 2.4, 3); W.play(w.fast ? 'run_loop' : 'walk_loop', { speed: w.fast ? 1.3 : 1.0 }); if (Math.hypot(p.x, p.z) > w.r + 13) { w.st = 'gone'; W.show(false); } } // one by one they turn and go back into the trees
     W.howl += (up - W.howl) * Math.min(1, 10 * dt); W.update(dt); } }
 function hBladeVsWolves() { const P = player, h = boss.h; if (!h.pack) return; const a = P.atk, set = a.wh || (a.wh = new Set());
   for (const w of h.pack) if (w.st === 'hunt' && w.sub !== 'wait' && !set.has(w)) { const pt = bladeTouch(P.A, { pos: w.W.pos }, 1.0, 1.5) || (dist2(P.pos, w.W.pos) < 1.9 && Math.abs(angDiff(P.yaw, Math.atan2(w.W.pos.x - P.pos.x, w.W.pos.z - P.pos.z))) < 1.0 ? w.W.pos : null); if (pt) { set.add(w); packYelp(w, P.pos); } } }
@@ -1701,11 +1702,11 @@ function huntTick(dt) {
   if (!throwing) { if (h.off) hOffhand(false); if (h.jh.visible) h.jh.visible = false; }
   if (h.lh && h.off) { h.lh.scale.copy(B.A.sword.group.scale); B.A.bones.LeftHand.getWorldQuaternion(_q2); h.lh.quaternion.copy(_q2).invert().multiply(_q1.setFromUnitVectors(tmp3.set(0, 1, 0), tmp2.set(Math.sin(B.yaw) * 0.16, 1, Math.cos(B.yaw) * 0.16).normalize())); }
   if (h.javT > 0) { h.javT -= dt; if (h.javT <= 0) for (const j of h.parts.jav) j.visible = true; }
-  h.howlCd -= dt; hShots(dt); hTraps(dt); packTick(dt); hGhosts(dt); hSpikes(dt); hWaves(dt); hLines(dt);
+  h.howlCd -= dt; hShots(dt); hTraps(dt); packTick(dt); hGhosts(dt); hSpikes(dt); hWaves(dt); hLines(dt); hOrbs(dt); hLances(dt); hCage(dt); hAura(dt);
   for (const q of world.holes) if (!q.isOpen && Math.random() < dt * 2.4) { sfx.iceCrack(clamp(0.5 - dist2(P.pos, q) * 0.02, 0.12, 0.45)); const a = rnd(0, 6.28), r = rnd(0, q.r); snowBurst(tmp2.set(q.x + Math.sin(a) * r, 0, q.z + Math.cos(a) * r), 3, 1.6); } // ice that is going: it ticks and smokes before it gives
   { const vn = B.alive && B.state === 'atk' && B.atk && B.atk.def.custom === hvanishAtk, tr = B.state === 'trans' && B.transTo === 3; if (!vn && !tr) h.stormT = 0; }
-  if (!(B.state === 'atk' && B.atk && (B.atk.def.custom === hpounceAtk || B.atk.def.custom === hquakeAtk))) h.low = 0;
-  const hun = !B.alive || B.state === 'stun' || B.state === 'down' ? 0 : B.state === 'trans' ? (B.transTo === 2 ? ease((B.t - 5.6) / 2) * 0.15 : 0.15) : B.phase >= 2 ? 0.15 + h.low * 0.5 : h.low * 0.6;
+  if (!(B.state === 'atk' && B.atk && (B.atk.def.custom === hpounceAtk || B.atk.def.custom === hquakeAtk || B.atk.def.custom === hcageAtk))) h.low = 0;
+  const hun = !B.alive || B.state === 'stun' || B.state === 'down' ? 0 : B.state === 'trans' ? (B.transTo === 2 ? (h.bow || 0) * 0.5 + (B.t > 8.9 ? 0.15 : 0) : 0.15) : B.phase >= 2 ? 0.15 + h.low * 0.5 : h.low * 0.6;
   B.hunch = (B.hunch || 0) + (hun - (B.hunch || 0)) * (1 - Math.exp(-6 * dt));
   { const up = B.alive && B.phase >= 2 && (B.state === 'idle' || B.state === 'atk') && !B.hidden ? 1 : 0; h.eye = (h.eye || 0) + (up - (h.eye || 0)) * (1 - Math.exp(-5 * dt)); if (h.eye > 0.01) { const ax = tmp3.set(1, 0, 0); B.A.bones.Neck.quaternion.multiply(_q1.setFromAxisAngle(ax, -0.24 * h.eye)); B.A.bones.Head.quaternion.multiply(_q1.setFromAxisAngle(ax, -0.3 * h.eye)); } } // bent low, but his eyes stay on you
   { const f = h.frost, F = h.parts.F, w = tmp3.set(0.86, 0.9, 0.96); F.lock.color.copy(h.col.lock).lerp(_hc.setRGB(w.x * 1.5, w.y * 1.5, w.z * 1.5), f * 0.6); F.mat.color.copy(h.col.mat).lerp(_hc.setRGB(1.5, 1.6, 1.75), f * 0.55); F.matD.color.copy(h.col.matD).lerp(_hc.setRGB(1.5, 1.6, 1.75), f * 0.55);
@@ -1714,29 +1715,60 @@ function huntTick(dt) {
   if (B.phase === 3 && B.alive && !B.hidden && Math.random() < 0.5 * Q.parts) { const b = B.A.bones[['Spine2', 'Head', 'LeftArm', 'RightArm'][Math.random() * 4 | 0]].getWorldPosition(tmp2); smoke.spawn(b.x + rnd(-0.3, 0.3), b.y + rnd(-0.2, 0.4), b.z + rnd(-0.3, 0.3), world.wind.x * 2.5, rnd(0.1, 0.6), world.wind.z * 2.5, rnd(0.6, 1.2), rnd(0.3, 0.6), 0.85, 0.9, 0.98, 0.22, 0, 0.3, 1.6); } // the storm tears the breath and the rime off him
   { const hl = world.inHole(P.pos.x, P.pos.z); h.wet -= dt; if (hl && P.y < 0.5 && !P.iframe && P.state !== 'dead' && h.wet <= 0) { h.wet = 0.8; P.hp -= 14; useSt(45); ctext('冰　水', 'bad'); sfx.splash(0.5); for (let i = 0; i < 16; i++) fire.spawn(P.pos.x + rnd(-0.4, 0.4), 0.1, P.pos.z + rnd(-0.4, 0.4), rnd(-1.5, 1.5), rnd(2, 5), rnd(-1.5, 1.5), rnd(0.4, 0.8), rnd(0.03, 0.06), 0.9, 1, 1.2, 0.8, 14, 0.3); if (P.hp <= 0) killPlayer(); } }
 }
-function huntClear() { const B = boss, h = B.h; if (!h || !h.ready) return; for (const s of h.shots) hShotGone(s); h.shots.length = 0; for (const t of h.traps) scene.remove(t.g); h.traps.length = 0; if (h.axeAir) { h.axeAir = false; if (B.alive) hSetWeapon('axe'); } h.waves.length = 0; h.lines.length = 0; for (const g of h.ghosts) if (g.on && g.st !== 'fade') { g.st = 'fade'; g.t = 0; } }
+function huntClear() { const B = boss, h = B.h; if (!h || !h.ready) return; for (const s of h.shots) hShotGone(s); h.shots.length = 0; for (const t of h.traps) scene.remove(t.g); h.traps.length = 0; if (h.axeAir) { h.axeAir = false; if (B.alive) hSetWeapon('axe'); } h.waves.length = 0; h.lines.length = 0; h.cage = null; for (const o of h.orbs) { o.on = false; o.m.visible = false; } for (const q of h.lances) { q.on = false; q.m.visible = false; } for (const g of h.ghosts) if (g.on && g.st !== 'fade') { g.st = 'fade'; g.t = 0; } }
 function huntReset() { const B = boss, h = B.h; hInit(); huntClear(); for (const s of h.stuck) hShotGone(s); h.stuck.length = 0; for (const p of h.props) scene.remove(p); h.props.length = 0; packReset(); for (const g of h.ghosts) { g.on = false; g.W.show(false); } for (const q of h.spikes) { q.on = false; q.m.visible = false; }
-  world.clearHoles(); world.storm = 0; h.stormT = 0; h.frost = 0; h.drawn = false; h.howlCd = 0; h.gap = 0; h.low = 0; h.bk = false; B.hunch = 0; hOffhand(false); hSetWeapon('spear'); for (const j of h.parts.jav) j.visible = true; h.javT = 0; }
-// ---- the changes.  No fire and no light: a man putting down one tool and taking up another, and then the weather taking his side.
+  world.clearHoles(); world.storm = 0; h.stormT = 0; h.frost = 0; h.drawn = false; h.howlCd = 0; h.gap = 0; h.low = 0; h.bk = false; B.hunch = 0; hOffhand(false); hSetWeapon('spear'); for (const j of h.parts.jav) j.visible = true; h.javT = 0; hSetForm(1); h.parts.skull.visible = true; h.story = null; h.gw = null; h.bow = 0; for (const k of ['alpha', 'alphaG']) if (h[k]) { h[k].show(false); h[k].root.scale.setScalar(1); } }
+// ---- the changes.  The old wolf comes to him; and later the lake takes him and gives him back.
+function hStoryWolf(real) { const h = boss.h, k = real ? 'alpha' : 'alphaG'; if (!h[k]) { h[k] = new Wolf(scene, assets.hunt.wolf, 1.38, !real); if (real) for (const m of h[k].mats) m.color.setRGB(1.25, 1.22, 1.2); } return h[k]; } // the old one: bigger than the rest, and grey about the muzzle
+function hAura(dt) { const B = boss, h = B.h; if (!h.spirit || B.hidden || !B.alive) return; // what is in him now shows at his shoulders
+  if (Math.random() < 14 * dt * Q.parts) { const b = B.A.bones[['LeftShoulder', 'RightShoulder', 'Spine2', 'Head', 'LeftForeArm', 'RightForeArm'][Math.random() * 6 | 0]].getWorldPosition(tmp2), ice = B.phase === 3; fire.spawn(b.x + rnd(-0.25, 0.25), b.y + rnd(-0.1, 0.3), b.z + rnd(-0.25, 0.25), rnd(-0.3, 0.3), rnd(0.8, 2.2), rnd(-0.3, 0.3), rnd(0.5, 1.0), rnd(0.04, 0.09), ice ? 1.2 : 0.4, ice ? 1.7 : 1.0, 2.4, 0.7, 0, 0.4); } }
+function hSetForm(n) { const h = boss.h, P = h.parts; h.spirit = n >= 2; P.marks.visible = n >= 2; for (const m of P.ice) { m.visible = n >= 3; m.scale.setScalar(1); } if (n >= 3) h.frost = 1; }
 function huntTrans(dt, toP) {
   const B = boss, P = player, h = B.h, to = B.transTo, tl = HTL[to], t = B.t, fx = B.fxOnce, once = (key, at, fn) => { if (!fx[key] && t >= at) { fx[key] = 1; fn(); } };
-  B.yaw = turn(B.yaw, toP, 0.8 * dt);
+  const S = h.story || (h.story = {}); if (!fx.init) { fx.init = 1; h.story = { f: fwdOf(toP, new V3()), c: B.pos.clone().setY(0) }; S.f = h.story.f; S.c = h.story.c; } const f = h.story.f, sd = tmp3.set(f.z, 0, -f.x).clone();
   if (to === 2) {
-    once('rise', 1.1, () => { play(B.A, 'Sword_Attack', { fade: 0.5, speed: 0.75 }); sfx.smp(['giant_02', 'giant_04'], 0.8, 0.6); }); // he drives the spear into the ice and leaves it there
-    once('plant', 1.1 + 0.5 / 0.75, () => { const sg = B.A.sword.spear.group; sg.updateWorldMatrix(true, true); const cl = sg.clone(true), f = fwdOf(B.yaw, new V3()), sc = sg.getWorldScale(new V3()); cl.scale.copy(sc); cl.position.set(B.pos.x + f.x * 2.2 * B.grow, 1.61 * sc.y - 0.45, B.pos.z + f.z * 2.2 * B.grow); cl.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(-f.x * 0.16, -1, -f.z * 0.16).normalize()); scene.add(cl); h.props.push(cl); hSetWeapon('none'); iceFx(cl.position.clone()); });
-    once('reach', 2.9, () => { play(B.A, 'OverhandThrow', { fade: 0.45, speed: 0.42 }); sfx.smp(['cloth', 'chainmail'], 0.7, 0.7); });                 // his hand goes back over his shoulder
-    once('draw', 3.75, () => { h.drawn = true; hSetWeapon('axe'); B.A.cur.timeScale = 0.25; sfx.smp(['metal_01', 'metal_03'], 0.7, 0.6); sfx.glint(); });        // and comes away with the axe
-    once('stand', 4.4, () => play(B.A, 'Sword_Idle', { loop: true, fade: 0.5, speed: 0.5 }));
-    once('wolves', tl.roar + 1.4, () => packHowl(0.3, 2.2)); // and from the trees all round the lake, they answer
-    once('low', 6.6, () => play(B.A, 'Zombie_Idle_Loop', { loop: true, fade: 1.0 }));
+    B.yaw = turn(B.yaw, toP, 0.8 * dt);
+    once('rise', 0.9, () => { play(B.A, 'Sword_Attack', { fade: 0.5, speed: 0.75 }); sfx.smp(['giant_02', 'giant_04'], 0.8, 0.6); }); // he drives the spear into the ice and leaves it there
+    once('plant', 0.9 + 0.5 / 0.75, () => { const sg = B.A.sword.spear.group; sg.updateWorldMatrix(true, true); const cl = sg.clone(true), ff = fwdOf(B.yaw, new V3()), sc = sg.getWorldScale(new V3()); cl.scale.copy(sc); cl.position.set(B.pos.x + ff.x * 2.2 * B.grow - ff.z * 1.6, 1.61 * sc.y - 0.45, B.pos.z + ff.z * 2.2 * B.grow + ff.x * 1.6); cl.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(-ff.x * 0.16, -1, -ff.z * 0.16).normalize()); scene.add(cl); h.props.push(cl); hSetWeapon('none'); iceFx(cl.position.clone()); });
+    once('kneel', 2.3, () => { play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.7, speed: 0.6 }); sfx.smp(['giant_01', 'giant_03'], 0.6, 0.55); packHowl(0.2, 1.6); });
+    // the old wolf walks out to him across the ice.  Nothing hurries it.
+    once('alpha', 2.0, () => { const W = hStoryWolf(true); W.show(true); W.howl = 0; W.pos.copy(h.story.c).addScaledVector(f, 9.4).addScaledVector(sd, 2.6); W.pos.y = 0; W.yaw = Math.atan2(-f.x, -f.z); W.play('walk_loop', { speed: 1.15 }); h.story.w = W; });
+    const W = h.story.w, stand = tmp2.copy(h.story.c).addScaledVector(f, 2.75 * B.grow).clone();
+    if (W && t < 7.5) { const dx = stand.x - W.pos.x, dz = stand.z - W.pos.z, dd = Math.hypot(dx, dz); if (dd > 0.12 && !h.story.there) { W.yaw = turn(W.yaw, Math.atan2(dx, dz), 3 * dt); const sp = Math.min(2.3, dd * 2 + 0.4); W.pos.x += Math.sin(W.yaw) * sp * dt; W.pos.z += Math.cos(W.yaw) * sp * dt; W.play('walk_loop', { speed: 0.5 + sp * 0.3 }); } else { h.story.there = 1; W.yaw = turn(W.yaw, Math.atan2(B.pos.x - W.pos.x, B.pos.z - W.pos.z), 3 * dt); W.play('idle_loop'); }
+      W.howl += ((t > 5.6 ? 0.55 : 0) - W.howl) * Math.min(1, 3 * dt); W.update(dt); } // it lifts its muzzle to him
+    { const bow = ease((t - 4.6) / 1.4) * (1 - ease((t - 9.0) / 0.8)); B.headDown = 1.0 * bow; h.bow = bow; } // and he bends his head down to it until the bone of the mask is on its brow
+    once('touch', 6.0, () => { sfx.smp(['spell_01', 'spell_02'], 0.5, 0.6); sfx.howl(0.3, 0.7); });
+    if (t > 6.0 && t < 7.5 && W) ghostMist(tmp2.copy(W.pos).setY(0.6), 3, 1.6);
+    once('turn', 7.5, () => { const G2 = hStoryWolf(false); G2.show(true); G2.fade(1); G2.pos.copy(W.pos); G2.yaw = W.yaw; G2.howl = W.howl; G2.play('idle_loop'); W.show(false); h.story.g = G2; h.story.g0 = W.pos.clone(); ghostMist(tmp2.copy(W.pos).setY(0.4), 60, 2.4); sfx.howl(0.6, 0.6); sfx.smp(['spell_01', 'spell_02'], 0.9, 0.5); world.flare = 0.6; G.flash = 0.25; grade.uniforms.uFlash.value.set(0.4, 0.75, 1, 0); }); // it is not a wolf any more: it is what a wolf is
+    if (h.story.g && t < 9.0) { const G2 = h.story.g, k = ease((t - 7.9) / 0.95), ch = B.A.bones.Spine2.getWorldPosition(tmp2); G2.pos.lerpVectors(h.story.g0, ch, k); G2.pos.y = ch.y * k * 0.75; G2.root.scale.setScalar(1 - 0.75 * k); G2.fade(1 - 0.6 * k * k); G2.update(dt); ghostMist(G2.pos, 3, 1.5); for (let i = 0; i < 3 * Q.parts; i++) fire.spawn(G2.pos.x + rnd(-0.5, 0.5), G2.pos.y + rnd(0.2, 1.2), G2.pos.z + rnd(-0.5, 0.5), (ch.x - G2.pos.x) * 3, (ch.y - G2.pos.y) * 3, (ch.z - G2.pos.z) * 3, 0.35, rnd(0.04, 0.08), 0.5, 1.2, 2.6, 0.9, 0, 0); }
+    once('in', 8.9, () => { const G2 = h.story.g; G2.show(false); G2.root.scale.setScalar(1); hSetForm(2); play(B.A, 'Hit_Chest', { fade: 0.12, speed: 0.32 }); sfx.boom(0.9); sfx.smp(['creature_roar_02', 'creature_roar_03'], 0.9, 0.8); shake(0.7); world.flare = 1; G.flash = 0.4; grade.uniforms.uFlash.value.set(0.4, 0.75, 1, 0); const ch = B.A.bones.Spine2.getWorldPosition(new V3()); ghostMist(ch, 90, 3); rings.ring(B.pos, 0.5, 9, 0.7, [0.6, 1.3, 2.6], 0.8); snowBurst(B.pos, 50, 9); }); // and it is in him
+    if (t > 8.9 && t < 10.4) { B.shakeX = Math.sin(t * 43) * 0.05 * (1 - (t - 8.9) / 1.5); G.trauma = Math.max(G.trauma, 0.12); } else B.shakeX = 0;
+    once('reach', 9.7, () => { play(B.A, 'OverhandThrow', { fade: 0.45, speed: 0.46 }); sfx.smp(['cloth', 'chainmail'], 0.7, 0.7); });                 // his hand goes back over his shoulder
+    once('draw', 10.5, () => { h.drawn = true; hSetWeapon('axe'); B.A.cur.timeScale = 0.25; sfx.smp(['metal_01', 'metal_03'], 0.7, 0.6); sfx.glint(); });        // and comes away with the axe
+    once('low', 11.1, () => play(B.A, 'Zombie_Idle_Loop', { loop: true, fade: 0.9 }));                                                                                   // and when he stands, he does not stand like a man
+    once('wolves', tl.roar + 1.3, () => packHowl(0.2, 2.0));
   } else {
-    once('wind', 0.6, () => { h.stormT = 1; world.setMood(3); sfx.whoosh(0.9, 60, 240, 4.5); });
-    once('rise', 1.6, () => play(B.A, 'Sword_Idle', { loop: true, fade: 1.2, speed: 0.45 }));
-    if (t > 1 && t < tl.roar + 2 && Math.random() < 0.9) { const a = rnd(0, 6.28), r = rnd(5, 12); smoke.spawn(B.pos.x + Math.sin(a) * r, rnd(0.2, 4), B.pos.z + Math.cos(a) * r, -Math.sin(a) * r * 0.9 + Math.cos(a) * 5, rnd(-0.3, 0.6), -Math.cos(a) * r * 0.9 - Math.sin(a) * 5, rnd(0.8, 1.4), rnd(0.6, 1.3), 0.85, 0.9, 0.98, 0.3, 0, 0.4, 1.5); } // the snow comes in round him and stays
+    const hole = h.story.c;
+    once('crack', 0.25, () => { h.story.hole = world.breakIce(hole.x, hole.z, 3.1, 2.15); sfx.iceCrack(1); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.5, speed: 0.5 }); });
+    if (t < 2.4) { B.yaw = turn(B.yaw, toP, 0.8 * dt); G.trauma = Math.max(G.trauma, 0.05 + 0.08 * t / 2.4); const dx = P.pos.x - hole.x, dz = P.pos.z - hole.z, dd = Math.hypot(dx, dz) || 1; if (dd < 5.2 && P.state !== 'dead') { P.pos.x += dx / dd * 3.2 * dt; P.pos.z += dz / dd * 3.2 * dt; } } /* the sheet tips, and you are slid back off it before it goes */
+    once('sink', 2.4, () => { play(B.A, 'Hit_Chest', { fade: 0.2, speed: 0.25 }); sfx.splash(1); sfx.smp(['giant_02', 'giant_04'], 0.9, 0.5); }); // the lake opens under him, and he goes down into it without a sound worth the name
+    if (t >= 2.4 && t < 4.1) { const k = (t - 2.4) / 1.7; B.pos.y = -5.6 * k * k; if (Math.random() < 0.6) fire.spawn(hole.x + rnd(-1.5, 1.5), 0.1, hole.z + rnd(-1.5, 1.5), rnd(-1, 1), rnd(2, 6), rnd(-1, 1), rnd(0.4, 0.8), rnd(0.03, 0.06), 0.9, 1, 1.2, 0.8, 14, 0.3); }
+    once('gone', 4.1, () => { B.hidden = true; B.A.root.visible = false; packHowl(0.6, 2.6); sfx.whoosh(0.5, 60, 200, 4);
+      const dP = Math.hypot(P.pos.x - hole.x, P.pos.z - hole.z), fit = q => { const r = Math.hypot(q.x, q.z); if (r > ARENA_R - 4) q.multiplyScalar((ARENA_R - 4) / r); return q; }, good = q => Math.hypot(q.x - P.pos.x, q.z - P.pos.z) > 4.6 && Math.hypot(q.x - hole.x, q.z - hole.z) > 6 && !world.holes.some(o => o !== h.story.hole && Math.hypot(o.x - q.x, o.z - q.z) < o.r + 3.4);
+      const cs = [dP > 11 ? P.pos.clone().setY(0).addScaledVector(f, -5.6) : null, hole.clone().addScaledVector(sd, 7.5), hole.clone().addScaledVector(sd, -7.5), hole.clone().addScaledVector(f, -7.5), hole.clone().addScaledVector(sd, 7.5).addScaledVector(f, -4)].filter(Boolean).map(fit); h.story.e = cs.find(good) || cs[1]; });
+    // for a few breaths there is only the wind, and the wolves; and then something pale moving under the ice
+    if (t > 5.0 && t < 8.3 && h.story.e) { const k = ease((t - 5.0) / 3.1), x = hole.x + (h.story.e.x - hole.x) * k, z = hole.z + (h.story.e.z - hole.z) * k; for (let i = 0; i < 3; i++) fire.spawn(x + rnd(-0.7, 0.7), 0.05, z + rnd(-0.7, 0.7), 0, 0.02, 0, rnd(0.3, 0.55), rnd(0.5, 1.0), 0.25, 0.7, 1.6, 0.55, 0, 0);
+      if (Math.random() < dt * 3) { sfx.iceCrack(0.3); snowBurst(tmp2.set(x, 0, z), 3, 1.5); } if (!fx.s1 && k > 0.4) { fx.s1 = 1; world.scar(x, z, 1.1); } if (!fx.s2 && k > 0.75) { fx.s2 = 1; world.scar(x, z, 1.3); } }
+    once('wind', 7.6, () => { h.stormT = 1; world.setMood(3); sfx.whoosh(0.9, 60, 240, 4.5); });
+    once('burst', 8.3, () => { const e = h.story.e; world.breakIce(e.x, e.z, 2.4, 0); shake(1, e); sfx.boom(1); sfx.smp(['creature_roar_01', 'creature_roar_03'], 1, 0.7); B.hidden = false; B.A.root.visible = true; B.cape.init = false; hSetForm(3);
+      { const tp2 = Math.atan2(P.pos.x - e.x, P.pos.z - e.z), ok = q => Math.hypot(q.x, q.z) < ARENA_R - 2 && Math.hypot(q.x - P.pos.x, q.z - P.pos.z) > 3.5 && !world.holes.some(o => Math.hypot(o.x - q.x, o.z - q.z) < o.r + 1.8 && !(o.x === e.x && o.z === e.z)) && Math.hypot(q.x - hole.x, q.z - hole.z) > 5.2; let to2 = null; for (const da of [0.5, -0.5, 1.1, -1.1, 0, 1.8, -1.8, 2.6, 3.14]) { const q = e.clone().addScaledVector(fwdOf(tp2 + da, new V3()), 4.6); if (ok(q)) { to2 = q; break; } } h.story.to = to2 || e.clone().addScaledVector(fwdOf(tp2 + 0.5, new V3()), 4.6); }
+      h.story.from = e.clone(); B.pos.copy(e); B.pos.y = -3; B.yaw = Math.atan2(h.story.to.x - e.x, h.story.to.z - e.z); play(B.A, 'Jump_Loop', { loop: true, fade: 0.05 }); for (let i = 0; i < 60 * Q.parts; i++) { const a = rnd(0, 6.28); fire.spawn(e.x + Math.sin(a) * rnd(0, 2), 0.2, e.z + Math.cos(a) * rnd(0, 2), Math.sin(a) * rnd(1, 5), rnd(6, 15), Math.cos(a) * rnd(1, 5), rnd(0.6, 1.2), rnd(0.04, 0.09), 0.9, 1.0, 1.3, 0.8, 16, 0.3); } }); // and he comes up through it where you are not looking
+    if (t >= 8.3 && t < 9.35) { const k = (t - 8.3) / 1.05; B.pos.lerpVectors(h.story.from, h.story.to, k); B.pos.y = -3 * (1 - k) + Math.sin(k * Math.PI) * 4.6; if (Math.random() < 0.7) fire.spawn(B.pos.x + rnd(-0.6, 0.6), B.pos.y + rnd(0.5, 3), B.pos.z + rnd(-0.6, 0.6), rnd(-1, 1), rnd(-4, -1), rnd(-1, 1), rnd(0.4, 0.8), rnd(0.03, 0.06), 0.9, 1, 1.3, 0.8, 14, 0.3); } // the water coming off him as he comes down
+    once('land', 9.35, () => { B.pos.copy(h.story.to); B.pos.y = 0; play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.12, speed: 0.5 }); iceFx(B.pos.clone()); world.scar(B.pos.x, B.pos.z, 2.8); shake(0.9, B.pos); sfx.boom(0.9); sfx.iceCrack(0.9); snowBurst(B.pos, 60, 10); });
+    once('rise', 10.2, () => play(B.A, 'Zombie_Idle_Loop', { loop: true, fade: 0.9 }));
+    if (t > 9.35) B.yaw = turn(B.yaw, toP, 1.2 * dt);
     once('wolves', tl.roar + 1.2, () => packHowl(0.2, 2.0));
-    once('low', 6.2, () => play(B.A, 'Zombie_Idle_Loop', { loop: true, fade: 1.0 }));
   }
-  G.trauma = Math.max(G.trauma, 0.04 + 0.06 * clamp(t / tl.roar, 0, 1));
   if (!B.roared && t > tl.roar) {
     B.roared = true; B.phase = to; const np = PH[to]; B.maxHp = np.hp; B.hpFill = true; B.posture = 0; startRoar(2.8); hHowl(1, to === 3 ? 0.8 : 1); sfx.smp(to === 3 ? 'creature_roar_03' : 'creature_roar_01', 1, 0.6); sfx.boom(0.8); sfx.setPhase(to); world.setMood(to); world.flare = 1; h.howlCd = 20;
     shake(0.8); snowBurst(B.pos, 70, 11); for (const b of world.braziers) b.pop = 1;
@@ -1744,16 +1776,123 @@ function huntTrans(dt, toP) {
     $('bn').textContent = np.name; $('bsub').textContent = np.sub; updatePips(); banner(np.name, 'phase', np.sub, 3.6);
   }
   if (B.hpFill) B.hp = Math.min(B.maxHp, B.hp + B.maxHp * dt / 2);
-  if (t > tl.dur) { B.hpFill = false; B.hp = B.maxHp; h.stormT = 0; setMorphPhase(to); setB('idle'); faceOff(); }
+  if (t > tl.dur) { B.hpFill = false; B.hp = B.maxHp; h.stormT = 0; h.bow = 0; B.headDown = 0; B.shakeX = 0; B.pos.y = 0; setMorphPhase(to); setB('idle'); faceOff(); }
 }
-function huntDeath(t, dt, once) { // the axe goes out of his hand; he calls once more and is not answered the way he wants; the wolves watch him fall, and go; the storm goes with them
-  const B = boss, h = B.h;
-  once('drop', 1.3, () => { if (h.axeAir) huntClear(); dropGlaive(); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.9, speed: 0.5 }); sfx.smp(['giant_02', 'giant_04'], 0.8, 0.5); for (const w of h.pack) if (w.st !== 'hide' && w.st !== 'gone') { w.st = 'mourn'; w.t = 0; w.hd = 0; w.hT = rnd(1.9, 3.8); w.T = rnd(6.4, 8.0); w.W.pos.y = Math.hypot(w.W.pos.x, w.W.pos.z) > 19.6 ? w.W.pos.y : 0; } });
-  once('howl', 3.1, () => { startRoar(2.6); hHowl(0.7, 0.85); });
-  once('calm', 5.6, () => { h.stormT = 0; world.setMood(1); });
-  once('fall', 6.3, () => { play(B.A, 'Death01', { fade: 0.5, speed: 0.55 }); });
-  once('thud', 7.5, () => { snowBurst(B.pos, 40, 5); sfx.boom(0.5); shake(0.3); });
+// where the camera is for each beat of his two changes
+function huntTransCam(to, t, tp, tq, f, sd) {
+  const B = boss, h = B.h, S = h.story || {}, c = S.c || B.pos, hd = B.A.bones.Head.getWorldPosition(tmp3), cy = 3.1 * B.mv.grow, orbit = (t0) => { const a = Math.atan2(f.x, f.z) - 0.4 + (t - t0) * 0.2, r = 11.5 + (t - t0) * 0.5; tp.set(B.pos.x + Math.sin(a) * r, 3.4, B.pos.z + Math.cos(a) * r); tq.set(B.pos.x, 3.0, B.pos.z); return 'orbit'; };
+  if (to === 2) {
+    if (t < 2.5) { tp.copy(c).addScaledVector(f, 9.5).addScaledVector(sd, -2.8); tp.y = 2.6; tq.set(c.x, 2.4, c.z); return 'wide'; }
+    if (t < 5.3 && S.w) { const w = S.w.pos; tp.copy(w).addScaledVector(f, 3.4).addScaledVector(sd, 1.5); tp.y = 1.15; tq.copy(w).lerp(c, 0.55); tq.y = 1.7; return 'wolf'; } // behind the old wolf as it walks out to him: the animal small, the man enormous
+    if (t < 9.0) { const m = tq.copy(c).addScaledVector(f, 1.5); tp.copy(m).addScaledVector(sd, 5.6 - (t - 5.3) * 0.22).addScaledVector(f, 0.6); tp.y = 1.35; m.y = 1.55; return 'touch'; } // side on: the two heads coming together
+    if (t < 11.3) { tp.copy(c).addScaledVector(f, 6.6 - (t - 9) * 0.3).addScaledVector(sd, 2.3); tp.y = 2.5; tq.set(c.x, 3.0, c.z); return 'chest'; }
+    if (t < 13.4) { tp.copy(c).addScaledVector(f, 7.8).addScaledVector(sd, 2.5); tp.y = 1.1; tq.set(B.pos.x, 2.3, B.pos.z); return 'front'; }
+    return orbit(13.4);
+  }
+  if (t < 2.6) { tp.copy(c).addScaledVector(f, 6.2).addScaledVector(sd, 2.2); tp.y = 6.4 - t * 0.5; tq.set(c.x, 0.9, c.z); return 'high'; } // from above: the star of cracks opening out under him
+  if (t < 4.5) { tp.copy(c).addScaledVector(f, 5.8).addScaledVector(sd, -1.6); tp.y = 1.25; tq.set(c.x, 0.5, c.z); return 'sink'; }
+  if (t < 8.15) { const k = ease((t - 4.5) / 3.5), e = S.e || c; tp.copy(c).addScaledVector(f, 12.5).addScaledVector(sd, -5.5 + (t - 4.5) * 1.1); tp.y = 3.4; tq.copy(c).lerp(e, k); tq.y = 0.2; return 'lake'; } // the empty lake; and the light under it
+  if (t < 10.5) { const e = S.e || c; tp.copy(e).addScaledVector(f, 7.2).addScaledVector(sd, 3.2); tp.y = 1.3; tq.set(B.pos.x, Math.max(1.2, B.pos.y + 2.2), B.pos.z); return 'burst'; }
+  if (t < 13.2) { tp.copy(hd).addScaledVector(f, 4.2 - (t - 10.5) * 0.15).addScaledVector(sd, 1.5); tp.y = hd.y + 0.1; tq.copy(hd); tq.y += 0.25; return 'chest'; } // the ice on the antlers, the frost on him, the eyes
+  return orbit(13.2);
+}
+// He is beaten.  What was put into him on the ice will not lie down with him: it gets up out of what is left, looks at you once, and goes back to the trees - and the pack goes with it.
+function huntDeath(t, dt, once) {
+  const B = boss, P = player, h = B.h, S = h.story || (h.story = {});
+  once('drop', 1.3, () => { if (h.axeAir) huntClear(); dropGlaive(); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.9, speed: 0.5 }); sfx.smp(['giant_02', 'giant_04'], 0.8, 0.5); for (const w of h.pack) if (w.st !== 'hide' && w.st !== 'gone') { w.st = 'mourn'; w.t = 0; w.hd = 0; w.hT = rnd(1.9, 3.8); w.T = 99; w.W.pos.y = Math.hypot(w.W.pos.x, w.W.pos.z) > 19.6 ? w.W.pos.y : 0; } });
+  once('howl', 3.0, () => { startRoar(2.2); hHowl(0.6, 0.85); });
+  once('calm', 4.6, () => { h.stormT = 0; world.setMood(1); });
+  once('fall', 5.3, () => { play(B.A, 'Death01', { fade: 0.5, speed: 0.55 }); });
+  once('thud', 6.5, () => { snowBurst(B.pos, 40, 5); sfx.boom(0.5); shake(0.3); });
+  once('mask', 8.3, () => { const sk = h.parts.skull, mk = h.parts.marks.visible; h.parts.marks.visible = false; sk.updateWorldMatrix(true, true); const cl = sk.clone(true); h.parts.marks.visible = mk; sk.matrixWorld.decompose(cl.position, cl.quaternion, cl.scale); cl.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.castShadow = true; } }); scene.add(cl); h.props.push(cl); sk.visible = false; // the mask stays where his head lay
+    const a0 = Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z); S.at = [0.5, -0.5, 1, 0].map(q => B.pos.clone().setY(0).addScaledVector(fwdOf(a0 + Math.PI * q, new V3()), 3.0)).find(q => !world.holes.some(o => Math.hypot(o.x - q.x, o.z - q.z) < o.r + 1.2) && Math.hypot(q.x, q.z) < ARENA_R - 1) || B.pos.clone().setY(0); sfx.smp(['spell_01', 'spell_02'], 0.7, 0.5); });
+  if (t > 8.3 && t < 11.4 && S.at) for (let i = 0; i < 7 * Q.parts; i++) { const b = B.A.bones[['Head', 'Spine2', 'Spine', 'Hips', 'LeftArm', 'RightArm', 'LeftLeg', 'RightLeg'][Math.random() * 8 | 0]].getWorldPosition(tmp2), tx = S.at.x - b.x, tz = S.at.z - b.z; fire.spawn(b.x + rnd(-0.3, 0.3), b.y + rnd(0, 0.4), b.z + rnd(-0.3, 0.3), tx * 0.8 + rnd(-0.4, 0.4), rnd(0.8, 2.4), tz * 0.8 + rnd(-0.4, 0.4), rnd(0.8, 1.5), rnd(0.04, 0.09), 0.5, 1.2, 2.6, 0.9, -0.2, 0.3); } // the light goes up out of him and across
+  once('wolf', 9.8, () => { const g = ghostGet(3.3); g.mode = 'story'; g.st = 'story'; g.W.pos.copy(S.at); g.W.yaw = Math.atan2(S.at.x - P.pos.x, S.at.z - P.pos.z); g.W.howl = 0; g.W.play('idle_loop'); S.gw = g; h.gw = g.W; ghostMist(S.at, 60, 3); sfx.howl(0.4, 0.6); });
+  const g = S.gw; if (g) { const W = g.W, toP = Math.atan2(P.pos.x - W.pos.x, P.pos.z - W.pos.z);
+    if (t < 15.6) { g.a = Math.min(1, g.a + dt * 0.55); if (t > 12.0) W.yaw = turn(W.yaw, toP, 1.5 * dt); if (Math.random() < 0.4) ghostMist(W.pos, 2, 3); // it stands up out of the light; and then it turns its head and looks at you
+      once('sing', 13.7, () => { sfx.howl(0.8, 0.55); for (const w of h.pack) if (w.st === 'mourn') { w.hd = 0; w.hT = w.t + rnd(0.5, 1.6); } }); W.howl += ((t > 13.7 && t < 15.4 ? 1 : 0) - W.howl) * Math.min(1, 4 * dt); }
+    else { once('go', 15.6, () => { W.play('run_loop', { speed: 1.0 }); S.away = Math.atan2(W.pos.x - P.pos.x, W.pos.z - P.pos.z); if (Math.abs(angDiff(S.away, Math.PI)) < 0.5) S.away += 0.9; sfx.whoosh(0.5, 200, 700, 0.8); for (const w of h.pack) if (w.st === 'mourn') { w.st = 'leave'; w.t = 0; w.fast = 1; } }); W.howl = 0; W.yaw = turn(W.yaw, S.away, 4 * dt); W.pos.x += Math.sin(W.yaw) * 11 * dt; W.pos.z += Math.cos(W.yaw) * 11 * dt; const r = Math.hypot(W.pos.x, W.pos.z); W.pos.y = r > 19.8 ? shoreH(W.pos.x, W.pos.z) : 0; ghostMist(W.pos, 3, 3); if (r > 24) g.a = Math.max(0, g.a - dt * 0.9); } } // and goes
   B.dg = t < 6.3 ? 1 : Math.max(0, 1 - (t - 6.3) / 2.4);
+}
+// ---- more of what is not steel.  Two to each of his shapes.
+// (1) wolf-lights: they come up out of the ice beside him, hang over his shoulders, and then come looking for you one at a time
+let _orbGeo = null;
+function hOrbNew(i, n, go, dmg) { const B = boss, h = B.h; let o = h.orbs.find(q => !q.on);
+  if (!o) { if (!_orbGeo) _orbGeo = new THREE.SphereGeometry(1, 12, 8); const g = new THREE.Group(), c = new THREE.Mesh(_orbGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 2.6, 4.2), fog: false })), s = new THREE.Mesh(_orbGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.7, 1.8), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); c.scale.setScalar(0.17); s.scale.setScalar(0.42); g.add(c, s); scene.add(g); o = { m: g, pos: new V3(), vel: new V3() }; h.orbs.push(o); }
+  const f = fwdOf(B.yaw, new V3()), sx = (i - (n - 1) / 2) * 2.6; o.on = true; o.st = 'hang'; o.t = 0; o.go = go; o.dmg = dmg; o.pos.set(B.pos.x + f.z * sx + f.x * 0.8, 0.2, B.pos.z - f.x * sx + f.z * 0.8); o.top = 3.3 + (i % 2) * 0.8; o.m.visible = true; o.m.position.copy(o.pos); ghostMist(o.pos, 10, 1); }
+function hOrbs(dt) { const P = player, h = boss.h;
+  for (const o of h.orbs) { if (!o.on) continue; o.t += dt; const p = o.pos;
+    if (o.st === 'hang') { p.y += (o.top - p.y) * Math.min(1, 3 * dt); if (o.t > o.go) { o.st = 'fly'; o.t = 0; o.vel.set(P.pos.x - p.x, P.y + 1.0 - p.y, P.pos.z - p.z).normalize().multiplyScalar(4); sfx.whoosh(0.4, 500, 1200, 0.5); sfx.smp(['spell_01', 'spell_02'], 0.4, 1.4); } }
+    else { const sp = Math.min(10.5, 4 + o.t * 9), want = tmp.set(P.pos.x - p.x, P.y + 1.0 - p.y, P.pos.z - p.z).normalize().multiplyScalar(sp); o.vel.lerp(want, Math.min(1, (o.t < 1.5 ? 2.6 : 0.4) * dt)).setLength(sp); p.addScaledVector(o.vel, dt); // it follows, for a while; then it has made up its mind
+      let end = p.y < 0.15 || o.t > 3.2 || Math.hypot(p.x, p.z) > 24;
+      if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 0.85 && Math.abs(p.y - (P.y + 1)) < 1.2 && hurtPlayer(o.dmg, p.clone(), {})) end = true;
+      if (end) { o.on = false; o.m.visible = false; ghostMist(tmp2.copy(p).setY(Math.max(0, p.y - 0.5)), 16, 1); continue; } }
+    o.m.position.copy(p); o.m.scale.setScalar(1 + 0.15 * Math.sin(G.time * 14 + o.go * 9)); if (Math.random() < 0.8) fire.spawn(p.x + rnd(-0.12, 0.12), p.y + rnd(-0.12, 0.12), p.z + rnd(-0.12, 0.12), rnd(-0.3, 0.3), rnd(0.2, 1), rnd(-0.3, 0.3), rnd(0.3, 0.6), rnd(0.05, 0.1), 0.5, 1.1, 2.4, 0.8, 0, 0.5); } }
+function hwispAtk(dt, d, toP) { // he stands the spear up and is quiet; the breath of what he has killed comes up through the ice beside him
+  const B = boss, v = B.av, n = 3; B.atk.hit = true; B.yaw = turn(B.yaw, toP, 2.5 * dt);
+  if (!v.s) { v.s = 1; play(B.A, 'Sword_Idle', { loop: true, fade: 0.3, speed: 0.45 }); startRoar(1.2); sfx.howl(0.4, 1.5); sfx.smp(['spell_01', 'spell_02'], 0.6, 0.8); for (let i = 0; i < n; i++) hOrbNew(i, n, 1.3 + i * 0.6, B.atk.def.dmg * PH[B.phase].dmg); }
+  if (B.at > 1.3 + (n - 1) * 0.6 + 0.5) return true;
+}
+// (1) the call that is not for the wolves: he fills himself, the snow on the ice runs in to his feet, and the sound comes off him like a wall.  Through it, or over it.
+function hroarAtk(dt, d, toP) {
+  const B = boss, v = B.av, IN = 1.25; B.atk.hit = true;
+  if (!v.s) { v.s = 1; play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.3, speed: 0.6 }); sfx.whoosh(0.7, 520, 130, IN); sfx.smp(['creature_monster_01', 'creature_monster_04'], 0.7, 0.6); }
+  if (B.at < IN) { B.yaw = turn(B.yaw, toP, 4 * dt); B.windup = B.at / IN;
+    for (let i = 0; i < 4 * Q.parts; i++) { const a = rnd(0, 6.283), r = rnd(4, 9); smoke.spawn(B.pos.x + Math.sin(a) * r, rnd(0.1, 0.5), B.pos.z + Math.cos(a) * r, -Math.sin(a) * r * 1.9, rnd(0, 0.6), -Math.cos(a) * r * 1.9, 0.5, rnd(0.3, 0.6), 0.85, 0.92, 1, 0.3, 0, 0, -0.5); } return; }
+  if (!v.out) { v.out = 1; B.windup = 0; play(B.A, 'Sword_Idle', { loop: true, fade: 0.12, speed: 0.5 }); startRoar(1.5); hHowl(1, 0.9); sfx.howl(0.7, 0.75); sfx.boom(0.6); shake(0.6, B.pos); B.h.waves.push({ x: B.pos.x, z: B.pos.z, r: 1.2, R: 13, v: 10.5, next: 99, soul: 1, dmg: B.atk.def.dmg * PH[B.phase].dmg }); rings.ring(B.pos, 1.2, 13, 11.8 / 10.5, [0.6, 1.2, 2.6], 0.8); ghostMist(B.A.bones.Spine2.getWorldPosition(new V3()), 40, 2); }
+  if (B.at > IN + 1.5) return true;
+}
+// (2) he does not look at you: he looks either side of you.  That is where they stand up.
+function hflankAtk(dt, d, toP) {
+  const B = boss, P = player, v = B.av; B.atk.hit = true; B.yaw = turn(B.yaw, toP, 2.5 * dt);
+  if (!v.s) { v.s = 1; const n = B.phase === 3 ? 3 : 2, gap = 0.8; play(B.A, 'Sword_Idle', { loop: true, fade: 0.3, speed: 0.5 }); startRoar(1.3); hHowl(0.8, 1.15); sfx.howl(0.45, 1.2); sfx.smp(['spell_01', 'spell_02'], 0.6, 0.7);
+    const f = fwdOf(toP, new V3()), sg = Math.random() < 0.5 ? 1 : -1, at = [[P.pos.x + f.z * 7.5 * sg, P.pos.z - f.x * 7.5 * sg], [P.pos.x - f.z * 7.5 * sg, P.pos.z + f.x * 7.5 * sg], [B.pos.x + f.z * 4.5 * sg, B.pos.z - f.x * 4.5 * sg]];
+    for (let i = 0; i < n; i++) { const g = ghostGet(1.7); g.mode = 'runner'; g.st = 'form'; g.go = 1.35 + i * gap; let x = at[i][0], z = at[i][1]; const r = Math.hypot(x, z); if (r > ARENA_R + 1.5) { x *= (ARENA_R + 1.5) / r; z *= (ARENA_R + 1.5) / r; } g.W.pos.set(x, 0, z); g.W.yaw = Math.atan2(P.pos.x - x, P.pos.z - z); g.W.play('idle_loop'); g.dmg = B.atk.def.dmg * PH[B.phase].dmg; ghostMist(g.W.pos, 20, 1.5); }
+    v.T = 1.35 + (n - 1) * gap + 0.45; }
+  if (B.at > v.T) return true;
+}
+// (2) his empty hand, across and back.  What goes out from it is the old wolf's, not his: three abreast, and then two with the gap where you would not think to stand
+function hrendAtk(dt, d, toP) {
+  const B = boss, v = B.av, T = [1.0, 2.15], CL = ['Zombie_Scratch', 'Melee_Hook'], OFF = [[-0.5, 0, 0.5], [-0.27, 0.27]]; B.atk.hit = true;
+  if (!v.s) { v.s = 1; v.n = 0; v.w = -1; sfx.smp(['spell_01', 'spell_02'], 0.6, 0.9); }
+  B.yaw = turn(B.yaw, toP, 4 * dt); { const hp = B.A.bones.LeftHand.getWorldPosition(tmp2); if (v.n < 2) ghostMist(hp, 1, 0.5); }
+  for (let i = 0; i < 2; i++) if (v.w < i && B.at > T[i] - 0.55) { v.w = i; play(B.A, CL[i], { fade: 0.15, speed: 0.95 }); tell(0.5); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.7, 1.2); }
+  while (v.n < 2 && B.at > T[v.n]) { const i = v.n++; for (const o of OFF[i]) { const yaw = toP + o, dir = fwdOf(yaw, new V3()), m = crescent(); m.material.uniforms.uC.value.setRGB(0.9, 2.2, 4.6); m.rotation.y = yaw; m.scale.set(0.8, 1.15, 1); scene.add(m); const pos = dir.clone().multiplyScalar(2.6).add(B.pos); pos.y = 0; projectiles.push({ m, pos, dir, speed: i ? 20 : 14.5, life: 2.2, hit: false }); }
+    sfx.smp(['swing_01', 'swing_02', 'swing_03'], 1, 0.7); sfx.whoosh(0.6, 400, 1300, 0.4); shake(0.2, B.pos); }
+  if (B.at > 2.8) return true;
+}
+// (3) the axe goes up over his head and stays there, and the air above you grows teeth.  Rime sifts down off each point before it falls: where the rime lands, the point will.
+let _lanceGeo = null, _lanceMat = null;
+function hLance(x, z, hang, dmg) { const h = boss.h; if (!_lanceGeo) { _lanceGeo = new THREE.ConeGeometry(0.2, 3.4, 6, 1).rotateX(Math.PI).translate(0, 1.7, 0); _lanceMat = new THREE.MeshPhysicalMaterial({ color: 0x9fd0ea, roughness: 0.12, envMapIntensity: 1.2, clearcoat: 1, emissive: 0x2a6aa0, emissiveIntensity: 1.3, transparent: true, opacity: 0.92, flatShading: true }); }
+  let q = h.lances.find(o => !o.on); if (!q) { q = { m: new THREE.Mesh(_lanceGeo, _lanceMat) }; q.m.castShadow = true; scene.add(q.m); h.lances.push(q); }
+  q.on = true; q.t = 0; q.T = hang; q.x = x; q.z = z; q.dmg = dmg; q.st = 'hang'; q.m.visible = true; q.m.position.set(x, 8.5, z); q.m.rotation.set(rnd(-0.06, 0.06), rnd(0, 6.28), rnd(-0.06, 0.06)); q.m.scale.setScalar(0.01); sfx.smp(['spell_01', 'spell_02'], 0.3, 1.8); }
+function hLances(dt) { const P = player, h = boss.h;
+  for (const q of h.lances) { if (!q.on) continue; q.t += dt; const m = q.m;
+    if (q.st === 'hang') { m.scale.setScalar(Math.min(1, q.t / 0.25)); m.position.y = 8.5 + Math.sin(q.t * 9) * 0.05; for (let i = 0; i < 2; i++) fire.spawn(q.x + rnd(-0.12, 0.12), 8.4, q.z + rnd(-0.12, 0.12), 0, -16, 0, 0.52, rnd(0.03, 0.055), 0.8, 1.3, 2.2, 0.85, 0, 0);
+      if (q.t > q.T) { q.st = 'fall'; q.t = 0; sfx.whoosh(0.5, 900, 300, 0.2); } }
+    else if (q.st === 'fall') { const k = Math.min(1, q.t / 0.17); m.position.y = 8.5 - 8.9 * k * k;
+      if (k >= 1) { q.st = 'stuck'; q.t = 0; const c = new V3(q.x, 0, q.z); snowBurst(c, 14, 5); sparks(tmp2.copy(c).setY(0.15), 12, [1.5, 1.9, 2.6], 6); shake(0.3, c); sfx.smp(['stones_01', 'stones_02', 'stones_03'], 0.7, 1.7); sfx.iceCrack(0.4); for (let i = 0; i < 4; i++) { const a = rnd(0, 6.28), r = rnd(0.5, 1.1); hSpike(q.x + Math.sin(a) * r, q.z + Math.cos(a) * r, rnd(0.5, 1.0), 0.7, 0.7); }
+        if (Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 1.45 && P.y < 2.2) hurtPlayer(q.dmg, c.setY(1.2), {}); } }
+    else if (q.t > 0.9) { m.scale.y = Math.max(0.01, 1 - (q.t - 0.9) / 0.25); if (q.t > 1.15) { q.on = false; m.visible = false; } } } }
+function hlanceAtk(dt, d, toP) {
+  const B = boss, P = player, h = B.h, v = B.av, N = 5; B.atk.hit = true; B.yaw = turn(B.yaw, toP, 2 * dt);
+  if (!v.s) { v.s = 1; v.n = 0; play(B.A, B.A.actions.Spell_Simple_Idle_Loop ? 'Spell_Simple_Idle_Loop' : 'Sword_Idle', { loop: true, fade: 0.3, speed: 0.6 }); startRoar(1.2); hHowl(0.7, 0.8); sfx.whoosh(0.6, 200, 900, 1.2); }
+  while (v.n < N && B.at > 0.7 + v.n * 0.5) { const lead = v.n % 2 ? 0.55 : 0; let x = P.pos.x + h.pv.x * lead + rnd(-0.3, 0.3), z = P.pos.z + h.pv.z * lead + rnd(-0.3, 0.3); const r = Math.hypot(x, z); if (r > ARENA_R) { x *= ARENA_R / r; z *= ARENA_R / r; } hLance(x, z, 0.8, B.atk.def.dmg * PH[B.phase].dmg); v.n++; }
+  if (B.at > 0.7 + N * 0.5 + 0.5) return true;
+}
+// (3) the axe-head down on the ice, and the ice comes up round you, not under you: a ring of it, low at first; then it is a wall, and he is coming in over the top
+function hCage(dt) { const P = player, h = boss.h, c = h.cage; if (!c) return; c.t -= dt; c.cd -= dt; const dx = P.pos.x - c.x, dz = P.pos.z - c.z, dP = Math.hypot(dx, dz) || 0.01;
+  if (Math.abs(dP - c.R) < 0.55 && P.y < 1.8 && c.cd <= 0 && P.state !== 'dead' && hurtPlayer(c.dmg, tmp2.set(c.x + dx / dP * c.R, 0.9, c.z + dz / dP * c.R).clone(), {})) c.cd = 0.7;
+  if (c.t <= 0) h.cage = null; }
+function hcageAtk(dt, d, toP) {
+  const B = boss, P = player, h = B.h, v = B.av, R = 3.3;
+  if (!v.go) { B.atk.hit = true;
+    if (!v.s) { v.s = 1; v.ring = 0; v.c = P.pos.clone().setY(0); const r = Math.hypot(v.c.x, v.c.z); if (r > ARENA_R - 3.6) v.c.multiplyScalar((ARENA_R - 3.6) / r); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.22 }); sfx.iceCrack(0.8); sfx.smp(['spell_01', 'spell_02'], 0.6, 0.6); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.7, 0.7); }
+    h.low = 1; B.yaw = turn(B.yaw, toP, 6 * dt); B.windup = clamp(B.at / 1.4, 0, 1) * 0.5; const n = 18;
+    while (v.ring < n && B.at > 0.08 + v.ring * 0.03) { const a = v.ring / n * 6.283; hSpike(v.c.x + Math.sin(a) * R, v.c.z + Math.cos(a) * R, rnd(0.3, 0.5), 0.72 - v.ring * 0.03, 0.8); snowBurst(tmp2.set(v.c.x + Math.sin(a) * R, 0, v.c.z + Math.cos(a) * R), 2, 1.5); v.ring++; }
+    if (!v.up && B.at > 0.8) { v.up = 1; for (let i = 0; i < 22; i++) { const a = (i + rnd(-0.25, 0.25)) / 22 * 6.283, rr = R + rnd(-0.18, 0.18); hSpike(v.c.x + Math.sin(a) * rr, v.c.z + Math.cos(a) * rr, rnd(1.9, 2.8), 2.2, 1.35); } sfx.boom(0.7); sfx.iceCrack(1); sfx.smp(['stones_01', 'stones_02', 'stones_03'], 0.9, 1.2); shake(0.5, v.c); snowBurst(v.c, 30, 7); h.cage = { x: v.c.x, z: v.c.z, R, t: 2.3, cd: 0, dmg: 6 * PH[B.phase].dmg }; }
+    if (B.at > 1.4) { v.go = 1; h.low = 0; } return; }
+  return runString(dt, d, toP, v.steps || (v.steps = [{ clip: 'Sword_Attack', sp: 0.9, wind: 0.6, fade: 0.15, hop: 3.2, tail: 0.3, after: iceFx }]));
 }
 Object.assign(BATK, {
   hthrust: { who: 'h', custom: hthrustAtk, steel: true, dmg: 24, minD: 3, maxD: 10, w: 3.0, ph: [1] },
@@ -1774,33 +1913,55 @@ Object.assign(BATK, {
   hspirit: { who: 'h', custom: hspiritAtk, dmg: 15, minD: 0, maxD: 40, w: 2.6, ph: [2, 3], ok: () => !boss.h.ghosts.some(g => g.on) },
   hquake: { who: 'h', custom: hquakeAtk, steel: true, dmg: 27, knock: true, minD: 3, maxD: 13, w: 2.4, ph: [2, 3] },
   hfrenzy: { who: 'h', custom: hfrenzyAtk, steel: true, dmg: 20, minD: 0, maxD: 7, w: 2.4, ph: [3] },
-  hbreak: { who: 'h', custom: hbreakAtk, steel: true, dmg: 30, unb: true, knock: true, minD: 0, maxD: 8, w: 2.2, ph: [3], ok: () => world.holes.length < 3 },
+  hbreak: { who: 'h', custom: hbreakAtk, steel: true, dmg: 30, unb: true, knock: true, minD: 0, maxD: 8, w: 2.2, ph: [3], ok: () => world.holes.length < 4 },
   hvanish: { who: 'h', custom: hvanishAtk, dmg: 25, minD: 0, maxD: 40, w: 2.2, ph: [3] },
   hbreath: { who: 'h', custom: hbreathAtk, dmg: 6, minD: 2.5, maxD: 12, w: 2.4, ph: [3] },
   hspikes: { who: 'h', custom: hspikesAtk, dmg: 22, minD: 2, maxD: 22, w: 2.6, ph: [3] },
-  hgreat: { who: 'h', custom: hgreatAtk, dmg: 24, unb: true, minD: 0, maxD: 40, w: 2.0, ph: [3], ok: () => !boss.h.ghosts.some(g => g.on) }
+  hgreat: { who: 'h', custom: hgreatAtk, dmg: 24, unb: true, minD: 0, maxD: 40, w: 2.0, ph: [3], ok: () => !boss.h.ghosts.some(g => g.on) },
+  hwisp: { who: 'h', custom: hwispAtk, dmg: 9, minD: 4, maxD: 40, w: 2.4, ph: [1], ok: () => !boss.h.orbs.some(o => o.on) },
+  hroar: { who: 'h', custom: hroarAtk, dmg: 14, minD: 0, maxD: 10, w: 2.2, ph: [1] },
+  hflank: { who: 'h', custom: hflankAtk, dmg: 15, minD: 0, maxD: 40, w: 2.2, ph: [2, 3], ok: () => !boss.h.ghosts.some(g => g.on) },
+  hrend: { who: 'h', custom: hrendAtk, dmg: 18, minD: 4, maxD: 22, w: 2.4, ph: [2] },
+  hlance: { who: 'h', custom: hlanceAtk, dmg: 13, minD: 0, maxD: 40, w: 2.4, ph: [3], ok: () => !boss.h.lances.some(o => o.on) },
+  hcage: { who: 'h', custom: hcageAtk, dmg: 26, knock: true, minD: 4, maxD: 16, w: 2.2, ph: [3], ok: () => !boss.h.cage }
 });
-Object.assign(MOVE, { hthrust: ['長矛突刺', 0], hpoke: ['刺　掃', 0], hsweep: ['橫掃二連', 0], hback: ['退步突刺', 0], hbutt: ['肘擊重劈', 0], hjav: ['投　矛', 0], hjav3: ['三連投矛', 0], htrap: ['佈置獸夾', 1], hchop: ['劈顱連環', 0], hcleave: ['橫　劈', 0], hclaw: ['爪擊連打', 0], hpounce: ['撲　擊', 0], hrush: ['繞背突襲', 0], haxe: ['迴旋飛斧', 0], hcall: ['喚狼突襲', 0], hspirit: ['獸靈奔襲', 0], hquake: ['震冰躍擊', 0], hfrenzy: ['狂亂連斬', 0], hbreak: ['碎　冰', 1], hvanish: ['風雪突襲', 0], hbreath: ['霜　息', 0], hspikes: ['冰棘裂地', 0], hgreat: ['巨靈狼・霜降', 1] });
+Object.assign(MOVE, { hthrust: ['長矛突刺', 0], hpoke: ['刺　掃', 0], hsweep: ['橫掃二連', 0], hback: ['退步突刺', 0], hbutt: ['肘擊重劈', 0], hjav: ['投　矛', 0], hjav3: ['三連投矛', 0], htrap: ['佈置獸夾', 1], hchop: ['劈顱連環', 0], hcleave: ['橫　劈', 0], hclaw: ['爪擊連打', 0], hpounce: ['撲　擊', 0], hrush: ['繞背突襲', 0], haxe: ['迴旋飛斧', 0], hcall: ['喚狼突襲', 0], hspirit: ['獸靈奔襲', 0], hquake: ['震冰躍擊', 0], hfrenzy: ['狂亂連斬', 0], hbreak: ['碎　冰', 1], hvanish: ['風雪突襲', 0], hbreath: ['霜　息', 0], hspikes: ['冰棘裂地', 0], hgreat: ['巨靈狼・霜降', 1], hwisp: ['狼魂火', 0], hroar: ['懾魂嚎', 0], hflank: ['靈狼夾擊', 0], hrend: ['靈爪裂空', 0], hlance: ['冰矛雨', 0], hcage: ['冰　牢', 0] });
 
-// He is at his fire when you come out of the trees.  He hears you before he sees you; he does not hurry.
+// He is at his fire with three of them when you come out of the trees.  They hear you first.  He stands, and calls, and they answer and go to their places;
+// and he does not walk down to the lake - he runs, and jumps, and the ice stars under him where he lands.
 function introCineHunt() {
-  const B = boss, W = world, sz = W.seat.z; hInit(); W.setLitAll(1); W.candleLit = 1; setB('intro'); B.pos.set(0, 0, sz); B.yaw = 0; B.headDown = 0.7; play(B.A, 'Sitting_Idle_Loop', { loop: true, fade: 0 });
+  const B = boss, W = world, h = B.h, sz = W.seat.z; hInit(); W.setLitAll(1); W.candleLit = 1; setB('intro'); B.pos.set(0, 0, sz); B.yaw = 0; B.headDown = 0.7; play(B.A, 'Sitting_Idle_Loop', { loop: true, fade: 0 });
   B.A.root.position.copy(B.pos); B.A.root.rotation.y = 0; B.A.mixer.update(0); retarget(B.A); B.A.root.updateMatrixWorld(true);
   { const hip = B.A.bones.Hips.getWorldPosition(new V3()); B.pos.y = W.seat.y + 0.2 * B.A.scale - hip.y; B.pos.z += sz - 0.2 - hip.z; }
-  const y0 = B.pos.y, z0 = B.pos.z, T_HEAD = 6.2, T_UP = 8.6, T_WALK = 10.2, T_END = 15.4, ev = {}, once = (k, t, at, fn) => { if (!ev[k] && t >= at) { ev[k] = 1; fn(); } };
-  const SHOTS = [[0, 4.6, [2.4, 2.4, 25], [1.6, 1.9, 15.5], [0, 2.6, sz], [0, 2.4, sz]], [4.6, 9.2, [-5.2, 1.7, sz + 5.4], [-4.2, 2.0, sz + 4.6], [0, 2.3, sz + 0.4], [0, 2.9, sz + 0.4]], [9.2, 99, [3.6, 1.0, -8.6], [2.6, 1.4, -7.4], null, null]];
-  const mix = (a, b, k, o) => o.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
-  startCine(T_END, (t, p, l) => {
-    let sh = SHOTS[0]; for (const q of SHOTS) if (t >= q[0]) sh = q; const k = clamp((t - sh[0]) / (Math.min(sh[1], T_END) - sh[0]), 0, 1); mix(sh[2], sh[3], k, p); if (sh[4]) mix(sh[4], sh[5], k, l); else l.set(B.pos.x, B.pos.y + 3.0, B.pos.z);
-    once('far', t, 1.6, () => hHowl(0.25, 1.6)); once('far2', t, 3.4, () => hHowl(0.18, 1.8));
-    B.headDown = 0.7 * (1 - ease((t - T_HEAD) / 1.2));
-    once('head', t, T_HEAD, () => sfx.smp(['giant_02', 'giant_04'], 0.5, 0.6));
-    once('up', t, T_UP, () => { play(B.A, 'Sitting_Exit', { fade: 0.3, speed: 0.8 }); sfx.smp(['cloth', 'chainmail'], 0.7, 0.7); });
-    once('walk', t, T_WALK, () => play(B.A, 'Walk_Loop', { loop: true, fade: 0.5, speed: 0.8 }));
-    if (t < T_WALK) { const u = ease((t - T_UP) / 1.4); B.pos.y = y0 * (1 - u) + Math.max(0, shoreH(0, z0)) * u; }
-    else if (B.state === 'intro') { const u = clamp((t - T_WALK) / (T_END - 0.5 - T_WALK), 0, 1); B.pos.z = z0 + (-13 - z0) * u; B.pos.y = Math.max(0, shoreH(0, B.pos.z)); B.stepT -= 1 / 60; if (B.stepT <= 0 && u < 0.97) { B.stepT = 0.62; sfx.step(0.5); shake(0.12); snowBurst(B.pos, 3, 1.4); } }
+  const y0 = B.pos.y, z0 = B.pos.z, T_TALK = 4.8, T_HEAD = 7.4, T_UP = 9.0, T_HOWL = 10.9, T_RUN = 13.4, T_JUMP = 14.9, T_LAND = 16.0, T_RISE = 17.3, T_ROAR = 18.0, T_END = 21.0, LZ = -13, JZ = -20.6, ev = {}, once = (k, t, at, fn) => { if (!ev[k] && t >= at) { ev[k] = 1; fn(); } };
+  // the three that are with him: one worrying at something by the fire, one at his knee, one that cannot keep still
+  const pk = h.pack.filter(w => w.need === 1), spot = [[-3.0, sz + 2.6, 1.9], [2.5, sz + 1.5, -1.3], [3.9, sz + 4.2, -0.6]];
+  pk.forEach((w, i) => { const s = spot[i % 3]; w.st = 'intro'; w.W.show(true); w.W.pos.set(s[0], shoreH(s[0], s[1]), s[1]); w.W.yaw = s[2]; w.W.howl = 0; w.W.play(i === 0 ? 'bite' : 'idle_loop', { speed: i === 0 ? 0.55 : 1 }); w.ix = s[0]; w.iz = s[1]; });
+  const SHOTS = [[0, 4.4, [2.4, 2.4, 25], [1.6, 1.9, 15.5], [0, 2.6, sz], [0, 2.4, sz]], [4.4, 8.6, [-4.4, 1.5, sz + 8.6], [-3.6, 1.8, sz + 7.4], [0.4, 1.9, sz + 1.2], [0.4, 2.3, sz + 1.0]], [8.6, 10.9, [-3.4, 4.2, sz - 5.5], [-2.6, 4.6, sz - 4.6], [0.5, 1.6, sz + 12], [0.5, 1.6, sz + 12]],
+    [10.9, 13.4, [3.0, 1.0, sz + 8.2], [2.2, 1.2, sz + 7.4], [0, 3.3, sz], [0, 3.6, sz]], [13.4, 17.3, [4.2, 0.7, -9.4], [3.4, 1.0, -8.2], null, null], [17.3, 99, [-2.6, 1.3, -6.6], [-1.6, 1.6, -5.4], null, null]];
+  const mix = (a, b, k, o) => o.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k); let lt = 0;
+  startCine(T_END, (t, p, l) => { const dt = clamp(t - lt, 0, 0.05); lt = t;
+    let sh = SHOTS[0]; for (const q of SHOTS) if (t >= q[0]) sh = q; const k = clamp((t - sh[0]) / (Math.min(sh[1], T_END) - sh[0]), 0, 1); mix(sh[2], sh[3], k, p); if (sh[4]) mix(sh[4], sh[5], k, l); else l.set(B.pos.x, B.pos.y + (t < T_RISE ? 2.2 : 3.0), B.pos.z);
+    once('far', t, 1.6, () => sfx.howl(0.2, 1.1)); once('far2', t, 3.2, () => sfx.howl(0.14, 1.3));
+    once('talk', t, T_TALK, () => { play(B.A, 'Sitting_Talking_Loop', { loop: true, fade: 0.5, speed: 0.7 }); sfx.smp(['giant_01', 'giant_03'], 0.4, 0.55); }); // he says something to the one at his knee, the way a man talks to a dog
+    if (t > T_TALK && t < T_HEAD && pk[1]) { const w = pk[1], tx = 1.55, dx = tx - w.W.pos.x; if (Math.abs(dx) > 0.05) { w.W.pos.x += Math.sign(dx) * 0.7 * dt; w.W.play('walk_loop', { speed: 0.7 }); } else w.W.play('idle_loop'); } // and it comes in closer
+    B.headDown = 0.7 * (1 - ease((t - T_HEAD) / 0.9));
+    once('head', t, T_HEAD, () => { play(B.A, 'Sitting_Idle_Loop', { loop: true, fade: 0.35 }); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.5, 1.6); for (const w of pk) w.W.play('idle_loop'); }); // they have heard you
+    if (t > T_HEAD && t < T_RUN) for (const w of pk) w.W.yaw = turn(w.W.yaw, 0, 5 * dt);
+    once('up', t, T_UP, () => { play(B.A, 'Sitting_Exit', { fade: 0.3, speed: 0.85 }); sfx.smp(['cloth', 'chainmail'], 0.7, 0.7); });
+    if (t < T_RUN) { const u = ease((t - T_UP) / 1.4); B.pos.y = y0 * (1 - u) + Math.max(0, shoreH(0, z0)) * u; }
+    once('howl', t, T_HOWL, () => { play(B.A, 'Sword_Idle', { loop: true, fade: 0.4, speed: 0.5 }); startRoar(2.3); hHowl(0.9, 1); pk.forEach((w, i) => { w.hwT = T_HOWL + 0.35 + i * 0.3; }); }); // he puts his head back and calls, and the three of them call with him
+    for (const w of pk) { if (w.hwT && t > w.hwT && !w.sang) { w.sang = 1; sfx.howl(0.35, rnd(0.85, 1.2)); } const up = w.hwT ? ease((t - w.hwT) / 0.4) * (1 - ease((t - T_RUN + 0.5) / 0.4)) : 0; w.W.howl += (up - w.W.howl) * Math.min(1, 8 * dt); if (w.st === 'intro') w.W.update(dt); }
+    once('scatter', t, T_RUN - 0.2, () => { for (const w of pk) { w.st = 'come'; w.sang = 0; w.hwT = 0; } sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.6, 1.8); }); // and they go to their places on the bank
+    once('run', t, T_RUN, () => play(B.A, 'Sprint_Loop', { loop: true, fade: 0.25, speed: 0.75 }));
+    if (t >= T_RUN && t < T_JUMP) { const u = (t - T_RUN) / (T_JUMP - T_RUN); B.pos.z = z0 + (JZ - z0) * (u * (0.4 + 0.6 * u)); B.pos.y = Math.max(0, shoreH(0, B.pos.z)); B.stepT -= dt; if (B.stepT <= 0) { B.stepT = 0.3; sfx.step(0.6); shake(0.15); snowBurst(B.pos, 5, 2); } }
+    once('jump', t, T_JUMP, () => { play(B.A, 'Jump_Loop', { loop: true, fade: 0.12 }); sfx.whoosh(0.9, 120, 600, 1.0); sfx.smp(['giant_02', 'giant_04'], 0.9, 0.7); snowBurst(B.pos, 20, 5); });
+    if (t >= T_JUMP && t < T_LAND) { const u = (t - T_JUMP) / (T_LAND - T_JUMP), yj = Math.max(0, shoreH(0, JZ)); B.pos.z = JZ + (LZ - JZ) * u; B.pos.y = yj * (1 - u) + Math.sin(u * Math.PI) * 3.4; }
+    once('land', t, T_LAND, () => { B.pos.set(0, 0, LZ); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.1, speed: 0.5 }); const c = new V3(0, 0, LZ + 0.6); iceFx(c.clone()); world.scar(c.x, c.z, 3.4); shake(1, c); sfx.boom(1); sfx.iceCrack(1); snowBurst(c, 70, 11); rings.ring(c, 0.5, 7, 0.6, [1.2, 1.6, 2.2], 0.6); }); // four metres of him coming down on it: it stars from bank to bank, and holds
+    once('rise', t, T_RISE, () => play(B.A, 'Sword_Idle', { loop: true, fade: 0.8, speed: 0.6 }));
+    once('roar', t, T_ROAR, () => { startRoar(2.4); hHowl(1, 0.9); sfx.smp(['creature_roar_01', 'creature_roar_02'], 0.9, 0.7); shake(0.5); packHowl(0.6, 2.4); });
     once('wake', t, T_END - 0.5, () => finishIntro());
-  }, 2.2, () => finishIntro());
+  }, 2.2, () => { for (const w of pk) if (w.st === 'intro') w.st = 'come'; if (!world.scars.length) world.scar(0, LZ + 0.6, 3.4); finishIntro(); });
 }
 const _trb = new THREE.Vector3();
 function slamFx() { const B = boss, p = fwdOf(B.yaw, new V3()).multiplyScalar(3.4).add(B.pos); dustBurst(p, 26, 5); shake(0.4, p); sfx.boom(0.6); rings.ring(p, 0.5, 4, 0.5, B.glowC.map(x => x * 1.5), 0.7); if (B.phase >= 2) aoe(p, 3.3, 20, { fireFx: true, quiet: true }); }
@@ -1999,7 +2160,7 @@ function bossDeath(dt, toP) {
   const B = boss, t = B.t, m = B.mv, fx = B.fxOnce, once = (key, at, fn) => { if (!fx[key] && t >= at) { fx[key] = 1; fn(); } }, c = B.glowC, Q2 = B.q;
   B.invuln = true; B.flyTarget = 0; B.pitch = 0; m.hover = Math.max(0, m.hover - dt * 1.4); m.halo = Math.max(0, m.halo - dt * 0.9); B.wingF = 0.25; B.coc = 0;
   if (B.pos.y > 0) B.pos.y = Math.max(0, B.pos.y - 6 * dt);
-  const DS = Q2 ? 10.4 : 9.2, DE = Q2 ? 15.0 : 13.8, TG = Q2 ? 16.6 : 15.6, bones = B.A.bones, BN = ['Head', 'Spine2', 'Spine', 'Hips', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftHand', 'RightHand'];
+  const DS = B.h ? 8.6 : Q2 ? 10.4 : 9.2, DE = B.h ? 11.4 : Q2 ? 15.0 : 13.8, TG = B.h ? 18.6 : Q2 ? 16.6 : 15.6, bones = B.A.bones, BN = ['Head', 'Spine2', 'Spine', 'Hips', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftHand', 'RightHand'];
   once('stagger', 0, () => { play(B.A, 'Hit_Chest', { fade: 0.1, speed: 0.3 }); B.kb = 4; B.kbYaw = B.yaw + Math.PI; });
   if (B.kb > 0.05) { bMove(B.kbYaw, B.kb, dt); B.kb *= Math.exp(-3.5 * dt); }
   updateDebris(dt);
@@ -2042,7 +2203,7 @@ function bossDeath(dt, toP) {
   if (t > DS && B.dz) { const k = clamp((t - DS) / (DE - DS), 0, 1); for (const mt of B.dz) mt.alphaTest = 0.02 + 1.02 * k; if (Q2) B.dg = 1 - k; else if (!B.h) m.wing = Math.max(0, 1 - k * 1.6);
     if (k < 1) for (let i = 0; i < 5 * Q.parts; i++) { const b = bones[BN[Math.random() * BN.length | 0]].getWorldPosition(tmp2);
       if (Q2) fire.spawn(b.x + rnd(-0.4, 0.4), b.y + rnd(-0.4, 0.5), b.z + rnd(-0.4, 0.4), rnd(-0.3, 0.3), rnd(1.2, 3.2), rnd(-0.3, 0.3) - 0.6, rnd(1.6, 3.2), rnd(0.03, 0.07), 1.5, 1.8, 2.7, 0.9, -0.3, 0.15);
-      else { const sn = B.h ? 4 : 1; smoke.spawn(b.x + rnd(-0.4, 0.4), b.y + rnd(-0.4, 0.5), b.z + rnd(-0.4, 0.4), 1.6 + rnd(-0.4, 0.8), rnd(0.1, 0.9), rnd(-0.5, 0.5), rnd(1.4, 2.6), rnd(0.05, 0.16), 0.22 * sn, 0.2 * sn * 1.05, 0.19 * sn * 1.15, 0.8, 0.4, 0.3, 1.5); } } }
+      else if (!B.h) { const sn = 1; smoke.spawn(b.x + rnd(-0.4, 0.4), b.y + rnd(-0.4, 0.5), b.z + rnd(-0.4, 0.4), 1.6 + rnd(-0.4, 0.8), rnd(0.1, 0.9), rnd(-0.5, 0.5), rnd(1.4, 2.6), rnd(0.05, 0.16), 0.22 * sn, 0.2 * sn * 1.05, 0.19 * sn * 1.15, 0.8, 0.4, 0.3, 1.5); } } }
   once('won', TG, () => { B.won = true; victory(); });
 }
 // which way to look from: the first of a few bearings round the subject from which nothing in the hall stands between it and the lens
@@ -2052,12 +2213,13 @@ function clearBearing(c, a0, r, y, drift = 0) {
   for (const da of [0.5, -0.5, 0.95, -0.95, 0.1, 1.5, -1.5, 2.2, -2.2, 3.0]) if (!blocked(a0 + da) && !blocked(a0 + da + drift) && !blocked(a0 + da + drift * 0.5)) return a0 + da;
   return a0 + 0.5;
 }
+const v9 = new THREE.Vector3();
 function deathCine() { // one take, never a cut: it starts wide and comes slowly in, drifting a little to one side
   const B = boss, P = player, a0 = Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z), tp = new V3(), tq = new V3(), c = new V3().copy(B.pos), aK = B.q ? 0 : clearBearing(B.pos, a0, 10.4, 1.8, -0.36); let first = true, aQ = null;
-  startCine(B.q ? 17.6 : 16.6, (t, p, l) => { c.lerp(B.pos, first ? 1 : 0.04); // follows her as she walks, without jolting when he is knocked about
+  startCine(B.q ? 17.6 : B.h ? 19.8 : 16.6, (t, p, l) => { c.lerp(B.pos, first ? 1 : 0.04); // follows her as she walks, without jolting when he is knocked about
     if (B.q) { const al = world.altarRing ? world.altarRing.userData.home : tq.set(0, 0, -30), aA = Math.atan2(al.x - c.x, al.z - c.z), k = ease(clamp((t - 1.5) / 4.5, 0, 1)), a = a0 + angDiff(a0, (aQ == null ? (aQ = clearBearing(tp.set(c.x + Math.sin(aA) * 3.4, 0, c.z + Math.cos(aA) * 3.4), aA + 0.4, 8, 1.7, -0.14)) : aQ)) * k - (t > 6 ? (t - 6) * 0.012 : 0), r = 9.6 - Math.min(t, 10) * 0.33, up = clamp((t - 11.2) / 5, 0, 1); // it comes round as she turns, so that when she kneels to the altar you are looking at her face, not her back
       tp.set(c.x + Math.sin(a) * r, 1.7 + up * 0.8, c.z + Math.cos(a) * r); tq.set(c.x, 1.7 + up * up * 8, c.z); }
-    else { const a = aK - t * 0.022, r = 10.4 - Math.min(t, 11) * 0.4; tp.set(c.x + Math.sin(a) * r, 1.8, c.z + Math.cos(a) * r); tq.set(c.x, 1.7, c.z); }
+    else { const a = aK - t * 0.022, gw = B.h && B.h.gw, kw = gw ? ease((t - 9.8) / 2.6) : 0, r = B.h ? 10.4 - Math.min(t, 8) * 0.4 + kw * 2.6 : 10.4 - Math.min(t, 11) * 0.4; tp.set(c.x + Math.sin(a) * r, 1.8 + kw * 0.5, c.z + Math.cos(a) * r); tq.set(c.x, 1.7, c.z); if (gw) { v9.set(gw.pos.x - c.x, 0, gw.pos.z - c.z); const L = v9.length(); if (L > 9) v9.multiplyScalar(9 / L); tq.addScaledVector(v9, kw * 0.7); tq.y += kw * 1.1; } } /* and when the thing stands up out of him, it is that we look at */
     const rr = Math.hypot(tp.x, tp.z); if (rr > 22) { tp.x *= 22 / rr; tp.z *= 22 / rr; } p.lerp(tp, first ? 1 : 0.06); l.lerp(tq, first ? 1 : 0.06); first = false;
   }, 0.2, () => { if (boss.won) victoryCine(); });
 }
@@ -2321,13 +2483,14 @@ function introCineMoon() {
 function transCine(to) {
   const B = boss, tl = B.h ? HTL[to] : mtl(to), a0 = Math.atan2(player.pos.x - B.pos.x, player.pos.z - B.pos.z), f = fwdOf(a0, new V3()), sd = new V3(f.z, 0, -f.x), tp = new V3(), tq = new V3();
   // where the camera goes for each beat of the change
-  const shots = B.h ? HTL[to].shots : B.q ? (to === 2 ? [[0, 'qWide'], [3.3, 'qHoop'], [9.9, 'qHead'], [12.7, 'qHero'], [15.8, 'orbit']] : [[0, 'qWide'], [2.6, 'qFace'], [6.4, 'qHigh'], [10.4, 'qSide'], [15.2, 'qHero'], [17.6, 'orbit']])
+  const shots = B.h ? [] : B.q ? (to === 2 ? [[0, 'qWide'], [3.3, 'qHoop'], [9.9, 'qHead'], [12.7, 'qHero'], [15.8, 'orbit']] : [[0, 'qWide'], [2.6, 'qFace'], [6.4, 'qHigh'], [10.4, 'qSide'], [15.2, 'qHero'], [17.6, 'orbit']])
     : to === 2 ? [[0, 'wide'], [2.0, 'head'], [4.2, 'backLow'], [8.0, 'backClose'], [12.7, 'backWide'], [14.9, 'frontWide'], [17.8, 'orbit']] : [[0, 'wide'], [2.2, 'chest'], [5.6, 'back'], [9.2, 'high'], [13.8, 'front'], [15.4, 'orbit']];
   let first = true, last = ''; const v1 = new V3(), v2 = new V3();
   startCine(tl.dur + 0.3, (tc, p, l) => {
     const t = B.state === 'trans' ? B.t : Math.max(tc, tl.dur); let kind = 'wide', t0 = 0; for (const sh of shots) if (t >= sh[0]) { kind = sh[1]; t0 = sh[0]; }
     const g = B.mv.grow, hd = B.A.bones.Head.getWorldPosition(tmp3), dt2 = t - t0, cy = B.pos.y + (B.hoverY || 0) + 3.1 * g;
-    if (kind === 'wide') { tp.copy(B.pos).addScaledVector(f, 9.5).addScaledVector(sd, 2.6); tp.y = 2.6; tq.set(B.pos.x, B.pos.y + 2.6, B.pos.z); }
+    if (B.h) kind = huntTransCam(to, t, tp, tq, f, sd);
+    else if (kind === 'wide') { tp.copy(B.pos).addScaledVector(f, 9.5).addScaledVector(sd, 2.6); tp.y = 2.6; tq.set(B.pos.x, B.pos.y + 2.6, B.pos.z); }
     else if (kind === 'head') { tp.copy(hd).addScaledVector(f, 3.4 - dt2 * 0.12).addScaledVector(sd, 1.2 - dt2 * 0.25); tp.y = hd.y + 0.25; tq.copy(hd); tq.y += 0.4; }
     else if (kind === 'chest') { tp.copy(B.pos).addScaledVector(f, 4.6 - dt2 * 0.2).addScaledVector(sd, 1.0 - dt2 * 0.3); tp.y = cy + 0.2; tq.set(B.pos.x, cy + 0.1, B.pos.z); }
     else if (kind === 'backLow') { tp.copy(B.pos).addScaledVector(f, -(7.4 - dt2 * 0.2)).addScaledVector(sd, 2.8 - dt2 * 0.45); tp.y = 2.0 + dt2 * 0.25; tq.set(B.pos.x, 2.0 + dt2 * 0.2, B.pos.z); } // follows the fire up the cloak
@@ -2347,7 +2510,7 @@ function transCine(to) {
     else if (kind === 'qSide') { const a = a0 + 0.9 - dt2 * 0.08; tp.set(B.pos.x + Math.sin(a) * 12, 2.4, B.pos.z + Math.cos(a) * 12); tq.set(B.pos.x, 3.4, B.pos.z); }
     else { const a = a0 - 0.4 + dt2 * 0.2; tp.set(B.pos.x + Math.sin(a) * (11.5 + dt2 * 0.5), 3.4 + dt2 * 0.15, B.pos.z + Math.cos(a) * (11.5 + dt2 * 0.5)); tq.set(B.pos.x, B.pos.y + 3.3 * g, B.pos.z); }
     const r = Math.hypot(tp.x, tp.z); if (r > 22) { tp.x *= 22 / r; tp.z *= 22 / r; }
-    const k = first || (B.q && kind !== last) ? 1 : (kind !== last ? 0.03 : 0.045); p.lerp(tp, k); l.lerp(tq, k * 1.4); first = false; last = kind;
+    const k = first || ((B.q || B.h) && kind !== last) ? 1 : (kind !== last ? 0.03 : 0.045); p.lerp(tp, k); l.lerp(tq, k * 1.4); first = false; last = kind;
   }, 1.8);
 }
 // ---- the dark spirit that leaves the body: a small hard core of violet light dragging a long tail of smoke

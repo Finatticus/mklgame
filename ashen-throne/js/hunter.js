@@ -9,8 +9,8 @@ const V3 = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), clamp = (
 export const HUNTER = {
   ph: {
     1: { name: '雪原獵王・霍爾格', sub: '', glow: [1.0, 0.62, 0.3], hp: 3000, cd: [1.0, 1.5], speed: 0.98, walk: 2.8, dmg: 1.2 },
-    2: { name: '嗜血獵王・霍爾格', sub: '第二型態・獸靈', glow: [1.5, 0.42, 0.16], hp: 3500, cd: [0.9, 1.35], speed: 1.02, walk: 4.0, dmg: 1.36 },
-    3: { name: '白災・霍爾格', sub: '最終型態・暴風雪', glow: [0.8, 1.0, 1.5], hp: 4000, cd: [0.75, 1.2], speed: 1.06, walk: 4.4, dmg: 1.52 }
+    2: { name: '嗜血獵王・霍爾格', sub: '第二型態・頭狼之靈', glow: [0.45, 1.0, 2.1], hp: 3500, cd: [0.9, 1.35], speed: 1.02, walk: 4.0, dmg: 1.36 },
+    3: { name: '白災・霍爾格', sub: '最終型態・凍湖歸來', glow: [1.2, 1.6, 2.3], hp: 4000, cd: [0.75, 1.2], speed: 1.06, walk: 4.4, dmg: 1.52 }
   },
   intro: '凍湖獵場的主人',
   win: ['獵　王　已　倒', '凍湖之上，風雪漸息'],
@@ -140,11 +140,15 @@ export function buildHunterParts(ctx) {
       for (let i = 0; i < 6; i++) { const t = 0.47 + i * 0.045, tt = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.012, 0.011), M.bone); tt.position.set(sd * (prof(t, KW) * 0.72), prof(t, KY) - prof(t, KH) * 0.55 - 0.004, zt(t)); tt.rotation.y = rnd(-0.2, 0.2); sk.add(tt); } }
     { const n = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), M.dark); n.scale.set(0.0125, 0.007, 0.04); n.position.set(0, prof(0.86, KY) + prof(0.86, KH) - 0.008, zt(0.86)); n.rotation.x = 0.09; sk.add(n); // the open nose
       const sut = new THREE.Mesh(new THREE.BoxGeometry(0.0016, 0.002, 0.12), M.dark); sut.position.set(0, prof(0.5, KY) + prof(0.5, KH) + 0.0002, zt(0.5)); sut.rotation.x = 0.075; sk.add(sut); } // the seam down the face
+    { const mk = P.marks = new THREE.Group(); P.markMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.4, 3.0), fog: false }); // three strokes of a wolf's claw down the brow of the skull: they are not there until the old wolf is in him
+      for (const x of [-0.019, 0, 0.019]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.0055, 0.004, 0.105), P.markMat); m.position.set(x + 0.006, prof(0.3, KY) + prof(0.3, KH) * 0.97 - Math.abs(x) * 0.25, zt(0.3)); m.rotation.set(0.09, 0.22, 0); mk.add(m); } mk.visible = false; sk.add(mk); }
     sk.scale.setScalar(1.3); sk.position.set(0, 0.2, 0.1); sk.rotation.x = 1.0; head.add(sk); P.skull = sk;
     // antlers: a heavy beam each side sweeping out, back and up, with brow, bez and trez tines and a forked crown
+    P.ice = []; P.iceMat = new THREE.MeshPhysicalMaterial({ color: 0x8fc0dc, roughness: 0.15, envMapIntensity: 1.2, clearcoat: 1, emissive: 0x1c4a70, emissiveIntensity: 0.9, transparent: true, opacity: 0.9, flatShading: true });
     const beam = sd => { const g = new THREE.Group(), B = [[0, 0, 0], [0.07, 0.08, -0.03], [0.17, 0.17, -0.09], [0.25, 0.33, -0.12], [0.26, 0.5, -0.07], [0.21, 0.64, 0.02]].map(q => [q[0] * sd, q[1], q[2]]);
       g.add(taperedCurve(B, 0.02, 0.006, M.bone)); const tine = (i, d, l, r) => { const a = B[i]; g.add(taperedCurve([a, [a[0] + d[0] * sd * l * 0.5, a[1] + d[1] * l * 0.4, a[2] + d[2] * l * 0.5], [a[0] + d[0] * sd * l, a[1] + d[1] * l, a[2] + d[2] * l]], r, 0.003, M.bone)); };
       tine(1, [0.2, 0.5, 1], 0.16, 0.011); tine(2, [0.5, 0.7, 0.8], 0.19, 0.012); tine(3, [0.9, 0.5, 0.3], 0.2, 0.011); tine(4, [0.8, 0.7, -0.4], 0.17, 0.01); tine(5, [-0.5, 0.9, 0.5], 0.13, 0.008); tine(5, [0.7, 0.8, -0.2], 0.12, 0.008);
+      for (const [i, l] of [[1, 0.07], [2, 0.11], [3, 0.14], [4, 0.12], [5, 0.16], [5, 0.09]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.013, l, 5), P.iceMat); m.geometry.translate(0, l * 0.45, 0); m.position.set(B[i][0] + rnd(-0.01, 0.01), B[i][1], B[i][2] + rnd(-0.01, 0.01)); m.rotation.set(rnd(-0.6, 0.6), rnd(0, 6), sd * rnd(-0.9, -0.2)); m.visible = false; g.add(m); P.ice.push(m); } // what grows on them after the lake
       g.position.set(sd * 0.039, 0.25, 0.13); g.rotation.x = -0.2; return g; };
     head.add(beam(1), beam(-1));
     // the thongs that tie the skull on, and bone toggles hanging at the temples
@@ -198,10 +202,14 @@ export function buildHunterParts(ctx) {
 
 // ---------- the wolves ----------
 // One dire wolf: its own copy of the rig, its own mixer.  All it knows is how to stand somewhere, face a way, and play a clip.
+function ghostMat(map) { // a spirit that reads against snow and against dark trees alike: a deep blue body, lit from inside, with a hard bright edge
+  const m = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(0.1, 0.22, 0.5), emissive: new THREE.Color(0.1, 0.5, 1.5), emissiveMap: map, emissiveIntensity: 1.5, roughness: 1, metalness: 0, envMapIntensity: 0, transparent: true, opacity: 0, fog: false });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + String.fromCharCode(10) + ' { float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.2); totalEmissiveRadiance += vec3(0.55, 1.5, 3.2) * rim * 1.6; }'); };
+  return m; }
 export class Wolf {
   constructor(scene, gltf, size = 1.05, ghost = false) {
     this.root = new THREE.Group(); this.model = SkeletonUtils.clone(gltf.scene); this.model.scale.setScalar(size); this.root.add(this.model); scene.add(this.root); this.size = size;
-    this.mats = []; this.ghost = ghost; this.model.traverse(o => { if (o.isMesh) { o.castShadow = !ghost; o.frustumCulled = false; o.material = ghost ? new THREE.MeshBasicMaterial({ map: o.material.map, color: new THREE.Color(0.7, 1.5, 3.4), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }) : o.material.clone(); if (!ghost) o.material.envMapIntensity = 0.35; this.mats.push(o.material); } }); // a spirit is the same animal with the light coming through it
+    this.mats = []; this.ghost = ghost; this.model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = ghost ? ghostMat(o.material.map) : o.material.clone(); if (!ghost) o.material.envMapIntensity = 0.35; this.mats.push(o.material); } }); // a spirit is the same animal with the light coming through it
     this.mixer = new THREE.AnimationMixer(this.model); this.act = {}; for (const c of gltf.animations) this.act[c.name] = this.mixer.clipAction(c); this.cur = null; this.curName = '';
     this.pos = this.root.position; this.yaw = 0; this.vis = false; this.root.visible = false; this.howl = 0; this.bn = {}; this.model.traverse(o => { if (o.isBone) this.bn[o.name] = o; });
   }
