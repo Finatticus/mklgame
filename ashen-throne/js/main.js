@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.62　2026-12-03';
+const VERSION = 'v1.63　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -2125,11 +2125,13 @@ function frame(now) {
   if (G.fAcc >= 1) {
     const fps = G.fN / G.fAcc; G.fps = fps; G.fAcc = 0; G.fN = 0;
     // two slow seconds in a row before giving up sharpness, so one heavy moment in a cutscene does not start the picture stepping down
-    if (fps < 50 && G.pr > 0.55) { G.up = 0; G.low = (G.low || 0) + 1; if (G.low >= 2 || fps < 32) { G.low = 0; G.pr = Math.max(0.55, G.pr - (fps < 32 ? 0.2 : 0.1)); resize(); } }
-    else if (fps > 58 && G.pr < Q.pr) { G.low = 0; G.up = (G.up || 0) + 1; if (G.up >= 8 && !G.cine) { G.pr = Math.min(Q.pr, G.pr + 0.05); G.up = 0; resize(); } }
+    // first give up sparks and shadow refresh (hardly seen); only then sharpness, a little at a time and never below a floor that still looks crisp; and climb back quickly
+    const floor = Q === QUAL.low ? 0.55 : Math.max(0.8, Q.pr * 0.78);
+    if (fps < 50) { G.up = 0; G.low = (G.low || 0) + 1; if (G.low >= 2 || fps < 32) { G.low = 0;
+        if (!G.lite) { G.lite = true; Q.parts *= 0.6; renderer.shadowMap.autoUpdate = false; }
+        else if (G.pr > floor) { G.pr = Math.max(floor, G.pr - (fps < 32 ? 0.12 : 0.06)); if (G.rose) G.prCap = G.pr; /* that climb was too much: do not try it again, or the picture breathes */ G.rose = false; resize(); } } }
+    else if (fps > 57 && G.pr < Math.min(Q.pr, G.prCap || 9)) { G.low = 0; G.up = (G.up || 0) + 1; if (G.up >= 3 && !G.cine) { G.pr = Math.min(Q.pr, G.prCap || 9, G.pr + 0.1); G.up = 0; G.rose = true; resize(); } }
     else { G.up = 0; G.low = 0; }
-    // already at the lowest sharpness and still slow (a hot phone, late in a long fight): thin the sparks and redraw the shadows every other frame - once, for the rest of the session
-    if (!G.lite && fps < 42 && G.pr <= 0.56) { G.liteN = (G.liteN || 0) + 1; if (G.liteN >= 3) { G.lite = true; Q.parts *= 0.6; renderer.shadowMap.autoUpdate = false; } } else if (fps >= 42) G.liteN = 0;
   }
 }
 G.step = (n = 1, dt = 1 / 60, nr = false) => { G.manual = true; for (let i = 0; i < n; i++) { G.fakeNow = (G.fakeNow || 0) + dt * 1000; tick(dt, G.fakeNow, nr || i < n - 1); } };
