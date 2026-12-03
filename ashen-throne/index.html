@@ -49,8 +49,8 @@
   #start h2{font-size:15px;letter-spacing:.7em;font-weight:400;opacity:.55;margin:0 0 38px}
   #keys{display:grid;grid-template-columns:auto auto;gap:7px 26px;font-size:15px;opacity:.88;margin-bottom:30px}
   #keys b{color:#e2cf9c;font-weight:400;text-align:right}
-  #pick{display:flex;gap:14px;margin-bottom:22px}
-  #pick button{font:inherit;color:#bdb39a;background:rgba(0,0,0,.25);border:1px solid #5a5040;padding:11px 22px;cursor:pointer;text-align:center;transition:all .25s;min-width:250px}
+  #pick{display:flex;gap:12px;margin-bottom:22px;flex-wrap:wrap;justify-content:center}
+  #pick button{font:inherit;color:#bdb39a;background:rgba(0,0,0,.25);border:1px solid #5a5040;padding:11px 16px;cursor:pointer;text-align:center;transition:all .25s;min-width:226px}
   #pick button b{display:block;font-weight:400;font-size:19px;letter-spacing:.18em;color:#cfc6b0;margin-bottom:5px}
   #pick button span{font-size:12px;letter-spacing:.12em;opacity:.7}
   #pick button.sel{border-color:#e2cf9c;background:rgba(226,207,156,.1);box-shadow:0 0 22px rgba(226,160,80,.22)} #pick button.sel b{color:#e2cf9c}
@@ -122,7 +122,7 @@
   body.touch .ct span::before,body.touch .ct span::after{width:14px;margin:0 7px}
   body.touch #skip{pointer-events:auto;right:calc(18px + env(safe-area-inset-right));bottom:5vh;font-size:14px;padding:10px 16px;border:1px solid rgba(190,170,130,.5);background:rgba(0,0,0,.45)}
   body.touch #start{zoom:var(--zs)} body.touch #start h1{font-size:54px;margin-bottom:2px} body.touch #start h2{margin-bottom:20px}
-  body.touch #pick{margin-bottom:14px} body.touch #pick button{padding:9px 16px;min-width:210px}
+  body.touch #pick{margin-bottom:14px} body.touch #pick button{padding:8px 10px;min-width:176px} body.touch #pick button b{font-size:16px;letter-spacing:.12em}
   body.touch #keys{display:none} body.touch #tkeys{display:grid;grid-template-columns:auto auto;gap:6px 22px;font-size:15px;opacity:.88;margin-bottom:20px}
   #tkeys b{color:#e2cf9c;font-weight:400;text-align:right}
   body.touch #qual{margin-bottom:18px} body.touch #qual button{padding:8px 22px}
@@ -259,6 +259,7 @@
   <div id="pick">
     <button data-b="moon" class="sel"><b>蝕月聖女　伊瑟琳</b><span>溺月聖堂 ── 積水的破敗教堂</span></button>
     <button data-b="ash"><b>守墓騎士　瓦爾岡</b><span>灰燼王座 ── 圓形王座廳</span></button>
+    <button data-b="hunt"><b>雪原獵王　霍爾格</b><span>凍湖獵場 ── 暮色中的結冰湖面</span></button>
   </div>
   <div id="qual">畫質　<button data-q="low">低</button><button data-q="mid">中</button><button data-q="high" class="sel">高</button></div>
   <button id="go">載入中</button>

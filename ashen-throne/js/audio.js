@@ -111,9 +111,9 @@ export class Sfx {
   //   it is dark, until the last form turns it toward D minor and E and the strings begin to shake.
   startMusic(theme) {
     if (!this.ctx || this.music) return; const c = this.ctx, t = c.currentTime;
-    this.theme = theme === 'moon' ? 'moon' : 'ash';
+    this.theme = theme === 'moon' ? 'moon' : theme === 'hunt' ? 'hunt' : 'ash';
     const mg = this.music = c.createGain(); mg.gain.setValueAtTime(0.0001, t); mg.gain.exponentialRampToValueAtTime(0.3, t + 5); mg.connect(this.out); mg.connect(this.rev);
-    const lp = this.padLP = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = this.theme === 'moon' ? 1500 : 1400; lp.Q.value = 0.7; lp.connect(mg);
+    const lp = this.padLP = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = this.theme === 'moon' ? 1500 : this.theme === 'hunt' ? 900 : 1400; lp.Q.value = 0.7; lp.connect(mg);
     this.step = 0; this.nextBeat = t + 1.5; this.phase = this.phase || 1;
     if (typeof setInterval === 'function' && !this.offline) this.timer = setInterval(() => this._sched(), 60);
   }
@@ -131,13 +131,25 @@ export class Sfx {
     const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'triangle'; o2.frequency.setValueAtTime(f * 2.4, t); o2.frequency.exponentialRampToValueAtTime(f * 1.1, t + 0.12); g2.gain.setValueAtTime(vol * 0.35, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o2.connect(g2); g2.connect(this.music); o2.start(t); o2.stop(t + 0.25); } // the second, higher thump is what a phone speaker can actually reproduce
   _tick(t, vol) { const c = this.ctx; if (!this.noiseBuf) return; const s = c.createBufferSource(); s.buffer = this.noiseBuf; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 3; const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); s.connect(bp); bp.connect(g); g.connect(this.music); s.start(t, Math.random()); s.stop(t + 0.12); }
   _sched(until) {
-    const c = this.ctx; if (!this.music) return; const ph = this.phase || 1, moon = this.theme === 'moon', lim = until == null ? c.currentTime + 0.25 : until;
-    const bpm = (moon ? [0, 56, 72, 88] : [0, 54, 72, 92])[ph], st = 60 / bpm / 4, STR = [['sawtooth', 1, -7, 1], ['sawtooth', 1, 6, 1]], GLASS = [['triangle', 1, -4, 1], ['triangle', 1, 5, 1], ['sine', 2, 0, 0.3]], PLUCK = [['sine', 1, 0, 1], ['sine', 2, 0, 0.35], ['triangle', 3, 0, 0.08]];
+    const c = this.ctx; if (!this.music) return; const ph = this.phase || 1, moon = this.theme === 'moon', hunt = this.theme === 'hunt', lim = until == null ? c.currentTime + 0.25 : until;
+    const bpm = (hunt ? [0, 58, 84, 104] : moon ? [0, 56, 72, 88] : [0, 54, 72, 92])[ph], st = 60 / bpm / 4, STR = [['sawtooth', 1, -7, 1], ['sawtooth', 1, 6, 1]], GLASS = [['triangle', 1, -4, 1], ['triangle', 1, 5, 1], ['sine', 2, 0, 0.3]], PLUCK = [['sine', 1, 0, 1], ['sine', 2, 0, 0.35], ['triangle', 3, 0, 0.08]];
     const ASH = ph === 3 ? [[38, [50, 53, 57, 62]], [39, [51, 55, 58, 63]], [38, [50, 53, 57, 65]], [33, [49, 52, 57, 64]]] : [[38, [50, 53, 57, 62]], [34, [50, 53, 58, 62]], [31, [50, 55, 58, 62]], [33, [49, 52, 57, 61]]];
     const MOON = ph === 3 ? [[45, [57, 60, 64]], [41, [57, 60, 65]], [38, [57, 62, 65]], [40, [56, 59, 64]]] : [[45, [57, 60, 64]], [41, [57, 60, 65]], [48, [55, 60, 64]], [43, [55, 59, 62]]];
-    const prog = moon ? MOON : ASH, per = ph === 1 ? 32 : 16; // steps per chord: two bars each in the first form, one after
+    const HUNT = ph === 3 ? [[40, [52, 59, 64]], [41, [53, 60, 65]], [40, [52, 59, 67]], [35, [54, 59, 63]]] : [[40, [52, 59, 64]], [38, [50, 57, 62]], [36, [48, 55, 64]], [35, [47, 54, 59]]], HORN = [['sawtooth', 1, -5, 1], ['sawtooth', 1, 4, 0.8], ['square', 0.5, 0, 0.25]];
+    const prog = hunt ? HUNT : moon ? MOON : ASH, per = ph === 1 ? 32 : 16; // steps per chord: two bars each in the first form, one after
     while (this.nextBeat < lim) {
       const t = this.nextBeat, s = this.step, b = s % 16, ci = Math.floor(s / per) % 4, ch = prog[ci], cs = s % per, bar4 = Math.floor(s / 16) % 4, L = per * st;
+      if (hunt) { // the Hunter King: E minor, bare fifths on horns over a drone, skin drums - slow as a heartbeat at first, then a running pack, then the storm
+        if (cs === 0) { for (const m of [ch[1][0], ch[1][1]]) this._voice(m, t, L + 0.6, 0.04, { a: Math.min(1.8, L * 0.45), r: 1.0, tail: 1.2, osc: HORN });
+          this._voice(ch[0], t, L + 0.3, 0.1, { a: 0.8, r: 0.8, tail: 0.8, osc: [['sine', 1, 0, 1], ['sawtooth', 1, 0, 0.18], ['sine', 1.5, 0, 0.3]] });
+          if (ph === 3) for (const m of [ch[1][0] + 12, ch[1][2] + 12]) this._voice(m, t, L, 0.024, { a: 0.4, r: 0.4, tail: 0.3, osc: STR, lp: 2000, trem: 10 }); }
+        if (ph === 1) { if (b === 0) this._drum(t, 0.5, 60); if (b === 10 && bar4 % 2) this._drum(t, 0.24, 82); }
+        else if (ph === 2) { if (b === 0 || b === 3 || b === 6 || b === 8 || b === 11 || b === 14) this._drum(t, b === 0 || b === 8 ? 0.46 : 0.24, b === 0 || b === 8 ? 60 : 88); if (b % 4 === 2) this._tick(t, 0.045); }
+        else { if (b % 2 === 0) this._drum(t, b % 8 === 0 ? 0.5 : b % 4 === 0 ? 0.32 : 0.2, b % 8 === 0 ? 58 : b % 4 === 0 ? 76 : 96); if (b === 3 || b === 7 || b === 11 || b === 13 || b === 15) this._drum(t, 0.16, 110); if (b % 2) this._tick(t, 0.05); }
+        if (bar4 === 3 && b % 4 === 0) this._voice((ph === 3 ? [64, 65, 64, 59] : [59, 64, 62, 59])[b / 4], t, st * 4.4, 0.07, { a: 0.18, r: 0.4, tail: 0.5, osc: HORN, lp: 900 }); // the horn call, answered by nothing
+        if (ph >= 2) { const k = [0, 7, 12, 7, 0, 7, 10, 7][(ph === 3 ? s : s >> 1) % 8]; if (ph === 3 || b % 2 === 0) this._voice(ch[0] + 12 + k, t, st * (ph === 3 ? 0.9 : 1.6), 0.04, { a: 0.01, r: 0.08, osc: [['sawtooth', 1, 0, 1]], lp: ph === 3 ? 1300 : 800 }); }
+        this.nextBeat += st; this.step++; continue;
+      }
       if (cs === 0) { // the bed: each chord swells in under the last one's tail
         for (const m of ch[1]) this._voice(m, t, L + 0.6, moon ? 0.05 : 0.048, { a: Math.min(1.6, L * 0.4), r: 1.0, tail: 1.2, osc: moon ? GLASS : STR });
         this._voice(ch[0], t, L + 0.3, moon ? 0.07 : 0.085, { a: 0.6, r: 0.8, tail: 0.8, osc: [['sine', 1, 0, 1], ['triangle', 2, 0, 0.35]] });
@@ -162,7 +174,7 @@ export class Sfx {
   }
   setPhase(p) {
     this.phase = p; if (!this.music) return; const t = this.ctx.currentTime, moon = this.theme === 'moon';
-    this.padLP.frequency.linearRampToValueAtTime((moon ? [0, 1500, 2300, 3200] : [0, 1400, 2000, 2900])[p], t + 3);
+    this.padLP.frequency.linearRampToValueAtTime((this.theme === 'hunt' ? [0, 900, 1500, 2400] : moon ? [0, 1500, 2300, 3200] : [0, 1400, 2000, 2900])[p], t + 3);
     this.step = Math.ceil(this.step / 16) * 16; // the new form's music starts on a bar
   }
   musicVol(v, time = 3) { if (this.music) this.music.gain.linearRampToValueAtTime(Math.max(v * 1.1, 0.0001), this.ctx.currentTime + time); } // the game asks for the old levels; the new score sits lower
