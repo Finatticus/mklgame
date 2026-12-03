@@ -81,6 +81,18 @@ export class Sfx {
     [58, 61, 87, 116].forEach(fr => { const o = this._osc('sawtooth', fr * pitch, t, dur); o.frequency.linearRampToValueAtTime(fr * pitch * 1.25, t + dur * 0.3); o.frequency.linearRampToValueAtTime(fr * pitch * 0.7, t + dur); lg.connect(o.frequency); o.connect(bp); });
     const n = this._noise(t, dur), nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 1100; nf.Q.value = 0.8; n.connect(nf); nf.connect(this._g(vol * 0.35, t, dur * 0.2, dur * 0.8));
   }
+  howl(vol = 0.5, pitch = 1) { // a wolf: the note climbs, holds with a waver in it, and falls away
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime, dur = 2.2 + Math.random() * 0.9, f = (270 + Math.random() * 50) * pitch;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.6; const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.35); g.gain.setValueAtTime(vol, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); lp.connect(g); g.connect(this.out); g.connect(this.rev);
+    const lfo = this._osc('sine', 5.5, t, dur), lg = c.createGain(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(7, t + dur * 0.5); lfo.connect(lg);
+    [[1, 'triangle', 0.6], [2, 'sine', 0.22], [3, 'sine', 0.07]].forEach(([m, type, a]) => { const o = this._osc(type, f * m * 0.72, t, dur); o.frequency.exponentialRampToValueAtTime(f * m * 1.5, t + 0.45); o.frequency.setValueAtTime(f * m * 1.5, t + dur * 0.5); o.frequency.exponentialRampToValueAtTime(f * m * 1.12, t + dur); lg.connect(o.frequency); const og = c.createGain(); og.gain.value = a; o.connect(og); og.connect(lp); });
+    const n = this._noise(t, dur), nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = f * 2.6; nf.Q.value = 3; const ng = c.createGain(); ng.gain.value = 0.05; n.connect(nf); nf.connect(ng); ng.connect(lp);
+  }
+  iceCrack(vol = 0.5) { // the sheet letting go: a groan under the feet and the sharp ticks of it splitting
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    const o = this._osc('sine', 150, t, 0.7); o.frequency.exponentialRampToValueAtTime(48, t + 0.6); o.connect(this._g(vol * 0.8, t, 0.01, 0.65));
+    for (let i = 0; i < 7; i++) { const tt = t + Math.random() * 0.6, n = this._noise(tt, 0.03), f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500 + Math.random() * 3000; n.connect(f); f.connect(this._g(vol * (0.4 + Math.random() * 0.5), tt, 0.001, 0.03)); }
+  }
   splash(vol = 0.3) { // a foot or a hem coming down in shallow water: a short bright slap, then the wash
     if (!this.ctx) return; const t = this.ctx.currentTime, r = 0.85 + Math.random() * 0.3;
     const n = this._noise(t, 0.09), f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(2600 * r, t); f.frequency.exponentialRampToValueAtTime(900 * r, t + 0.08); f.Q.value = 0.8; n.connect(f); f.connect(this._g(vol * 0.9, t, 0.002, 0.08));

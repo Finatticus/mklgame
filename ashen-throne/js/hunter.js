@@ -8,9 +8,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const V3 = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const HUNTER = {
   ph: {
-    1: { name: '雪原獵王・霍爾格', sub: '', glow: [1.0, 0.62, 0.3], hp: 3000, cd: [0.55, 0.95], speed: 1.04, walk: 2.8, dmg: 1.2 },
-    2: { name: '嗜血獵王・霍爾格', sub: '第二型態・狼群', glow: [1.5, 0.42, 0.16], hp: 3500, cd: [0.3, 0.6], speed: 1.14, walk: 4.2, dmg: 1.36 },
-    3: { name: '白災・霍爾格', sub: '最終型態・暴風雪', glow: [0.8, 1.0, 1.5], hp: 4000, cd: [0.18, 0.4], speed: 1.22, walk: 4.8, dmg: 1.52 }
+    1: { name: '雪原獵王・霍爾格', sub: '', glow: [1.0, 0.62, 0.3], hp: 3000, cd: [1.0, 1.5], speed: 0.98, walk: 2.8, dmg: 1.2 },
+    2: { name: '嗜血獵王・霍爾格', sub: '第二型態・獸靈', glow: [1.5, 0.42, 0.16], hp: 3500, cd: [0.9, 1.35], speed: 1.02, walk: 4.0, dmg: 1.36 },
+    3: { name: '白災・霍爾格', sub: '最終型態・暴風雪', glow: [0.8, 1.0, 1.5], hp: 4000, cd: [0.75, 1.2], speed: 1.06, walk: 4.4, dmg: 1.52 }
   },
   intro: '凍湖獵場的主人',
   win: ['獵　王　已　倒', '凍湖之上，風雪漸息'],
@@ -199,15 +199,18 @@ export function buildHunterParts(ctx) {
 // ---------- the wolves ----------
 // One dire wolf: its own copy of the rig, its own mixer.  All it knows is how to stand somewhere, face a way, and play a clip.
 export class Wolf {
-  constructor(scene, gltf, size = 1.05) {
+  constructor(scene, gltf, size = 1.05, ghost = false) {
     this.root = new THREE.Group(); this.model = SkeletonUtils.clone(gltf.scene); this.model.scale.setScalar(size); this.root.add(this.model); scene.add(this.root); this.size = size;
-    this.mats = []; this.model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); o.material.envMapIntensity = 0.35; this.mats.push(o.material); } });
+    this.mats = []; this.ghost = ghost; this.model.traverse(o => { if (o.isMesh) { o.castShadow = !ghost; o.frustumCulled = false; o.material = ghost ? new THREE.MeshBasicMaterial({ map: o.material.map, color: new THREE.Color(0.7, 1.5, 3.4), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }) : o.material.clone(); if (!ghost) o.material.envMapIntensity = 0.35; this.mats.push(o.material); } }); // a spirit is the same animal with the light coming through it
     this.mixer = new THREE.AnimationMixer(this.model); this.act = {}; for (const c of gltf.animations) this.act[c.name] = this.mixer.clipAction(c); this.cur = null; this.curName = '';
-    this.pos = this.root.position; this.yaw = 0; this.vis = false; this.root.visible = false;
+    this.pos = this.root.position; this.yaw = 0; this.vis = false; this.root.visible = false; this.howl = 0; this.bn = {}; this.model.traverse(o => { if (o.isBone) this.bn[o.name] = o; });
   }
   play(name, o = {}) { const a = this.act[name]; if (!a) return null; if (this.curName === name && !o.restart) { if (o.speed) a.timeScale = o.speed; return a; } a.reset(); a.setLoop(o.loop === false ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = o.speed || 1; a.fadeIn(o.fade == null ? 0.2 : o.fade).play(); if (this.cur && this.cur !== a) this.cur.fadeOut(o.fade == null ? 0.2 : o.fade); this.cur = a; this.curName = name; return a; }
   show(v) { this.vis = v; this.root.visible = v; }
-  update(dt) { if (!this.vis) return; this.mixer.update(dt); this.root.rotation.y = this.yaw + (this.flip ? Math.PI : 0); }
+  fade(a) { for (const m of this.mats) m.opacity = a; }
+  update(dt) { if (!this.vis) return; const b = this.bn, hq = this.hq || (this.hq = {}); for (const n in hq) b[n].quaternion.copy(hq[n]); // put back what the howl bent, in case the clip does not key that bone
+    this.mixer.update(dt); this.root.rotation.y = this.yaw + (this.flip ? Math.PI : 0);
+    for (const [n, a] of [['neck_01', 0.42], ['neck_02', 0.42], ['head', 0.5], ['jaw', -0.38]]) if (b[n]) { (hq[n] || (hq[n] = b[n].quaternion.clone())).copy(b[n].quaternion); if (this.howl > 0.01) b[n].rotateX(a * this.howl); } } // the muzzle goes up and the throat opens
 }
 // both weapons live in his right hand and only one is shown: the spear to begin with, the axe once he has thrown the spear away
 export function makeHuntWeapons(M) {

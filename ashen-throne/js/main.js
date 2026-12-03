@@ -33,7 +33,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.69　2026-12-03';
+const VERSION = 'v1.70　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -769,24 +769,25 @@ function startBossAtk(def) {
   const B = boss; setB('atk'); B.at = 0; B.av = {}; B.last = def; if (isSpell(def)) { (B.spells || (B.spells = [])).push(def); if (B.spells.length > 2) B.spells.shift(); B.steelN = 0; } else B.steelN = (B.steelN || 0) + 1; /* the last two spells cast: neither comes round again until two others have */
   { const key = Object.keys(BATK).find(k2 => BATK[k2] === def), mv2 = MOVE[key]; if (mv2) { const e = $('bmove'); e.textContent = (key === 'leap' && B.mv.wing > 0.5 ? '俯　衝' : mv2[0]) + (mv2[1] ? '　·　無法格擋' : ''); e.className = mv2[1] ? 'on unb' : 'on'; G.moveT = 2.4; } }
   B.atk = { def, wi: -1, hit: false, T: clamp(0.24 + (def.dmg || 20) * 0.018, 0.48, 0.9), hold: def.holdR ? rnd(def.holdR[0], def.holdR[1]) : def === BATK.overhead && Math.random() < 0.4 ? rnd(0.35, 0.8) : def.clip && !def.proj && !def.fist && Math.random() < [0, 0.2, 0.3, 0.4][B.phase] ? rnd(0.2, 0.55) : 0 } /* and any cut may be held a moment at the top: the body says a blow is coming, never exactly when */; // the overhead is sometimes held at the top to catch an early roll
+  if (B.h) B.atk.T *= 1.25; // a man four metres tall with an axe that size does not start a cut quickly
   sfx.smp(['giant_01', 'giant_02', 'giant_03', 'giant_04', 'giant_05', 'creature_monster_02', 'creature_monster_03'], 0.6, rnd(0.6, 0.75));
   if (def.clip) { B.atk.sw = B.A.swing[def.clip]; if (def.maxW) B.atk.sw = Object.assign({}, B.atk.sw, { wins: B.atk.sw.wins.slice(0, def.maxW) }); B.atk.action = play(B.A, def.clip, { fade: 0.38, speed: def.speed * def.wind }); }
 }
 function endBossAtk(extra = 0) {
-  const B = boss, c = PH[B.phase].cd, last = B.atk && B.atk.def; B.flyTarget = 0; B.pitch = 0; setB('idle'); const bonus = B.cdBonus || 0; B.cdBonus = 0; B.cd = rnd(c[0], c[1]) * (last && !isSpell(last) ? 0.75 : 1) + extra + bonus * 0.7 + (last && isSpell(last) ? 0.45 : 0); B.trailOn = false; if (B.pos.y > 0 && !(B.flyS > 0.2)) B.pos.y = 0; B.wingF = null; B.haloSpin = 1;
+  const B = boss, c = PH[B.phase].cd, last = B.atk && B.atk.def; B.flyTarget = 0; B.pitch = 0; setB('idle'); const bonus = B.cdBonus || 0; B.cdBonus = 0; B.cd = rnd(c[0], c[1]) * (last && !isSpell(last) && !B.h ? 0.75 : 1) + extra + bonus * 0.7 + (last && isSpell(last) ? 0.45 : 0); B.trailOn = false; if (B.pos.y > 0 && !(B.flyS > 0.2)) B.pos.y = 0; B.wingF = null; B.haloSpin = 1;
   // sometimes a string does not end where you expect: if you are still in his face he flows straight into a finisher
   // a blow is rarely alone: while you stay in reach he flows from one cut into the next - two in a row at first, three once he has changed - and only a guard held true breaks the string
   { const d = dist2(B.pos, player.pos), n = B.chainN || 0, steel = last && !isSpell(last) && !extra;
-    const nx = steel && !bonus && player.state !== 'dead' && n < [0, 2, 3, 4][B.phase] && Math.random() < [0, 0.58, 0.68, 0.78][B.phase] ? Object.values(BATK).filter(a => !isSpell(a) && mine(a) && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
+    const nx = steel && !bonus && player.state !== 'dead' && n < (B.h ? 1 : [0, 2, 3, 4][B.phase]) && Math.random() < (B.h ? [0, 0.12, 0.18, 0.24] : [0, 0.58, 0.68, 0.78])[B.phase] ? Object.values(BATK).filter(a => !isSpell(a) && mine(a) && a !== last && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && (!a.ok || a.ok())) : [];
     if (nx.length) { B.chainN = n + 1; let tot = nx.reduce((q, a) => q + a.w, 0), r = Math.random() * tot, pick = nx[0]; for (const a of nx) { r -= a.w; if (r <= 0) { pick = a; break; } } startBossAtk(pick); }
     else B.chainN = 0; }
 }
 function pickAtk(d) {
-  const B = boss, nsp = Object.values(BATK).filter(a => isSpell(a) && a.ph.includes(B.phase)).length, recent = (B.spells || []).slice(-Math.max(0, Math.min(2, nsp - 1))); // a form with only a few spells cannot wait for two others
+  const B = boss, nsp = Object.values(BATK).filter(a => isSpell(a) && a.ph.includes(B.phase)).length, recent = (B.spells || []).slice(-Math.max(0, Math.min(B.h ? 1 : 2, nsp - 1))); // a form with only a few spells cannot wait for two others
   const c = Object.values(BATK).filter(a => mine(a) && a.ph.includes(B.phase) && d >= a.minD && d <= a.maxD && a !== B.last && !recent.includes(a) && (!a.ok || a.ok()));
   { const spell = isSpell, steel = c.filter(a => !spell(a)); // after any spell the next thing is a blow you can guard, if you are in reach of one; and blade-work is weighted up throughout
     if (steel.length && B.last && spell(B.last)) { c.length = 0; c.push(...steel); }
-    else if ((B.steelN || 0) >= 4) { const sp2 = c.filter(spell); if (sp2.length) { c.length = 0; c.push(...sp2); } } } // and after a run of steel, a spell, so the two are always woven together
+    else if ((B.steelN || 0) >= (B.h ? 2 : 4)) { const sp2 = c.filter(spell); if (sp2.length) { c.length = 0; c.push(...sp2); } } } // and after a run of steel, a spell, so the two are always woven together
   if (!c.length) return null; const W = a => a.w * (isSpell(a) ? 0.95 : 1.25); let tot = c.reduce((s, a) => s + W(a), 0), r = Math.random() * tot;
   for (const a of c) { r -= W(a); if (r <= 0) return a; } return c[0];
 }
@@ -1373,7 +1374,7 @@ function runString(dt, d, toP, steps) {
   const go = (to, T) => { const r = Math.hypot(to.x, to.z); if (r > ARENA_R - 1) to.multiplyScalar((ARENA_R - 1) / r); to.y = 0; v.mv = { from: B.pos.clone().setY(0), to, t: 0, T }; };
   if (v.ph === 0) { v.ph = 1; v.t = 0; a.hit = false; a.wi = -1; v.mv = null; v.gl = false; v.thr = false; a.fist = !!st.fist; v.hp = null; B.pos.y = 0;
     if (st.move) { go(st.move(), st.mt || 0.22); dustBurst(B.pos, 12, 3.5); sfx.whoosh(0.7, 200, 900, 0.22); if (world.ripple) world.ripple(B.pos.x, B.pos.z, 1.4); }
-    if (st.clip) { v.nc = (v.nc || 0) + 1; v.rt = Math.random() < 0.3 ? rnd(0.6, 0.85) : rnd(0.36, 0.48); a.sw = B.A.swing[st.clip]; a.action = play(B.A, st.clip, { fade: st.fade == null ? 0.1 : st.fade, speed: st.sp * (st.wind || 1) }); }
+    if (st.clip) { v.nc = (v.nc || 0) + 1; v.rt = st.rt ? rnd(st.rt[0], st.rt[1]) : Math.random() < 0.3 ? rnd(0.6, 0.85) : rnd(0.36, 0.48); a.sw = B.A.swing[st.clip]; a.action = play(B.A, st.clip, { fade: st.fade == null ? 0.1 : st.fade, speed: st.sp * (st.wind || 1) }); }
     if (st.hop) { const back = fwdOf(Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z), new V3()); v.hp = { from: B.pos.clone().setY(0), to: back.multiplyScalar(2.7).add(P.pos).setY(0) }; dustBurst(B.pos, 16, 4); sfx.whoosh(0.8, 120, 600, 0.5); } } // off the ground and down on top of you
   v.t += dt;
   if (v.mv) { const m = v.mv; m.t += dt; const k = Math.min(1, m.t / m.T), e = k * (2 - k); B.pos.lerpVectors(m.from, m.to, e); if (k >= 1) v.mv = null; else if (Math.random() < 0.6) dustBurst(B.pos, 2, 1.5); }
@@ -1417,7 +1418,7 @@ function whirlwindAtk(dt, d, toP) { // cut after cut, each quicker than the last
   return runString(dt, d, toP, v.steps);
 }
 // =====================================================================
-// the Hunter King.  Nothing of his is a spell: a spear, things thrown, iron left on the ice, an axe, his hands, his wolves, the weather.
+// the Hunter King.  A spear, things thrown, iron left on the ice, an axe, his hands; then the wolves on the bank, the ones that are dead, and the cold itself.
 // Everything he does is announced by his body - the arm cocked back, the crouch before the spring, the wolf that stops circling and sets itself.
 // =====================================================================
 const _hc = new THREE.Color();
@@ -1432,7 +1433,7 @@ function hOffhand(on) { // while he throws, the spear waits in his left hand
   h.lh.scale.copy(W.group.scale); if (on && sp.parent !== h.lh) h.lh.add(sp); else if (!on && sp.parent !== W.group) W.group.add(sp); h.off = on;
 }
 function hInit() { // once: the things that are his but were not made with his clothes
-  const B = boss, h = B.h; if (h.ready) return; h.ready = true; h.shots = []; h.props = []; h.pool = []; h.pv = new V3(); h.pp = player.pos.clone(); h.howlCd = 0; h.gap = 0; h.frost = 0; h.stormT = 0; h.low = 0; h.wet = 0; h.javT = 0;
+  const B = boss, h = B.h; if (h.ready) return; h.ready = true; h.shots = []; h.props = []; h.ghosts = []; h.spikes = []; h.waves = []; h.lines = []; packInit(); world.onBreak = hHoleOpens; h.pv = new V3(); h.pp = player.pos.clone(); h.howlCd = 0; h.gap = 0; h.frost = 0; h.stormT = 0; h.low = 0; h.wet = 0; h.javT = 0;
   h.jh = makeSpear(h.parts.M, 1.7, 0.85).group; h.jh.visible = false; B.A.sword.group.add(h.jh);
   h.col = { lock: h.parts.F.lock.color.clone(), mat: h.parts.F.mat.color.clone(), matD: h.parts.F.matD.color.clone() };
 }
@@ -1503,16 +1504,16 @@ function htrapAtk(dt, d, toP) { // down on one knee, the jaws pulled open and se
 }
 // ---- the spear: reach, and the room it keeps
 const hStr = (steps) => function (dt, d, toP) { const v = boss.av; return runString(dt, d, toP, v.steps || (v.steps = steps())); };
-const hthrustAtk = hStr(() => [{ clip: 'Sword_Dash', sp: 1.0, wind: 0.5, fade: 0.3, lunge: 9, tail: 0.12 }]);
-const hpokeAtk = hStr(() => [{ clip: 'Sword_Dash', sp: 1.1, wind: 0.5, fade: 0.3, lunge: 7, tail: 0.02 }, { clip: 'Sword_Regular_C', sp: 1.0, wind: 0.8, lunge: 5, tail: 0.14 }]);
-const hsweepAtk = hStr(() => [{ clip: 'Sword_Regular_B', sp: 0.9, wind: 0.45, fade: 0.3, lunge: 5, turn: 14 }, { clip: 'Sword_Regular_A', sp: 1.1, lunge: 4, tail: 0.14 }]);
-const hbackAtk = hStr(() => [{ move: () => fwdOf(boss.yaw + Math.PI, new V3()).multiplyScalar(5.5).add(boss.pos), mt: 0.3 }, { clip: 'Sword_Dash', sp: 1.1, wind: 0.6, lunge: 18, tail: 0.15 }]);
-const hbuttAtk = hStr(() => [{ clip: 'Melee_Hook', fist: true, sp: 1.0, wind: 0.55, fade: 0.25, lunge: 4 }, { clip: 'Sword_Attack', sp: 1.1, wind: 0.85, lunge: 6, tail: 0.2, after: iceFx }]);
-// ---- the axe, and what is under the man
-const hchopAtk = hStr(() => [{ clip: 'Sword_Attack', sp: 1.0, wind: 0.5, fade: 0.25, lunge: 7, after: iceFx }, { clip: 'Sword_Regular_A', sp: 1.2, lunge: 5 }, { clip: 'Sword_Attack', sp: 1.25, wind: 0.9, lunge: 6, tail: 0.2, after: iceFx }]);
-const hcleaveAtk = hStr(() => [{ clip: 'Sword_Regular_C', sp: 1.0, wind: 0.6, fade: 0.25, lunge: 6, turn: 14 }, { clip: 'Sword_Regular_B', sp: 1.2, lunge: 5, tail: 0.12 }]);
-const hclawAtk = hStr(() => [{ clip: 'Zombie_Scratch', fist: true, sp: 1.15, wind: 0.6, fade: 0.2, lunge: 5 }, { clip: 'Melee_Hook', fist: true, sp: 1.1, lunge: 4 }, { clip: 'Sword_Regular_A', sp: 1.2, lunge: 5, tail: 0.14 }]);
-const hfrenzyAtk = hStr(() => [{ clip: 'Sword_Regular_A', sp: 1.0, wind: 0.5, fade: 0.25, lunge: 6, tail: 0.03 }, { clip: 'Sword_Regular_B', sp: 1.15, lunge: 6, tail: 0.03 }, { clip: 'Zombie_Scratch', fist: true, sp: 1.3, lunge: 5 }, { clip: 'Sword_Regular_C', sp: 1.25, wind: 0.9, lunge: 6, tail: 0.05 }, { clip: 'Sword_Attack', sp: 1.2, wind: 0.85, lunge: 7, tail: 0.22, after: hBreak }]);
+const hthrustAtk = hStr(() => [{ clip: 'Sword_Dash', sp: 1.0, wind: 0.5, fade: 0.3, lunge: 9, tail: 0.14 }]);
+const hpokeAtk = hStr(() => [{ clip: 'Sword_Dash', sp: 1.0, wind: 0.5, fade: 0.3, lunge: 7, tail: 0.16 }, { clip: 'Sword_Regular_C', sp: 0.95, rt: [0.8, 1.05], fade: 0.22, lunge: 5, tail: 0.16 }]);
+const hsweepAtk = hStr(() => [{ clip: 'Sword_Regular_B', sp: 0.9, wind: 0.45, fade: 0.3, lunge: 5, turn: 14, tail: 0.16 }, { clip: 'Sword_Regular_A', sp: 1.0, rt: [0.75, 1.0], fade: 0.22, lunge: 4, tail: 0.16 }]);
+const hbackAtk = hStr(() => [{ move: () => fwdOf(boss.yaw + Math.PI, new V3()).multiplyScalar(5.5).add(boss.pos), mt: 0.34 }, { clip: 'Sword_Dash', sp: 1.0, wind: 0.6, rt: [0.7, 0.95], lunge: 18, tail: 0.16 }]);
+const hbuttAtk = hStr(() => [{ clip: 'Melee_Hook', fist: true, sp: 1.0, wind: 0.55, fade: 0.25, lunge: 4, tail: 0.12 }, { clip: 'Sword_Attack', sp: 1.0, rt: [0.9, 1.25], fade: 0.22, lunge: 6, tail: 0.26, after: iceFx }]);
+// ---- the axe, and what is under the man.  It goes into the ice and has to be got out again before it can be used.
+const hchopAtk = hStr(() => [{ clip: 'Sword_Attack', sp: 0.95, wind: 0.5, fade: 0.25, lunge: 7, tail: 0.32, after: iceFx }, { clip: 'Sword_Regular_C', sp: 1.0, rt: [0.95, 1.3], fade: 0.26, lunge: 6, tail: 0.18 }]);
+const hcleaveAtk = hStr(() => [{ clip: 'Sword_Regular_C', sp: 0.95, wind: 0.6, fade: 0.25, lunge: 6, turn: 14, tail: 0.18 }, { clip: 'Sword_Regular_B', sp: 1.0, rt: [0.75, 1.0], fade: 0.22, lunge: 5, tail: 0.16 }]);
+const hclawAtk = hStr(() => [{ clip: 'Zombie_Scratch', fist: true, sp: 1.05, wind: 0.6, fade: 0.2, lunge: 5, tail: 0.1 }, { clip: 'Melee_Hook', fist: true, sp: 1.0, rt: [0.6, 0.8], fade: 0.18, lunge: 4, tail: 0.12 }, { clip: 'Sword_Regular_A', sp: 1.0, rt: [0.9, 1.2], fade: 0.22, lunge: 5, tail: 0.16 }]);
+const hfrenzyAtk = hStr(() => [{ clip: 'Sword_Regular_A', sp: 1.0, wind: 0.5, fade: 0.25, lunge: 6, tail: 0.12 }, { clip: 'Sword_Regular_B', sp: 1.05, rt: [0.65, 0.85], fade: 0.2, lunge: 6, tail: 0.12 }, { clip: 'Sword_Attack', sp: 1.0, rt: [1.0, 1.5], fade: 0.25, lunge: 7, tail: 0.3, after: iceFx }]);
 function hpounceAtk(dt, d, toP) { // he goes down on his haunches, and is still; how long he is still is the thing you cannot know
   const B = boss, h = B.h, v = B.av;
   if (!v.go) { if (!v.c) { v.c = 1; v.T = rnd(0.45, 0.95) / (B.phase === 3 ? 1.25 : 1); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.22 }); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.7, 0.8); }
@@ -1523,62 +1524,157 @@ function hrushAtk(dt, d, toP) { // low and fast, not at you but round you, and t
   const B = boss, v = B.av;
   if (!v.go) { if (!v.c) { v.c = 1; v.sg = Math.random() < 0.5 ? 1 : -1; v.T = rnd(0.7, 1.1); play(B.A, 'Crouch_Fwd_Loop', { loop: true, fade: 0.2, speed: 3.0 }); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.6, 0.9); }
     const k = B.at / v.T; B.yaw = turn(B.yaw, toP + v.sg * 1.05 * (1 - k), 9 * dt); bMove(B.yaw, 10.5, dt); B.atk.hit = true; if (Math.random() < 0.5) snowBurst(B.pos, 2, 2); if (B.at >= v.T || (d < 3.6 && B.at > 0.3)) v.go = 1; return; }
-  return runString(dt, d, toP, v.steps || (v.steps = [{ clip: 'Sword_Regular_B', sp: 1.0, wind: 0.7, fade: 0.15, lunge: 7 }, { clip: 'Zombie_Scratch', fist: true, sp: 1.2, lunge: 4, tail: 0.12 }]));
+  return runString(dt, d, toP, v.steps || (v.steps = [{ clip: 'Sword_Regular_B', sp: 1.0, wind: 0.7, fade: 0.15, lunge: 7, tail: 0.14 }, { clip: 'Zombie_Scratch', fist: true, sp: 1.05, rt: [0.7, 0.9], fade: 0.2, lunge: 4, tail: 0.14 }]));
 }
-function hhowlAtk(dt, d, toP) { // head back, and the forest answers
-  const B = boss, h = B.h, v = B.av; B.atk.hit = true;
-  if (!v.s) { v.s = 1; play(B.A, 'Sword_Idle', { loop: true, fade: 0.3, speed: 0.5 }); startRoar(2.3); hHowl(1); h.howlCd = 24; }
-  if (!v.sp && B.at > 1.0) { v.sp = 1; let n = (B.phase === 3 ? 3 : 2) - h.pool.filter(w => w.on && w.st !== 'die').length; while (n-- > 0) wolfSpawn(); hHowl(0.35, 1.5); }
-  if (B.at > 2.4) return true;
+function hcallAtk(dt, d, toP) { // head back; and from the bank one or two of them leave their places and come
+  const B = boss, h = B.h, v = B.av; B.atk.hit = true; B.yaw = turn(B.yaw, toP, 2 * dt);
+  if (!v.s) { v.s = 1; play(B.A, 'Sword_Idle', { loop: true, fade: 0.3, speed: 0.5 }); startRoar(1.7); hHowl(0.9); sfx.howl(0.5, 0.8); h.howlCd = 16; }
+  if (!v.sp && B.at > 0.7) { v.sp = 1; packSend(B.phase === 3 || Math.random() < 0.45 ? 2 : 1); }
+  if (B.at > 1.9) { B.cdBonus = 1.6; return true; } // and he lets them have their turn before he takes his
 }
-// ---- the white: in the storm he is simply not there, and then he is at your shoulder
+// ---- the white: the storm comes when he calls it, he is gone in it, and it goes when he is done
 function hVanishFx() { const B = boss; snowBurst(B.pos, 46, 7, 2.2); for (let i = 0; i < 14 * Q.parts; i++) smoke.spawn(B.pos.x + rnd(-1, 1), rnd(0.5, 3.5), B.pos.z + rnd(-1, 1), rnd(-2, 2), rnd(0, 1.5), rnd(-2, 2), rnd(0.8, 1.5), rnd(1.2, 2.2), 0.85, 0.88, 0.95, 0.4, 0, 0.5, 1.5); sfx.whoosh(0.7, 200, 80, 0.5); }
 function hvanishAtk(dt, d, toP) {
-  const B = boss, P = player, v = B.av;
-  if (!v.s) { v.s = 'gone'; v.n = 0; v.N = 2 + (Math.random() < 0.5 ? 1 : 0); v.w = rnd(0.9, 1.3); hVanishFx(); B.hidden = true; B.A.root.visible = false; }
-  if (v.s === 'gone') { B.atk.hit = true; v.w -= dt; if (v.w <= 0) { const last = v.n === v.N - 1; placeNear(P.yaw + Math.PI + rnd(1.1, 2.6) * (Math.random() < 0.5 ? 1 : -1) + Math.PI, last ? 8 : 9.5); B.hidden = false; B.A.root.visible = true; B.cape.init = false; hVanishFx(); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.9, 0.75);
-      v.s = 'strike'; v.i = null; v.nc = 0; v.steps = last ? [{ clip: 'Sword_Attack', sp: 1.0, wind: 0.6, fade: 0.1, hop: 2.6, tail: 0.3, after: hBreak }] : [{ clip: 'Sword_Dash', sp: 1.05, wind: 0.55, fade: 0.1, through: true, tail: 0.05 }]; } return; }
-  if (runString(dt, d, toP, v.steps) === true) { v.n++; if (v.n >= v.N) return true; hVanishFx(); B.hidden = true; B.A.root.visible = false; v.s = 'gone'; v.w = rnd(0.6, 1.1); }
+  const B = boss, P = player, h = B.h, v = B.av;
+  if (!v.s) { v.s = 'gust'; v.n = 0; v.N = 2; h.stormT = 1; sfx.whoosh(0.9, 80, 420, 2.4); startRoar(1.0); hHowl(0.7, 0.9); play(B.A, 'Sword_Idle', { loop: true, fade: 0.3, speed: 0.5 }); }
+  if (v.s === 'gust') { B.atk.hit = true; B.yaw = turn(B.yaw, toP, 2 * dt); if (B.at > 1.0) { v.s = 'gone'; v.w = rnd(0.9, 1.3); hVanishFx(); B.hidden = true; B.A.root.visible = false; } return; }
+  if (v.s === 'gone') { B.atk.hit = true; v.w -= dt; if (v.w <= 0) { const last = v.n === v.N - 1; placeNear(P.yaw + rnd(0.6, 1.5) * (Math.random() < 0.5 ? 1 : -1), last ? 8 : 9.5); B.hidden = false; B.A.root.visible = true; B.cape.init = false; hVanishFx(); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.9, 0.75); // always somewhere you can see without turning round
+      v.s = 'strike'; v.i = null; v.nc = 0; v.steps = last ? [{ clip: 'Sword_Attack', sp: 0.95, wind: 0.6, fade: 0.1, hop: 2.6, tail: 0.3, after: iceFx }] : [{ clip: 'Sword_Dash', sp: 1.0, wind: 0.55, fade: 0.1, through: true, tail: 0.08 }]; } return; }
+  if (runString(dt, d, toP, v.steps) === true) { v.n++; if (v.n >= v.N) { h.stormT = 0; return true; } hVanishFx(); B.hidden = true; B.A.root.visible = false; v.s = 'gone'; v.w = rnd(0.9, 1.3); }
 }
-function hBreak() { // the axe goes through the ice: what was floor is black water, and stays so
-  const B = boss, P = player, p = fwdOf(B.yaw, new V3()).multiplyScalar(3.1 * B.grow).add(B.pos); p.y = 0; iceFx(p); shake(0.7, p); sfx.splash(0.6); sfx.smp(['stones_01', 'stones_03'], 1, 0.7);
-  if (B.phase === 3 && world.holes.length < 3 && Math.hypot(p.x, p.z) < ARENA_R - 2 && !world.holes.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 6)) world.breakIce(p.x, p.z, 2.5);
-  for (let i = 0; i < 40 * Q.parts; i++) { const a = rnd(0, 6.28), r = rnd(0, 2.2); fire.spawn(p.x + Math.sin(a) * r, 0.1, p.z + Math.cos(a) * r, Math.sin(a) * rnd(1, 4), rnd(4, 11), Math.cos(a) * rnd(1, 4), rnd(0.5, 1.0), rnd(0.03, 0.07), 0.9, 1.0, 1.2, 0.8, 16, 0.3); }
+// ---- the ice.  It does not open under the axe: it stars, it ticks, it smokes, and a breath later it is water.
+function hHoleOpens(q) { const p = tmp2.set(q.x, 0, q.z).clone(); sfx.splash(0.7); sfx.boom(0.6); sfx.smp(['stones_01', 'stones_03'], 0.9, 0.7); shake(0.5, p); snowBurst(p, 30, 5);
+  for (let i = 0; i < 50 * Q.parts; i++) { const a = rnd(0, 6.28), r = rnd(0, q.r); fire.spawn(q.x + Math.sin(a) * r, 0.1, q.z + Math.cos(a) * r, Math.sin(a) * rnd(1, 4), rnd(4, 11), Math.cos(a) * rnd(1, 4), rnd(0.5, 1.0), rnd(0.03, 0.07), 0.9, 1.0, 1.2, 0.8, 16, 0.3); } }
+function hBreak() {
+  const B = boss, P = player, p = fwdOf(B.yaw, new V3()).multiplyScalar(3.1 * B.grow).add(B.pos); p.y = 0; iceFx(p); shake(0.7, p); sfx.iceCrack(0.9); sfx.smp(['stones_01', 'stones_03'], 1, 0.7);
   if (dist2(P.pos, p) < 3.0 && P.y < 1.2) hurtPlayer(15 * PH[B.phase].dmg, p, { unb: true, knock: true });
+  const ok = (x, z) => world.holes.length < 3 && Math.hypot(x, z) < ARENA_R - 2.5 && !world.holes.some(q => Math.hypot(q.x - x, q.z - z) < 5.5);
+  if (ok(p.x, p.z)) world.breakIce(p.x, p.z, 2.5, 1.9);
+  if (ok(P.pos.x, P.pos.z)) world.breakIce(P.pos.x, P.pos.z, 2.3, 2.4); // and the crack runs to where you are standing: you have that long to be somewhere else
 }
-function hbreakAtk(dt, d, toP) { const v = boss.av; if (!v.w) { v.w = 1; warn(); } return runString(dt, d, toP, v.steps || (v.steps = [{ clip: 'Sword_Attack', sp: 0.78, wind: 0.36, fade: 0.3, lunge: 6, tail: 0.32, after: hBreak }])); }
-// ---- the wolves.  They circle; one at a time stops, sets itself, and comes in a straight line.  They can be cut down, and he can call more.
-function wolfSpawn() {
-  const B = boss, P = player, h = B.h; let w = h.pool.find(x => !x.on); if (!w) { if (h.pool.length >= 3) return; w = { W: new Wolf(scene, assets.hunt.wolf, 1.05) }; h.pool.push(w); }
-  const a = Math.atan2(P.pos.x, P.pos.z) + Math.PI + rnd(-1.3, 1.3); w.on = true; w.hp = 62; w.st = 'enter'; w.t = 0; w.dir = Math.random() < 0.5 ? 1 : -1; w.cd = rnd(2.5, 5); w.R = 5.6 + h.pool.indexOf(w) * 0.9; w.W.pos.set(Math.sin(a) * 23, 0, Math.cos(a) * 23); w.W.root.rotation.z = 0; w.W.root.scale.setScalar(1); w.W.show(true); w.W.play('run_loop', { speed: 1.2 });
+function hbreakAtk(dt, d, toP) { const v = boss.av; if (!v.w) { v.w = 1; warn(); } return runString(dt, d, toP, v.steps || (v.steps = [{ clip: 'Sword_Attack', sp: 0.78, wind: 0.36, fade: 0.3, lunge: 6, tail: 0.36, after: hBreak }])); }
+// spikes of ice: they come up out of the sheet in a tenth of a second, stand, and fall back to pieces
+let _spikeGeo = null, _spikeMat = null;
+function hSpike(x, z, hgt, life = 0.8, rad = 1) { const h = boss.h;
+  if (!_spikeGeo) { _spikeGeo = new THREE.ConeGeometry(0.3, 1, 5, 3).translate(0, 0.5, 0); { const q = _spikeGeo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); if (y > 0.05 && y < 0.95) { q.setX(i, q.getX(i) * rnd(0.75, 1.35) + rnd(-0.03, 0.03)); q.setZ(i, q.getZ(i) * rnd(0.75, 1.35) + rnd(-0.03, 0.03)); } } _spikeGeo.computeVertexNormals(); } /* a shard, not a party hat */ _spikeMat = new THREE.MeshPhysicalMaterial({ color: 0x5f8aa6, roughness: 0.22, metalness: 0, envMapIntensity: 0.9, clearcoat: 1, clearcoatRoughness: 0.2, emissive: 0x0b2236, emissiveIntensity: 0.5, transparent: true, opacity: 0.86, flatShading: true }); }
+  let q = h.spikes.find(o => !o.on); if (!q) { if (h.spikes.length >= 170) return; q = { m: new THREE.Mesh(_spikeGeo, _spikeMat) }; q.m.castShadow = true; scene.add(q.m); h.spikes.push(q); }
+  q.on = true; q.t = 0; q.T = life; q.h = hgt; q.m.visible = true; q.m.position.set(x, 0, z); q.m.rotation.set(rnd(-0.28, 0.28), rnd(0, 6.28), rnd(-0.28, 0.28)); q.sx = rad * rnd(0.8, 1.3); q.m.scale.set(q.sx, 0.01, q.sx); }
+function hSpikes(dt) { for (const q of boss.h.spikes) if (q.on) { q.t += dt; const up = Math.min(1, q.t / 0.09), dn = clamp((q.t - q.T) / 0.25, 0, 1); q.m.scale.y = Math.max(0.01, q.h * up * (1 + 0.2 * Math.sin(up * 3.14)) * (1 - dn)); if (dn >= 1) { q.on = false; q.m.visible = false; } } }
+// ---- the leap that makes the whole lake ring: a wall of broken ice goes out from where he lands.  Through it, or over it.
+function hQuake() { const B = boss, p = fwdOf(B.yaw, new V3()).multiplyScalar(2.2 * B.grow).add(B.pos); p.y = 0; iceFx(p); shake(0.8, p); sfx.boom(0.9); sfx.iceCrack(0.7); B.h.waves.push({ x: p.x, z: p.z, r: 1.4, R: 12.5, v: 9.5, next: 1.6, dmg: 15 * PH[B.phase].dmg }); rings.ring(p, 1.4, 12.5, 11.1 / 9.5, [1.3, 1.7, 2.3], 0.7); }
+function hquakeAtk(dt, d, toP) {
+  const B = boss, h = B.h, v = B.av;
+  if (!v.go) { if (!v.c) { v.c = 1; v.T = rnd(0.55, 0.9); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.22 }); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.7, 0.7); }
+    h.low = 1; B.yaw = turn(B.yaw, toP, 5 * dt); B.windup = clamp(B.at / v.T, 0, 1) * 0.5; B.atk.hit = true; if (B.at >= v.T) { v.go = 1; h.low = 0; } return; }
+  return runString(dt, d, toP, v.steps || (v.steps = [{ clip: 'Sword_Attack', sp: 0.8, wind: 0.55, fade: 0.15, hop: 4.4, tail: 0.42, after: hQuake }]));
 }
-function wolfHurt(w, dmg, from) { const P = player; if (w.st === 'die' || !w.on) return; w.hp -= dmg; w.kx = w.W.pos.x - from.x; w.kz = w.W.pos.z - from.z; const L = Math.hypot(w.kx, w.kz) || 1; w.kx /= L; w.kz /= L; blood(tmp2.copy(w.W.pos).setY(0.8).clone(), 14, tmp3.set(w.kx, 0, w.kz)); sfx.hit(0.6); sfx.smp(['creature_hurt_01', 'creature_hurt_02'], 0.6, 1.7); G.hitstop = Math.max(G.hitstop, 0.05);
-  if (w.hp <= 0) { w.st = 'die'; w.t = 0; w.W.play('idle_loop', { speed: 0.01 }); } else { w.st = 'hurt'; w.t = 0; w.W.play('idle_loop'); } }
-function hWolves(dt) {
-  const B = boss, P = player, h = B.h; h.gap -= dt; let idx = 0;
-  for (const w of h.pool) { if (!w.on) continue; const W = w.W, p = W.pos, dx = P.pos.x - p.x, dz = P.pos.z - p.z, dW = Math.hypot(dx, dz), toP = Math.atan2(dx, dz); w.t += dt; idx++;
-    const go = (yaw, sp, turnK = 8) => { W.yaw = turn(W.yaw, yaw, turnK * dt); p.x += Math.sin(W.yaw) * sp * dt; p.z += Math.cos(W.yaw) * sp * dt; };
-    if (w.st === 'enter') { go(toP, 8.5); W.play('run_loop', { speed: 1.25 }); if (dW < w.R + 1.5) { w.st = 'circle'; w.t = 0; } }
-    else if (w.st === 'circle') { const a = Math.atan2(-dx, -dz) + w.dir * 0.55, tx = P.pos.x + Math.sin(a) * w.R, tz = P.pos.z + Math.cos(a) * w.R, far = dW > w.R + 3.5, sp = far ? 8 : 3.1; go(Math.atan2(tx - p.x, tz - p.z), sp, 5); W.play(far ? 'run_loop' : 'walk_loop', { speed: far ? 1.2 : 1.25 });
-      if (Math.random() < 0.004) w.dir *= -1; if (!(B.state === 'atk' && B.windup > 0.3) && B.state !== 'trans') w.cd -= dt;
-      if (w.cd <= 0 && h.gap <= 0 && dW < w.R + 2.5 && B.alive && P.state !== 'dead' && !G.cine) { w.st = 'set'; w.t = 0; w.T = rnd(0.6, 0.95); h.gap = 9; W.play('idle_loop'); sfx.smp(['creature_monster_02', 'creature_monster_03'], clamp(0.9 - dW * 0.05, 0.3, 0.8), 1.7); } }
-    else if (w.st === 'set') { W.yaw = turn(W.yaw, toP, 9 * dt); p.x -= Math.sin(W.yaw) * 0.9 * dt * (1 - w.t / w.T); p.z -= Math.cos(W.yaw) * 0.9 * dt * (1 - w.t / w.T); // it sinks back on its haunches: this is the warning
-      if (w.t >= w.T) { w.st = 'lunge'; w.t = 0; w.hit = false; w.L = Math.min(dW + 2.6, 11); w.go = 0; W.yaw = toP; W.play('bite', { loop: false, restart: true, speed: 1.3 }); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.6, 2.0); } }
-    else if (w.st === 'lunge') { const sp = 15; p.x += Math.sin(W.yaw) * sp * dt; p.z += Math.cos(W.yaw) * sp * dt; w.go += sp * dt; if (Math.random() < 0.5) snowBurst(p, 1, 1.5);
-      if (!w.hit && dW < 1.35 && P.y < 1.0) { const par = G.stat.parry; if (hurtPlayer(9 * PH[B.phase].dmg, tmp2.copy(p).setY(0.9), {})) { w.hit = true; if (G.stat.parry > par) wolfHurt(w, 45, P.pos); } }
-      if (w.go >= w.L && w.st === 'lunge') { w.st = 'rest'; w.t = 0; W.play('idle_loop'); h.gap = rnd(1.6, 2.8) * (B.phase === 3 ? 0.75 : 1); } }
-    else if (w.st === 'rest') { W.yaw = turn(W.yaw, toP, 3 * dt); if (w.t > 1.15) { w.st = 'circle'; w.cd = rnd(3.5, 6.5); } }
-    else if (w.st === 'hurt') { const k = Math.exp(-6 * w.t); p.x += w.kx * 7 * k * dt; p.z += w.kz * 7 * k * dt; if (w.t > 0.5) { w.st = 'circle'; w.cd = Math.max(w.cd, rnd(2, 3.5)); } }
-    else if (w.st === 'die') { const k = Math.exp(-5 * w.t); p.x += w.kx * 5 * k * dt; p.z += w.kz * 5 * k * dt; W.root.rotation.z = (Math.PI / 2) * ease(w.t / 0.45) * w.dir; if (w.t > 3) { const f = clamp((w.t - 3) / 1.4, 0, 1); W.root.scale.setScalar(1 - f * 0.999); if (Math.random() < 0.4) snowBurst(p, 1, 1); if (f >= 1) { w.on = false; W.show(false); } } }
-    else if (w.st === 'mourn') { W.yaw = turn(W.yaw, Math.atan2(B.pos.x - p.x, B.pos.z - p.z), 3 * dt); W.play('idle_loop'); if (w.t > w.T) { w.st = 'flee'; w.t = 0; } }
-    else if (w.st === 'flee') { go(Math.atan2(p.x, p.z), 3.0, 3); W.play('walk_loop', { speed: 1.1 }); if (Math.hypot(p.x, p.z) > 26) { w.on = false; W.show(false); } }
-    if (w.st !== 'enter' && w.st !== 'flee' && w.st !== 'die') { const r = Math.hypot(p.x, p.z); if (r > ARENA_R - 0.4) { p.x *= (ARENA_R - 0.4) / r; p.z *= (ARENA_R - 0.4) / r; if (w.st === 'circle') w.dir *= -1; }
-      const bx = p.x - B.pos.x, bz = p.z - B.pos.z, bd = Math.hypot(bx, bz); if (bd < 2.4 && bd > 0.01 && !B.hidden) { p.x += bx / bd * (2.4 - bd) * 0.3; p.z += bz / bd * (2.4 - bd) * 0.3; } }
-    W.update(dt);
-  }
+function hWaves(dt) { const P = player, h = boss.h;
+  for (let i = h.waves.length - 1; i >= 0; i--) { const w = h.waves[i]; w.r += w.v * dt; const k = 1 - (w.r - 1.4) / (w.R - 1.4);
+    while (w.next < w.r) { const n = Math.round(6.283 * w.next / 2.5); for (let j = 0; j < n; j++) { const a = (j + rnd(-0.3, 0.3)) / n * 6.283, x = w.x + Math.sin(a) * w.next, z = w.z + Math.cos(a) * w.next; if (Math.hypot(x, z) < ARENA_R + 1.5) hSpike(x, z, rnd(0.45, 0.95) * (0.5 + 0.5 * k), 0.16, 0.8); } w.next += 1.15; }
+    for (let j = 0; j < (4 + w.r) * Q.parts; j++) { const a = rnd(0, 6.283), x = w.x + Math.sin(a) * w.r, z = w.z + Math.cos(a) * w.r; smoke.spawn(x, 0.2, z, Math.sin(a) * 3, rnd(1, 3.5), Math.cos(a) * 3, rnd(0.4, 0.8), rnd(0.4, 0.8), 0.85, 0.9, 0.97, 0.3, 0, 1.5, 1.5); }
+    const dP = Math.hypot(P.pos.x - w.x, P.pos.z - w.z); if (!w.hit && Math.abs(dP - w.r) < 0.65 && P.y < 0.5 && hurtPlayer(w.dmg, tmp2.set(w.x, 0.6, w.z), {})) w.hit = true;
+    if (w.r >= w.R) h.waves.splice(i, 1); } }
+// ---- the axe into the ice, and the ice answers along a line: three at first, and then two more through the gaps you ran to
+function hSpikeLines(angles) { const B = boss, P = player, p = fwdOf(B.yaw, new V3()).multiplyScalar(2.9 * B.grow).add(B.pos), base = Math.atan2(P.pos.x - p.x, P.pos.z - p.z); sfx.iceCrack(0.8); sfx.smp(['stones_02', 'stones_03'], 0.7, 1.3);
+  for (const a of angles) B.h.lines.push({ x: p.x, z: p.z, dx: Math.sin(base + a), dz: Math.cos(base + a), s: 0, S: 19, v: 14, next: 0.9, n: 0, dmg: 13 * PH[B.phase].dmg }); }
+function hLines(dt) { const P = player, h = boss.h;
+  for (let i = h.lines.length - 1; i >= 0; i--) { const l = h.lines[i]; l.s += l.v * dt;
+    while (l.next < l.s) { const o = rnd(-0.22, 0.22), x = l.x + l.dx * l.next + l.dz * o, z = l.z + l.dz * l.next - l.dx * o; if (Math.hypot(x, z) < ARENA_R + 1) { hSpike(x, z, rnd(1.3, 2.3), 0.95, 1.2); snowBurst(tmp2.set(x, 0, z), 3, 2.5); if (l.n++ % 3 === 0) sfx.smp(['stones_01', 'stones_02', 'stones_03'], clamp(0.6 - Math.hypot(P.pos.x - x, P.pos.z - z) * 0.03, 0.15, 0.6), 1.8);
+        if (!l.hit && Math.hypot(P.pos.x - x, P.pos.z - z) < 0.95 && P.y < 1.6 && hurtPlayer(l.dmg, tmp2.set(x, 0.8, z), {})) l.hit = true; } l.next += 0.85; }
+    if (l.s >= l.S) h.lines.splice(i, 1); } }
+function hspikesAtk(dt, d, toP) {
+  const B = boss, v = B.av;
+  if (!v.done) { if (runString(dt, d, toP, v.steps || (v.steps = [{ clip: 'Sword_Attack', sp: 0.85, wind: 0.5, fade: 0.3, tail: 0.3, after: () => { iceFx(); hSpikeLines([0, -0.42, 0.42]); v.t2 = 1.0; } }])) === true) v.done = 1; return; }
+  B.atk.hit = true; B.trailOn = false; B.yaw = turn(B.yaw, toP, 1.5 * dt); v.t2 -= dt;
+  if (!v.second && v.t2 <= 0) { v.second = 1; v.end = 0.8; shake(0.4, B.pos); hSpikeLines([-0.21, 0.21]); }
+  if (v.second) { v.end -= dt; if (v.end <= 0) return true; }
 }
-function hBladeVsWolves() { const P = player, h = boss.h; if (!h.pool) return; const a = P.atk, set = a.wh || (a.wh = new Set());
-  for (const w of h.pool) if (w.on && w.st !== 'die' && !set.has(w)) { const pt = bladeTouch(P.A, { pos: w.W.pos }, 1.0, 1.5) || (dist2(P.pos, w.W.pos) < 1.9 && Math.abs(angDiff(P.yaw, Math.atan2(w.W.pos.x - P.pos.x, w.W.pos.z - P.pos.z))) < 1.0 ? w.W.pos : null); if (pt) { set.add(w); wolfHurt(w, a.def.dmg || 30, P.pos); } } }
+// ---- he fills his chest, and what comes out of him is the winter.  Close under his chin, or behind him, it does not reach.
+function hbreathAtk(dt, d, toP) {
+  const B = boss, P = player, v = B.av, IN = 1.1, OUT = 1.7, L = 11.5, HA = 0.36; B.atk.hit = true;
+  if (!v.s) { v.s = 1; v.tick = 0; play(B.A, 'Sword_Idle', { loop: true, fade: 0.3, speed: 0.4 }); sfx.whoosh(0.7, 520, 130, IN); sfx.smp(['creature_monster_01', 'creature_monster_04'], 0.7, 0.6); }
+  const head = B.A.bones.Head.getWorldPosition(new V3());
+  if (B.at < IN) { B.yaw = turn(B.yaw, toP, 5 * dt); B.windup = B.at / IN; // the air and the snow go into him
+    for (let i = 0; i < 3 * Q.parts; i++) { const a = B.yaw + rnd(-0.9, 0.9), r = rnd(3, 7); smoke.spawn(head.x + Math.sin(a) * r, head.y + rnd(-1.6, 0.4), head.z + Math.cos(a) * r, -Math.sin(a) * r * 2.3, rnd(-0.2, 0.6), -Math.cos(a) * r * 2.3, 0.42, rnd(0.2, 0.4), 0.85, 0.92, 1, 0.3, 0, 0, -0.5); } return; }
+  if (!v.out) { v.out = 1; startRoar(OUT); hHowl(0.9, 0.7); sfx.fire(0.7, OUT); sfx.whoosh(0.8, 200, 900, OUT); }
+  if (B.at > IN + OUT) { B.windup = 0; return B.at > IN + OUT + 0.6 ? true : undefined; }
+  B.yaw = turn(B.yaw, toP, 0.8 * dt); B.windup = 1; const f = fwdOf(B.yaw, new V3());
+  for (let i = 0; i < 9 * Q.parts; i++) { const a = B.yaw + rnd(-HA, HA) * 0.9, sp = rnd(13, 19), mist = i % 3 > 0; (mist ? smoke : fire).spawn(head.x + f.x * 0.6, head.y - 0.15, head.z + f.z * 0.6, Math.sin(a) * sp, -sp * head.y / rnd(6.5, 11), Math.cos(a) * sp, rnd(0.45, 0.7), mist ? rnd(0.5, 1.0) : rnd(0.05, 0.1), mist ? 0.82 : 0.6, mist ? 0.9 : 1.1, mist ? 1 : 2.2, mist ? 0.3 : 0.9, 0, 0.6, mist ? 2.4 : 0); }
+  if (Math.random() < 0.3) { const r = rnd(4, L), a = B.yaw + rnd(-HA, HA); hSpike(B.pos.x + Math.sin(a) * r, B.pos.z + Math.cos(a) * r, rnd(0.25, 0.55), 1.4, 0.6); } // and where it has passed the ice stands up in rime
+  v.tick -= dt; if (v.tick <= 0 && d > 2.0 && d < L && Math.abs(angDiff(B.yaw, toP)) < HA + 0.05 && P.y < 2) { v.tick = 0.3; if (hurtPlayer(B.atk.def.dmg * PH[B.phase].dmg, head, {})) useSt(30); }
+}
+// ---- the ones that are dead.  They are the same animals with the light coming through them, and they run straight.
+function ghostGet(size) { const h = boss.h; let g = h.ghosts.find(x => !x.on && x.size === size); if (!g) { g = { W: new Wolf(scene, assets.hunt.wolf, size, true), size }; h.ghosts.push(g); } g.on = true; g.a = 0; g.t = 0; g.hit = false; g.W.show(true); g.W.fade(0); g.W.pos.y = 0; return g; }
+function ghostMist(p, n, s = 1) { for (let i = 0; i < n * Q.parts; i++) fire.spawn(p.x + rnd(-0.6, 0.6) * s, p.y + rnd(0.1, 1.2) * s, p.z + rnd(-0.6, 0.6) * s, rnd(-0.8, 0.8), rnd(0.3, 1.8), rnd(-0.8, 0.8), rnd(0.4, 0.9), rnd(0.05, 0.12) * Math.sqrt(s), 0.5, 1.0, 2.2, 0.8, 0, 0.5); }
+function hspiritAtk(dt, d, toP) { // down on his haunches, his face to the ice, and he calls the ones that cannot come any other way
+  const B = boss, v = B.av; B.atk.hit = true; B.yaw = turn(B.yaw, toP, 2.5 * dt);
+  if (!v.s) { v.s = 1; const n = B.phase === 3 ? 3 : 2, gap = B.phase === 3 ? 0.62 : 0.78; play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.3 }); startRoar(1.5); hHowl(0.8, 1.25); sfx.howl(0.45, 1.4); sfx.smp(['spell_01', 'spell_02'], 0.6, 0.7);
+    const f = fwdOf(B.yaw, new V3()), off = [[-4.8, 0.6], [4.8, 0.6], [0, -3.4]], order = [0, 1, 2].slice(0, n).sort(() => Math.random() - 0.5);
+    for (let i = 0; i < n; i++) { const g = ghostGet(1.7); g.mode = 'runner'; g.st = 'form'; g.go = 1.3 + order[i] * gap; g.W.pos.set(B.pos.x + f.z * off[i][0] + f.x * off[i][1], 0, B.pos.z - f.x * off[i][0] + f.z * off[i][1]); g.W.yaw = B.yaw; g.W.play('idle_loop'); g.dmg = B.atk.def.dmg * PH[B.phase].dmg; ghostMist(g.W.pos, 20, 1.5); }
+    v.T = 1.3 + (n - 1) * gap + 0.45; }
+  if (B.at > v.T) return true;
+}
+function hgreatAtk(dt, d, toP) { // the first wolf he ever killed.  It stands up behind him as big as he is, and it comes down where you are
+  const B = boss, v = B.av; B.atk.hit = true; B.yaw = turn(B.yaw, toP, 2 * dt);
+  if (!v.s) { v.s = 1; warn(); play(B.A, 'Sword_Idle', { loop: true, fade: 0.3, speed: 0.45 }); startRoar(1.9); hHowl(1, 0.75); sfx.howl(0.6, 0.6); sfx.smp(['spell_01', 'spell_02'], 0.7, 0.5);
+    const g = ghostGet(3.3), f = fwdOf(B.yaw, new V3()), sd = Math.random() < 0.5 ? 1 : -1; g.mode = 'great'; g.st = 'form'; g.W.pos.set(B.pos.x - f.x * 2.2 + f.z * 2.6 * sd, 0, B.pos.z - f.z * 2.2 - f.x * 2.6 * sd); g.W.yaw = B.yaw; g.W.play('idle_loop'); g.dmg = B.atk.def.dmg * PH[B.phase].dmg; ghostMist(g.W.pos, 40, 3); }
+  if (B.at > 2.6) return true;
+}
+function hGhosts(dt) { const B = boss, P = player, h = B.h;
+  for (const g of h.ghosts) { if (!g.on) continue; const W = g.W, p = W.pos, dx = P.pos.x - p.x, dz = P.pos.z - p.z, dW = Math.hypot(dx, dz), toP = Math.atan2(dx, dz); g.t += dt;
+    if (g.st === 'fade') { g.a = Math.max(0, g.a - dt * 2.6); if (g.a <= 0) { g.on = false; W.show(false); } }
+    else if (g.mode === 'runner') {
+      if (g.st === 'form') { g.a = Math.min(0.5, g.a + dt * 1.2); W.yaw = turn(W.yaw, toP, 6 * dt); if (Math.random() < 0.3) ghostMist(p, 1, 1.2); if (g.t > g.go - 0.32) { g.st = 'set'; sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.6, 2.2); ghostMist(p, 14, 1.5); } }
+      else if (g.st === 'set') { g.a = Math.min(1, g.a + dt * 2.5); W.yaw = turn(W.yaw, Math.atan2(dx + h.pv.x * 0.2, dz + h.pv.z * 0.2), 12 * dt); p.x -= Math.sin(W.yaw) * 1.2 * dt; p.z -= Math.cos(W.yaw) * 1.2 * dt; // it sinks back and brightens: this is the warning
+        if (g.t > g.go) { g.st = 'run'; g.run = 0; W.play('run_loop', { speed: 1.9 }); sfx.whoosh(0.5, 300, 1400, 0.5); } }
+      else if (g.st === 'run') { const sp = 19; p.x += Math.sin(W.yaw) * sp * dt; p.z += Math.cos(W.yaw) * sp * dt; g.run += sp * dt; ghostMist(p, 2, 1.3);
+        if (!g.hit && dW < 1.45 && P.y < 1.4 && hurtPlayer(g.dmg, tmp2.copy(p).setY(1), {})) g.hit = true;
+        if (g.run > 30 || Math.hypot(p.x, p.z) > ARENA_R + 6) { g.st = 'fade'; g.t = 0; } } }
+    else if (g.mode === 'great') {
+      if (g.st === 'form') { g.a = Math.min(0.62, g.a + dt * 0.75); W.yaw = turn(W.yaw, toP, 5 * dt); if (Math.random() < 0.5) ghostMist(p, 2, 3);
+        if (g.t > 1.15) { g.st = 'leap'; g.t = 0; g.from = p.clone(); g.to = P.pos.clone().setY(0); const r = Math.hypot(g.to.x, g.to.z); if (r > ARENA_R) g.to.multiplyScalar(ARENA_R / r); W.yaw = Math.atan2(g.to.x - p.x, g.to.z - p.z); W.play('bite', { loop: false, restart: true, speed: 0.9 }); sfx.smp(['creature_roar_02', 'creature_roar_03'], 0.8, 1.5); sfx.whoosh(0.8, 120, 700, 0.9); } }
+      else if (g.st === 'leap') { const T = 0.9, k = Math.min(1, g.t / T); g.a = 0.62 + 0.38 * k; p.lerpVectors(g.from, g.to, k); p.y = Math.sin(k * Math.PI) * 3.6; ghostMist(p, 3, 3);
+        if (k >= 1) { p.y = 0; g.st = 'fade'; g.t = 0; const c = g.to; iceFx(c.clone()); shake(0.9, c); sfx.boom(1); sfx.iceCrack(0.8); snowBurst(c, 50, 9, 1.6); rings.ring(c, 0.5, 4.2, 0.45, [1.2, 1.7, 2.6], 0.9); ghostMist(c, 80, 4); // it comes down, and where it comes down the lake stands up in knives
+          for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283 + rnd(-0.2, 0.2), r = i % 2 ? rnd(2.6, 3.4) : rnd(1.2, 2.0); hSpike(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r, rnd(1.4, 2.6), 1.1, 1.3); }
+          if (Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < 3.7 && P.y < 1.6) hurtPlayer(g.dmg, c, { unb: true, knock: true }); } } }
+    W.fade(g.a * (0.85 + 0.15 * Math.sin(G.time * 17 + g.size))); W.update(dt); } }
+// ---- the pack.  They keep to the bank, all round the lake: they sit, they walk their bit of it, now and then one of them sings and another answers.
+// They do not come onto the ice unless he calls them; one or two come, straight at you, once, and go back to their places.
+function packInit() { const h = boss.h; if (h.pack) return; h.pack = []; const n = G.touch ? 5 : 8;
+  for (let i = 0; i < n; i++) { const a0 = -2.35 + 4.7 * (i + 0.5) / n + rnd(-0.1, 0.1); h.pack.push({ W: new Wolf(scene, assets.hunt.wolf, rnd(0.98, 1.16)), a0, a: a0, r: rnd(21.9, 23.8), need: i % 3 === 1 ? 1 : i % 3 === 0 ? 2 : 3, dir: Math.random() < 0.5 ? 1 : -1 }); } packReset(); }
+function packReset() { const h = boss.h; for (const w of h.pack) { w.a = w.a0; w.t = rnd(0, 4); w.T = rnd(3, 8); w.pace = Math.random() < 0.4; w.hw = rnd(5, 26); w.sub = ''; const W = w.W, p = W.pos; p.set(Math.sin(w.a) * w.r, 0, Math.cos(w.a) * w.r); p.y = shoreH(p.x, p.z); W.yaw = w.a + Math.PI; W.howl = 0; if (w.need === 1) { w.st = 'post'; W.show(true); W.play('idle_loop'); } else { w.st = 'hide'; W.show(false); } } }
+function packHowl(t0, t1) { for (const w of boss.h.pack) if (w.st === 'post') w.hw = rnd(t0, t1); }
+function packSend(n) { const B = boss, P = player, h = B.h, toB = Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z); // only ones you can see coming without turning your back on him
+  const c = h.pack.filter(w => w.st === 'post' || w.st === 'howl').map(w => ({ w, k: angDiff(toB, Math.atan2(w.W.pos.x - P.pos.x, w.W.pos.z - P.pos.z)) })).filter(o => Math.abs(o.k) > 0.2 && Math.abs(o.k) < 1.5).sort((a, b) => Math.abs(a.k) - Math.abs(b.k));
+  const pick = []; if (c.length) pick.push(c[0]); if (n > 1) { const o = c.find(q => q !== c[0] && Math.sign(q.k) !== Math.sign(c[0].k)) || c[1]; if (o) pick.push(o); }
+  let delay = 0.25; for (const o of pick) { const w = o.w; w.st = 'hunt'; w.sub = 'wait'; w.t = 0; w.delay = delay; delay += rnd(1.6, 2.0); w.hitP = false; } }
+function packYelp(w, from) { const p = w.W.pos; if (w.st !== 'hunt') return; tmp3.set(p.x - from.x, 0, p.z - from.z).normalize(); blood(tmp2.copy(p).setY(0.8).clone(), 14, tmp3); sfx.hit(0.6); sfx.smp(['creature_hurt_01', 'creature_hurt_02'], 0.6, 1.7); G.hitstop = Math.max(G.hitstop, 0.05); p.y = 0; w.st = 'come'; w.t = 0; w.W.yaw = Math.atan2(tmp3.x, tmp3.z); } // cut, it has had enough: back to the bank
+function packTick(dt) {
+  const B = boss, P = player, h = B.h, quiet = !!G.cine || B.state === 'sleep' || B.state === 'intro' || !B.alive;
+  for (const w of h.pack) { if (w.st === 'gone') continue; const W = w.W, p = W.pos; w.t += dt;
+    const go = (yaw, sp, tk = 6) => { W.yaw = turn(W.yaw, yaw, tk * dt); p.x += Math.sin(W.yaw) * sp * dt; p.z += Math.cos(W.yaw) * sp * dt; p.y = Math.hypot(p.x, p.z) > 19.8 ? shoreH(p.x, p.z) : 0; }, px = Math.sin(w.a) * w.r, pz = Math.cos(w.a) * w.r;
+    if (w.st === 'hide') { if (B.alive && B.phase >= w.need) { w.st = 'come'; W.show(true); w.a = w.a0; p.set(Math.sin(w.a0) * (w.r + 11), 0, Math.cos(w.a0) * (w.r + 11)); W.yaw = w.a0 + Math.PI; } else continue; }
+    let up = 0;
+    if (w.st === 'come') { const dx = px - p.x, dz = pz - p.z, dd = Math.hypot(dx, dz), far = dd > 4.5; go(Math.atan2(dx, dz), far ? 8.5 : 2.6, 5); W.play(far ? 'run_loop' : 'walk_loop', { speed: far ? 1.2 : 1.05 }); if (dd < 0.5) { w.st = 'post'; w.t = 0; w.T = rnd(3, 8); w.pace = false; } }
+    else if (w.st === 'post') {
+      if (w.pace) { const ta = w.a0 + w.dir * 0.17, da = Math.sign(ta - w.a) * (1.15 / w.r) * dt; w.a += da; const nx = Math.sin(w.a) * w.r, nz = Math.cos(w.a) * w.r; W.yaw = turn(W.yaw, Math.atan2(nx - p.x, nz - p.z), 4 * dt); p.set(nx, shoreH(nx, nz), nz); W.play('walk_loop', { speed: 0.95 }); if (Math.abs(ta - w.a) < 0.012) w.dir *= -1; }
+      else { W.yaw = turn(W.yaw, Math.atan2(P.pos.x - p.x, P.pos.z - p.z), 2 * dt); W.play('idle_loop'); } // they watch
+      if (w.t > w.T) { w.t = 0; w.T = rnd(4, 9); w.pace = !w.pace; }
+      if (!quiet) w.hw -= dt; if (w.hw <= 0) { w.st = 'howl'; w.t = 0; w.hw = rnd(16, 38); W.play('idle_loop'); sfx.howl(clamp(0.5 - Math.hypot(P.pos.x - p.x, P.pos.z - p.z) * 0.011, 0.1, 0.4), rnd(0.85, 1.25)); if (Math.random() < 0.6) { const o = h.pack[Math.random() * h.pack.length | 0]; if (o.st === 'post') o.hw = Math.min(o.hw, rnd(1.0, 2.2)); } } }
+    else if (w.st === 'howl') { up = ease(w.t / 0.5) * ease((2.8 - w.t) / 0.6); if (w.t > 2.8) { w.st = 'post'; w.t = 0; w.T = rnd(2, 6); } }
+    else if (w.st === 'hunt') { const dx = P.pos.x - p.x, dz = P.pos.z - p.z, dW = Math.hypot(dx, dz), toP = Math.atan2(dx, dz);
+      if (!B.alive || P.state === 'dead' || G.cine) { w.st = 'come'; p.y = 0; }
+      else if (w.sub === 'wait') { W.yaw = turn(W.yaw, toP, 5 * dt); W.play('idle_loop'); if (w.t > w.delay) { w.sub = 'run'; w.t = 0; sfx.smp(['creature_monster_02', 'creature_monster_03'], clamp(1 - dW * 0.03, 0.3, 0.8), 1.7); } }
+      else if (w.sub === 'run') { go(toP, 10.5, 5); W.play('run_loop', { speed: 1.35 }); if (Math.random() < 0.5 && p.y === 0) snowBurst(p, 1, 1.5);
+        if (dW < 6.2) { w.sub = 'lunge'; w.t = 0; w.go = 0; w.L = dW + 3.4; W.yaw = toP; W.play('bite', { loop: false, restart: true, speed: 1.3 }); sfx.smp(['creature_monster_02', 'creature_monster_03'], 0.7, 2.0); } }
+      else if (w.sub === 'lunge') { const sp = 14.5; p.x += Math.sin(W.yaw) * sp * dt; p.z += Math.cos(W.yaw) * sp * dt; w.go += sp * dt; p.y = Math.sin(clamp(w.go / w.L, 0, 1) * Math.PI) * 0.5; if (Math.random() < 0.5) snowBurst(p, 1, 1.5);
+        if (!w.hitP && dW < 1.35 && P.y < 1.0) { const par = G.stat.parry; if (hurtPlayer(10 * PH[B.phase].dmg, tmp2.copy(p).setY(0.9), {})) { w.hitP = true; if (G.stat.parry > par) packYelp(w, P.pos); } }
+        if (w.st === 'hunt' && w.go >= w.L) { w.st = 'come'; w.t = 0; p.y = 0; } } }
+    else if (w.st === 'mourn') { W.yaw = turn(W.yaw, Math.atan2(B.pos.x - p.x, B.pos.z - p.z), 3 * dt); W.play('idle_loop'); if (!w.hd && w.t > w.hT) { w.hd = 1; sfx.howl(clamp(0.5 - Math.hypot(P.pos.x - p.x, P.pos.z - p.z) * 0.011, 0.1, 0.4), rnd(0.7, 1.0)); } if (w.hd) up = ease((w.t - w.hT) / 0.5) * ease((w.hT + 2.8 - w.t) / 0.6); if (w.t > w.T) { w.st = 'leave'; w.t = 0; } }
+    else if (w.st === 'leave') { go(Math.atan2(p.x, p.z), 2.4, 3); W.play('walk_loop', { speed: 1.0 }); if (Math.hypot(p.x, p.z) > w.r + 13) { w.st = 'gone'; W.show(false); } } // one by one they turn and go back into the trees
+    W.howl += (up - W.howl) * Math.min(1, 10 * dt); W.update(dt); } }
+function hBladeVsWolves() { const P = player, h = boss.h; if (!h.pack) return; const a = P.atk, set = a.wh || (a.wh = new Set());
+  for (const w of h.pack) if (w.st === 'hunt' && w.sub !== 'wait' && !set.has(w)) { const pt = bladeTouch(P.A, { pos: w.W.pos }, 1.0, 1.5) || (dist2(P.pos, w.W.pos) < 1.9 && Math.abs(angDiff(P.yaw, Math.atan2(w.W.pos.x - P.pos.x, w.W.pos.z - P.pos.z))) < 1.0 ? w.W.pos : null); if (pt) { set.add(w); packYelp(w, P.pos); } } }
 // ---- how he carries himself between blows
 function huntIdle(dt, d, toP, ph) {
   const B = boss, P = player, h = B.h, feral = B.phase >= 2;
@@ -1605,19 +1701,21 @@ function huntTick(dt) {
   if (!throwing) { if (h.off) hOffhand(false); if (h.jh.visible) h.jh.visible = false; }
   if (h.lh && h.off) { h.lh.scale.copy(B.A.sword.group.scale); B.A.bones.LeftHand.getWorldQuaternion(_q2); h.lh.quaternion.copy(_q2).invert().multiply(_q1.setFromUnitVectors(tmp3.set(0, 1, 0), tmp2.set(Math.sin(B.yaw) * 0.16, 1, Math.cos(B.yaw) * 0.16).normalize())); }
   if (h.javT > 0) { h.javT -= dt; if (h.javT <= 0) for (const j of h.parts.jav) j.visible = true; }
-  h.howlCd -= dt; hShots(dt); hTraps(dt); hWolves(dt);
-  if (!(B.state === 'atk' && B.atk && B.atk.def.custom === hpounceAtk)) h.low = 0;
+  h.howlCd -= dt; hShots(dt); hTraps(dt); packTick(dt); hGhosts(dt); hSpikes(dt); hWaves(dt); hLines(dt);
+  for (const q of world.holes) if (!q.isOpen && Math.random() < dt * 2.4) { sfx.iceCrack(clamp(0.5 - dist2(P.pos, q) * 0.02, 0.12, 0.45)); const a = rnd(0, 6.28), r = rnd(0, q.r); snowBurst(tmp2.set(q.x + Math.sin(a) * r, 0, q.z + Math.cos(a) * r), 3, 1.6); } // ice that is going: it ticks and smokes before it gives
+  { const vn = B.alive && B.state === 'atk' && B.atk && B.atk.def.custom === hvanishAtk, tr = B.state === 'trans' && B.transTo === 3; if (!vn && !tr) h.stormT = 0; }
+  if (!(B.state === 'atk' && B.atk && (B.atk.def.custom === hpounceAtk || B.atk.def.custom === hquakeAtk))) h.low = 0;
   const hun = !B.alive || B.state === 'stun' || B.state === 'down' ? 0 : B.state === 'trans' ? (B.transTo === 2 ? ease((B.t - 5.6) / 2) * 0.15 : 0.15) : B.phase >= 2 ? 0.15 + h.low * 0.5 : h.low * 0.6;
   B.hunch = (B.hunch || 0) + (hun - (B.hunch || 0)) * (1 - Math.exp(-6 * dt));
   { const up = B.alive && B.phase >= 2 && (B.state === 'idle' || B.state === 'atk') && !B.hidden ? 1 : 0; h.eye = (h.eye || 0) + (up - (h.eye || 0)) * (1 - Math.exp(-5 * dt)); if (h.eye > 0.01) { const ax = tmp3.set(1, 0, 0); B.A.bones.Neck.quaternion.multiply(_q1.setFromAxisAngle(ax, -0.24 * h.eye)); B.A.bones.Head.quaternion.multiply(_q1.setFromAxisAngle(ax, -0.3 * h.eye)); } } // bent low, but his eyes stay on you
   { const f = h.frost, F = h.parts.F, w = tmp3.set(0.86, 0.9, 0.96); F.lock.color.copy(h.col.lock).lerp(_hc.setRGB(w.x * 1.5, w.y * 1.5, w.z * 1.5), f * 0.6); F.mat.color.copy(h.col.mat).lerp(_hc.setRGB(1.5, 1.6, 1.75), f * 0.55); F.matD.color.copy(h.col.matD).lerp(_hc.setRGB(1.5, 1.6, 1.75), f * 0.55);
     const ft = B.alive && (B.phase === 3 || (B.state === 'trans' && B.transTo === 3 && B.t > 2)) ? 1 : 0; h.frost += (ft - h.frost) * (1 - Math.exp(-0.5 * dt)); }
-  world.storm += (h.stormT - world.storm) * (1 - Math.exp(-0.7 * dt));
+  world.storm += (h.stormT - world.storm) * (1 - Math.exp(-(h.stormT > world.storm ? 2.4 : 0.9) * dt)); // the white comes in fast and goes out slower, and it never stays
   if (B.phase === 3 && B.alive && !B.hidden && Math.random() < 0.5 * Q.parts) { const b = B.A.bones[['Spine2', 'Head', 'LeftArm', 'RightArm'][Math.random() * 4 | 0]].getWorldPosition(tmp2); smoke.spawn(b.x + rnd(-0.3, 0.3), b.y + rnd(-0.2, 0.4), b.z + rnd(-0.3, 0.3), world.wind.x * 2.5, rnd(0.1, 0.6), world.wind.z * 2.5, rnd(0.6, 1.2), rnd(0.3, 0.6), 0.85, 0.9, 0.98, 0.22, 0, 0.3, 1.6); } // the storm tears the breath and the rime off him
   { const hl = world.inHole(P.pos.x, P.pos.z); h.wet -= dt; if (hl && P.y < 0.5 && !P.iframe && P.state !== 'dead' && h.wet <= 0) { h.wet = 0.8; P.hp -= 14; useSt(45); ctext('冰　水', 'bad'); sfx.splash(0.5); for (let i = 0; i < 16; i++) fire.spawn(P.pos.x + rnd(-0.4, 0.4), 0.1, P.pos.z + rnd(-0.4, 0.4), rnd(-1.5, 1.5), rnd(2, 5), rnd(-1.5, 1.5), rnd(0.4, 0.8), rnd(0.03, 0.06), 0.9, 1, 1.2, 0.8, 14, 0.3); if (P.hp <= 0) killPlayer(); } }
 }
-function huntClear() { const B = boss, h = B.h; if (!h || !h.ready) return; for (const s of h.shots) hShotGone(s); h.shots.length = 0; for (const t of h.traps) scene.remove(t.g); h.traps.length = 0; if (h.axeAir) { h.axeAir = false; if (B.alive) hSetWeapon('axe'); } }
-function huntReset() { const B = boss, h = B.h; hInit(); huntClear(); for (const s of h.stuck) hShotGone(s); h.stuck.length = 0; for (const p of h.props) scene.remove(p); h.props.length = 0; for (const w of h.pool) { w.on = false; w.W.show(false); }
+function huntClear() { const B = boss, h = B.h; if (!h || !h.ready) return; for (const s of h.shots) hShotGone(s); h.shots.length = 0; for (const t of h.traps) scene.remove(t.g); h.traps.length = 0; if (h.axeAir) { h.axeAir = false; if (B.alive) hSetWeapon('axe'); } h.waves.length = 0; h.lines.length = 0; for (const g of h.ghosts) if (g.on && g.st !== 'fade') { g.st = 'fade'; g.t = 0; } }
+function huntReset() { const B = boss, h = B.h; hInit(); huntClear(); for (const s of h.stuck) hShotGone(s); h.stuck.length = 0; for (const p of h.props) scene.remove(p); h.props.length = 0; packReset(); for (const g of h.ghosts) { g.on = false; g.W.show(false); } for (const q of h.spikes) { q.on = false; q.m.visible = false; }
   world.clearHoles(); world.storm = 0; h.stormT = 0; h.frost = 0; h.drawn = false; h.howlCd = 0; h.gap = 0; h.low = 0; h.bk = false; B.hunch = 0; hOffhand(false); hSetWeapon('spear'); for (const j of h.parts.jav) j.visible = true; h.javT = 0; }
 // ---- the changes.  No fire and no light: a man putting down one tool and taking up another, and then the weather taking his side.
 function huntTrans(dt, toP) {
@@ -1629,30 +1727,29 @@ function huntTrans(dt, toP) {
     once('reach', 2.9, () => { play(B.A, 'OverhandThrow', { fade: 0.45, speed: 0.42 }); sfx.smp(['cloth', 'chainmail'], 0.7, 0.7); });                 // his hand goes back over his shoulder
     once('draw', 3.75, () => { h.drawn = true; hSetWeapon('axe'); B.A.cur.timeScale = 0.25; sfx.smp(['metal_01', 'metal_03'], 0.7, 0.6); sfx.glint(); });        // and comes away with the axe
     once('stand', 4.4, () => play(B.A, 'Sword_Idle', { loop: true, fade: 0.5, speed: 0.5 }));
-    once('wolves', tl.roar + 1.4, () => { wolfSpawn(); wolfSpawn(); hHowl(0.4, 1.5); });
+    once('wolves', tl.roar + 1.4, () => packHowl(0.3, 2.2)); // and from the trees all round the lake, they answer
     once('low', 6.6, () => play(B.A, 'Zombie_Idle_Loop', { loop: true, fade: 1.0 }));
   } else {
     once('wind', 0.6, () => { h.stormT = 1; world.setMood(3); sfx.whoosh(0.9, 60, 240, 4.5); });
     once('rise', 1.6, () => play(B.A, 'Sword_Idle', { loop: true, fade: 1.2, speed: 0.45 }));
     if (t > 1 && t < tl.roar + 2 && Math.random() < 0.9) { const a = rnd(0, 6.28), r = rnd(5, 12); smoke.spawn(B.pos.x + Math.sin(a) * r, rnd(0.2, 4), B.pos.z + Math.cos(a) * r, -Math.sin(a) * r * 0.9 + Math.cos(a) * 5, rnd(-0.3, 0.6), -Math.cos(a) * r * 0.9 - Math.sin(a) * 5, rnd(0.8, 1.4), rnd(0.6, 1.3), 0.85, 0.9, 0.98, 0.3, 0, 0.4, 1.5); } // the snow comes in round him and stays
-    once('wolves', tl.roar + 1.2, () => { let n = 3 - h.pool.filter(w => w.on && w.st !== 'die').length; while (n-- > 0) wolfSpawn(); hHowl(0.4, 1.5); });
+    once('wolves', tl.roar + 1.2, () => packHowl(0.2, 2.0));
     once('low', 6.2, () => play(B.A, 'Zombie_Idle_Loop', { loop: true, fade: 1.0 }));
   }
   G.trauma = Math.max(G.trauma, 0.04 + 0.06 * clamp(t / tl.roar, 0, 1));
   if (!B.roared && t > tl.roar) {
     B.roared = true; B.phase = to; const np = PH[to]; B.maxHp = np.hp; B.hpFill = true; B.posture = 0; startRoar(2.8); hHowl(1, to === 3 ? 0.8 : 1); sfx.smp(to === 3 ? 'creature_roar_03' : 'creature_roar_01', 1, 0.6); sfx.boom(0.8); sfx.setPhase(to); world.setMood(to); world.flare = 1; h.howlCd = 20;
-    if (to === 2) h.stormT = 0.3; shake(0.8); snowBurst(B.pos, 70, 11); for (const b of world.braziers) b.pop = 1;
+    shake(0.8); snowBurst(B.pos, 70, 11); for (const b of world.braziers) b.pop = 1;
     const pd = dist2(B.pos, P.pos); if (pd < 12 && P.state !== 'dead') { tmp.subVectors(P.pos, B.pos).setY(0).normalize(); P.imp.addScaledVector(tmp, 12); }
     $('bn').textContent = np.name; $('bsub').textContent = np.sub; updatePips(); banner(np.name, 'phase', np.sub, 3.6);
   }
   if (B.hpFill) B.hp = Math.min(B.maxHp, B.hp + B.maxHp * dt / 2);
-  if (t > tl.dur) { B.hpFill = false; B.hp = B.maxHp; setMorphPhase(to); setB('idle'); faceOff(); }
+  if (t > tl.dur) { B.hpFill = false; B.hp = B.maxHp; h.stormT = 0; setMorphPhase(to); setB('idle'); faceOff(); }
 }
 function huntDeath(t, dt, once) { // the axe goes out of his hand; he calls once more and is not answered the way he wants; the wolves watch him fall, and go; the storm goes with them
   const B = boss, h = B.h;
-  once('drop', 1.3, () => { if (h.axeAir) huntClear(); dropGlaive(); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.9, speed: 0.5 }); sfx.smp(['giant_02', 'giant_04'], 0.8, 0.5); for (const w of h.pool) if (w.on && w.st !== 'die') { w.st = 'mourn'; w.t = 0; w.T = rnd(5.4, 6.6); } });
+  once('drop', 1.3, () => { if (h.axeAir) huntClear(); dropGlaive(); play(B.A, 'Crouch_Idle_Loop', { loop: true, fade: 0.9, speed: 0.5 }); sfx.smp(['giant_02', 'giant_04'], 0.8, 0.5); for (const w of h.pack) if (w.st !== 'hide' && w.st !== 'gone') { w.st = 'mourn'; w.t = 0; w.hd = 0; w.hT = rnd(1.9, 3.8); w.T = rnd(6.4, 8.0); w.W.pos.y = Math.hypot(w.W.pos.x, w.W.pos.z) > 19.6 ? w.W.pos.y : 0; } });
   once('howl', 3.1, () => { startRoar(2.6); hHowl(0.7, 0.85); });
-  once('answer', 5.0, () => hHowl(0.3, 1.5));
   once('calm', 5.6, () => { h.stormT = 0; world.setMood(1); });
   once('fall', 6.3, () => { play(B.A, 'Death01', { fade: 0.5, speed: 0.55 }); });
   once('thud', 7.5, () => { snowBurst(B.pos, 40, 5); sfx.boom(0.5); shake(0.3); });
@@ -1673,12 +1770,17 @@ Object.assign(BATK, {
   hpounce: { who: 'h', custom: hpounceAtk, steel: true, dmg: 28, knock: true, minD: 4, maxD: 14, w: 2.8, ph: [2, 3] },
   hrush: { who: 'h', custom: hrushAtk, steel: true, dmg: 20, minD: 5, maxD: 16, w: 2.4, ph: [2, 3] },
   haxe: { who: 'h', custom: hjavAtk, axe: true, dmg: 17, minD: 6, maxD: 30, w: 2.0, ph: [2, 3], ok: () => !boss.h.axeAir },
-  hhowl: { who: 'h', custom: hhowlAtk, dmg: 0, minD: 0, maxD: 40, w: 4.0, ph: [2, 3], ok: () => boss.h.howlCd <= 0 && boss.h.pool.filter(w => w.on && w.st !== 'die').length < (boss.phase === 3 ? 3 : 2) },
-  hfrenzy: { who: 'h', custom: hfrenzyAtk, steel: true, dmg: 18, minD: 0, maxD: 7, w: 2.6, ph: [3] },
-  hbreak: { who: 'h', custom: hbreakAtk, steel: true, dmg: 30, unb: true, knock: true, minD: 0, maxD: 8, w: 2.0, ph: [3] },
-  hvanish: { who: 'h', custom: hvanishAtk, dmg: 25, minD: 0, maxD: 40, w: 2.6, ph: [3] }
+  hcall: { who: 'h', custom: hcallAtk, dmg: 0, minD: 0, maxD: 40, w: 2.6, ph: [2, 3], ok: () => boss.h.howlCd <= 0 && !boss.h.pack.some(w => w.st === 'hunt') },
+  hspirit: { who: 'h', custom: hspiritAtk, dmg: 15, minD: 0, maxD: 40, w: 2.6, ph: [2, 3], ok: () => !boss.h.ghosts.some(g => g.on) },
+  hquake: { who: 'h', custom: hquakeAtk, steel: true, dmg: 27, knock: true, minD: 3, maxD: 13, w: 2.4, ph: [2, 3] },
+  hfrenzy: { who: 'h', custom: hfrenzyAtk, steel: true, dmg: 20, minD: 0, maxD: 7, w: 2.4, ph: [3] },
+  hbreak: { who: 'h', custom: hbreakAtk, steel: true, dmg: 30, unb: true, knock: true, minD: 0, maxD: 8, w: 2.2, ph: [3], ok: () => world.holes.length < 3 },
+  hvanish: { who: 'h', custom: hvanishAtk, dmg: 25, minD: 0, maxD: 40, w: 2.2, ph: [3] },
+  hbreath: { who: 'h', custom: hbreathAtk, dmg: 6, minD: 2.5, maxD: 12, w: 2.4, ph: [3] },
+  hspikes: { who: 'h', custom: hspikesAtk, dmg: 22, minD: 2, maxD: 22, w: 2.6, ph: [3] },
+  hgreat: { who: 'h', custom: hgreatAtk, dmg: 24, unb: true, minD: 0, maxD: 40, w: 2.0, ph: [3], ok: () => !boss.h.ghosts.some(g => g.on) }
 });
-Object.assign(MOVE, { hthrust: ['長矛突刺', 0], hpoke: ['刺　掃', 0], hsweep: ['橫掃二連', 0], hback: ['退步突刺', 0], hbutt: ['肘擊重劈', 0], hjav: ['投　矛', 0], hjav3: ['三連投矛', 0], htrap: ['佈置獸夾', 1], hchop: ['劈顱連環', 0], hcleave: ['橫　劈', 0], hclaw: ['爪擊連打', 0], hpounce: ['撲　擊', 0], hrush: ['繞背突襲', 0], haxe: ['迴旋飛斧', 0], hhowl: ['喚　狼', 0], hfrenzy: ['狂亂連斬', 0], hbreak: ['碎　冰', 1], hvanish: ['雪隱突襲', 0] });
+Object.assign(MOVE, { hthrust: ['長矛突刺', 0], hpoke: ['刺　掃', 0], hsweep: ['橫掃二連', 0], hback: ['退步突刺', 0], hbutt: ['肘擊重劈', 0], hjav: ['投　矛', 0], hjav3: ['三連投矛', 0], htrap: ['佈置獸夾', 1], hchop: ['劈顱連環', 0], hcleave: ['橫　劈', 0], hclaw: ['爪擊連打', 0], hpounce: ['撲　擊', 0], hrush: ['繞背突襲', 0], haxe: ['迴旋飛斧', 0], hcall: ['喚狼突襲', 0], hspirit: ['獸靈奔襲', 0], hquake: ['震冰躍擊', 0], hfrenzy: ['狂亂連斬', 0], hbreak: ['碎　冰', 1], hvanish: ['風雪突襲', 0], hbreath: ['霜　息', 0], hspikes: ['冰棘裂地', 0], hgreat: ['巨靈狼・霜降', 1] });
 
 // He is at his fire when you come out of the trees.  He hears you before he sees you; he does not hurry.
 function introCineHunt() {

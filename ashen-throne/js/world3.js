@@ -177,18 +177,26 @@ export function buildTundra(scene, H, Q, fire, smoke) {
 
   // ---------- broken ice: holes of black water opened in the last phase ----------
   const holeMat = new THREE.MeshBasicMaterial({ color: 0x020507, fog: false }), lipMat = new THREE.MeshStandardMaterial({ color: 0xb4cbd4, roughness: 0.55, envMapIntensity: 0.5 }), shardMat = new THREE.MeshPhysicalMaterial({ color: 0x6f8e9c, roughness: 0.3, transmission: 0, envMapIntensity: 1.0, clearcoat: 1, clearcoatRoughness: 0.15, transparent: true, opacity: 0.88 });
-  W.breakIce = (x, z, r) => { const g = new THREE.Group(); g.position.set(x, 0, z); const n = 18, shape = new THREE.Shape(); for (let i = 0; i <= n; i++) { const a = i / n * 6.283, rr = r * (0.82 + 0.3 * hash(i % n * 7.3, x + z)); i ? shape.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : shape.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-    const w = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), holeMat); w.position.y = 0.012; g.add(w); const lip = new THREE.Mesh(w.geometry, lipMat); lip.scale.set(1.07, 1, 1.07); lip.position.y = 0.006; lip.receiveShadow = true; g.add(lip); /* the white broken edge of the sheet round the black water */ const shards = [];
-    for (let i = 0; i < 5 + r; i++) { const a = rnd(0, 6.283), rr = rnd(0.25, 0.88) * r, s = rnd(0.16, 0.42) * Math.min(1.4, r * 0.5), m = new THREE.Mesh(new THREE.CylinderGeometry(s, s * rnd(0.7, 1), 0.1, 5 + (i % 3)), shardMat); m.position.set(Math.cos(a) * rr, 0.0, Math.sin(a) * rr); m.rotation.set(rnd(-0.25, 0.25), rnd(0, 6), rnd(-0.25, 0.25)); m.castShadow = true; g.add(m); shards.push({ m, ph: rnd(0, 6), y: m.position.y, rx: m.rotation.x, rz: m.rotation.z }); }
-    scene.add(g); const hole = { x, z, r, g, shards, t: 0 }; W.holes.push(hole); return hole; };
-  W.clearHoles = () => { for (const h of W.holes) { scene.remove(h.g); h.g.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); } W.holes.length = 0; };
-  W.inHole = (x, z) => { for (const h of W.holes) if (Math.hypot(x - h.x, z - h.z) < h.r * 0.86) return h; return null; };
+  const crackTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.translate(128, 128); g.lineCap = 'round';
+    const line = (a, r0, r1, w) => { g.beginPath(); let x = Math.cos(a) * r0, y = Math.sin(a) * r0; g.moveTo(x, y); for (let r = r0; r < r1; r += 9) { a += rnd(-0.22, 0.22); x = Math.cos(a) * (r + 9); y = Math.sin(a) * (r + 9); g.lineTo(x, y); if (Math.random() < 0.2 && w > 1) line(a + rnd(-0.9, 0.9), r + 9, Math.min(r1, r + rnd(20, 50)), w * 0.55); } g.lineWidth = w; g.stroke(); };
+    g.strokeStyle = 'rgba(225,245,255,0.95)'; for (let i = 0; i < 13; i++) line(i / 13 * 6.283 + rnd(-0.15, 0.15), rnd(0, 10), rnd(92, 124), rnd(1.6, 3.2));
+    g.strokeStyle = 'rgba(200,230,250,0.7)'; g.lineWidth = 1.5; for (let i = 0; i < 16; i++) { const r = rnd(22, 112), a0 = rnd(0, 6.283); g.beginPath(); g.arc(rnd(-4, 4), rnd(-4, 4), r, a0, a0 + rnd(0.3, 0.9)); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  // the ice does not open at once: it stars and groans for `delay` seconds first, and only then is it water.  W.onBreak(hole) is called when it goes.
+  W.breakIce = (x, z, r, delay = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); const n = 18, shape = new THREE.Shape(); for (let i = 0; i <= n; i++) { const a = i / n * 6.283, rr = r * (0.82 + 0.3 * hash(i % n * 7.3, x + z)); i ? shape.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : shape.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    const open = new THREE.Group(); g.add(open); const w = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), holeMat); w.position.y = 0.012; open.add(w); const lip = new THREE.Mesh(w.geometry, lipMat); lip.scale.set(1.07, 1, 1.07); lip.position.y = 0.006; lip.receiveShadow = true; open.add(lip); /* the white broken edge of the sheet round the black water */ const shards = [];
+    for (let i = 0; i < 5 + r; i++) { const a = rnd(0, 6.283), rr = rnd(0.25, 0.88) * r, s = rnd(0.16, 0.42) * Math.min(1.4, r * 0.5), m = new THREE.Mesh(new THREE.CylinderGeometry(s, s * rnd(0.7, 1), 0.1, 5 + (i % 3)), shardMat); m.position.set(Math.cos(a) * rr, 0.0, Math.sin(a) * rr); m.rotation.set(rnd(-0.25, 0.25), rnd(0, 6), rnd(-0.25, 0.25)); m.castShadow = true; open.add(m); shards.push({ m, ph: rnd(0, 6), y: m.position.y, rx: m.rotation.x, rz: m.rotation.z }); }
+    const ck = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.5, r * 2.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: crackTex, color: new THREE.Color(1.3, 1.7, 2.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); ck.position.y = 0.02; ck.rotation.y = rnd(0, 6.283); g.add(ck);
+    open.visible = delay <= 0; scene.add(g); const hole = { x, z, r, g, open, ck, shards, t: 0, wait: delay, T: Math.max(delay, 0.01), isOpen: delay <= 0 }; W.holes.push(hole); return hole; };
+  W.clearHoles = () => { for (const h of W.holes) { scene.remove(h.g); h.g.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); h.ck.material.dispose(); } W.holes.length = 0; };
+  W.inHole = (x, z) => { for (const h of W.holes) if (h.isOpen && Math.hypot(x - h.x, z - h.z) < h.r * 0.86) return h; return null; };
+  W.onCrack = (x, z) => { for (const h of W.holes) if (!h.isOpen && Math.hypot(x - h.x, z - h.z) < h.r) return h; return null; };
 
   // ---------- moods: the day going, and the weather coming in ----------
   const MOODS = {
     1: { fog: 0x8794a4, sun: 0xffc9a0, sunI: 2.4, hemi: 0x7f95b8, hemiI: 0.95, fire: [3.4, 1.3, 0.3], light: 0xff8a3a, card: 0xaab8c8, dens: 0.011, tint: [1, 1, 1], haze: 0.0, snow: 0.38, wind: 1, fill: 0.55 },
     2: { fog: 0x5d6b80, sun: 0xd98f78, sunI: 1.35, hemi: 0x5e749c, hemiI: 0.8, fire: [3.6, 1.15, 0.22], light: 0xff7a2e, card: 0x8698b4, dens: 0.019, tint: [0.62, 0.66, 0.78], haze: 0.22, snow: 0.7, wind: 2.2, fill: 0.5 },
-    3: { fog: 0x525c6a, sun: 0x9aa6c0, sunI: 0.75, hemi: 0x6f7f9a, hemiI: 0.9, fire: [3.0, 0.9, 0.2], light: 0xff6a22, card: 0x9aa6b8, dens: 0.046, tint: [0.4, 0.44, 0.52], haze: 0.7, snow: 1, wind: 5, fill: 0.5 }
+    3: { fog: 0x525c6a, sun: 0x9aa6c0, sunI: 1.0, hemi: 0x6f7f9a, hemiI: 0.95, fire: [3.0, 0.9, 0.2], light: 0xff6a22, card: 0x9aa6b8, dens: 0.021, tint: [0.46, 0.5, 0.6], haze: 0.35, snow: 0.82, wind: 3.4, fill: 0.55 }
   };
   const keys = ['fog', 'sun', 'hemi', 'light', 'card'], cur = { fire: [0, 0, 0], tint: [1, 1, 1], sunI: 0, hemiI: 0, dens: 0, haze: 0, snow: 0, wind: 1, fill: 0.5 }, tgt = {}; for (const k of keys) { cur[k] = new THREE.Color(); tgt[k] = new THREE.Color(); }
   let mood = MOODS[1]; const NUM = ['sunI', 'hemiI', 'dens', 'haze', 'snow', 'wind', 'fill'];
@@ -198,13 +206,13 @@ export function buildTundra(scene, H, Q, fire, smoke) {
   W.update = (dt, quality) => {
     W.t += dt; const k = 1 - Math.exp(-0.9 * dt); W.fireNow = cur.fire;
     for (const c of keys) cur[c].lerp(tgt[c], k); for (let i = 0; i < 3; i++) { cur.fire[i] += (mood.fire[i] - cur.fire[i]) * k; cur.tint[i] += (mood.tint[i] - cur.tint[i]) * k; } for (const n of NUM) cur[n] += (mood[n] - cur[n]) * k;
-    const gust = 0.5 + 0.5 * Math.sin(W.t * 0.37) * Math.sin(W.t * 0.23 + 1), st = clamp(W.storm, 0, 1), dens = cur.dens * (1 + st * 1.6) * (1 + 0.12 * gust * cur.wind / 5);
+    const gust = 0.5 + 0.5 * Math.sin(W.t * 0.37) * Math.sin(W.t * 0.23 + 1), st = clamp(W.storm, 0, 1), dens = cur.dens * (1 + st * 2.6) * (1 + 0.12 * gust * cur.wind / 5);
     scene.fog.color.copy(cur.fog); scene.fog.density = dens; if (scene.background && scene.background.isColor) scene.background.copy(cur.fog);
     skyMat.uniforms.uTint.value.setRGB(cur.tint[0], cur.tint[1], cur.tint[2]); skyMat.uniforms.uFog.value.copy(cur.fog); skyMat.uniforms.uHaze.value = clamp(cur.haze + st * 0.4, 0, 1); if (W.camera) sky.position.copy(W.camera.position);
     sun.color.copy(cur.sun); sun.intensity = cur.sunI * W.dim; hemi.color.copy(cur.hemi); hemi.intensity = cur.hemiI * W.dim; fill.intensity = cur.fill * W.dim;
     // snow: speed and slant from the wind, numbers from the weather
-    const wv = cur.wind * (1 + st * 1.5) * (0.8 + 0.4 * gust); windT += dt * (0.6 + wv * 0.4); snowU.uT.value = windT; snowU.uWind.value.set(W.wind.x * 1.4 * wv / (0.6 + wv * 0.4), -1.5 / (0.6 + wv * 0.4) - 0.4, W.wind.z * 1.4 * wv / (0.6 + wv * 0.4));
-    snowU.uDens.value = clamp(cur.snow + st * 0.4, 0, 1); snowU.uGust.value = wv * 0.25; snowU.uCol.value.setRGB(0.5 + 0.45 * cur.tint[0], 0.53 + 0.44 * cur.tint[1], 0.6 + 0.4 * cur.tint[2]); if (W.camera) { snowU.uCam.value.copy(W.camera.position); snowU.uScale.value = innerHeight * 1.1; }
+    const wv = cur.wind * (1 + st * 2.2) * (0.8 + 0.4 * gust); windT += dt * (0.6 + wv * 0.4); snowU.uT.value = windT; snowU.uWind.value.set(W.wind.x * 1.4 * wv / (0.6 + wv * 0.4), -1.5 / (0.6 + wv * 0.4) - 0.4, W.wind.z * 1.4 * wv / (0.6 + wv * 0.4));
+    snowU.uDens.value = clamp(cur.snow + st * 0.5, 0, 1); snowU.uGust.value = wv * 0.25; snowU.uCol.value.setRGB(0.5 + 0.45 * cur.tint[0], 0.53 + 0.44 * cur.tint[1], 0.6 + 0.4 * cur.tint[2]); if (W.camera) { snowU.uCam.value.copy(W.camera.position); snowU.uScale.value = innerHeight * 1.1; }
     // spindrift: snow blown along the surface of the ice in long low streamers
     { const n = quality * (2 + wv * 5) * dt * 6; let c = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); while (c-- > 0) { const a = rnd(0, 6.283), r = rnd(0, 24), v = 2.5 + wv * 2.2; smoke.spawn(Math.sin(a) * r, rnd(0.05, 0.3), Math.cos(a) * r, W.wind.x * v, rnd(0, 0.25), W.wind.z * v, rnd(1.2, 2.4), rnd(0.5, 1.2), 0.8, 0.84, 0.9, 0.05 + 0.035 * Math.min(wv, 5), 0, 0.1, 1.6); } }
     W.flare = Math.max(0, W.flare - dt * 0.6); const f = cur.fire, fl = 1 + W.flare * 2.5;
@@ -219,7 +227,8 @@ export function buildTundra(scene, H, Q, fire, smoke) {
         if (Math.random() < 7 * dt) fire.spawn(c0.x + rnd(-0.2, 0.2), c0.y + 0.4, c0.z + rnd(-0.2, 0.2), W.wind.x * wv + rnd(-0.6, 0.6), rnd(1.5, 3.5), W.wind.z * wv + rnd(-0.6, 0.6), rnd(1.5, 3.2), rnd(0.035, 0.07), f[0] * 2, f[1] * 2, f[2] * 2, 1, -0.4, 0.3, 0);
         if (Math.random() < 5 * dt) smoke.spawn(c0.x, c0.y + 1.2, c0.z, W.wind.x * wv * 0.6, rnd(0.8, 1.5), W.wind.z * wv * 0.6, rnd(2.5, 4), rnd(0.6, 1), 0.1, 0.1, 0.11, 0.22, 0, 0.1, 2.5); } }
     for (const c of W.fogCards) { c.a += c.sp * dt * (0.5 + wv * 0.4); c.m.position.set(Math.sin(c.a) * c.r, c.y + Math.sin(W.t * 0.2 + c.ph) * 0.12, Math.cos(c.a) * c.r); c.m.material.color.copy(cur.card); c.m.material.opacity = c.o * (1 + st * 1.5) * (0.5 + 0.5 * W.dim); }
-    for (const h of W.holes) { h.t += dt; const up = Math.min(1, h.t / 0.5); for (const s of h.shards) { s.m.position.y = s.y + Math.sin(W.t * 1.3 + s.ph) * 0.025 + (1 - up) * 0.25 * Math.sin(up * 3.14); s.m.rotation.x = s.rx + Math.sin(W.t * 0.9 + s.ph) * 0.05; s.m.rotation.z = s.rz + Math.cos(W.t * 1.1 + s.ph) * 0.05; } }
+    for (const h of W.holes) { if (!h.isOpen) { h.wait -= dt; const k = 1 - h.wait / h.T; h.ck.material.opacity = Math.min(1, k * 2.2) * (0.55 + 0.45 * Math.sin(W.t * (8 + 26 * k * k))); h.ck.scale.setScalar(0.35 + 0.65 * Math.min(1, k * 2.5)); /* the cracks run outward first, then flicker quicker and quicker */ if (h.wait <= 0) { h.isOpen = true; h.open.visible = true; h.ck.visible = false; h.t = 0; if (W.onBreak) W.onBreak(h); } continue; }
+      h.t += dt; const up = Math.min(1, h.t / 0.5); for (const s of h.shards) { s.m.position.y = s.y + Math.sin(W.t * 1.3 + s.ph) * 0.025 + (1 - up) * 0.25 * Math.sin(up * 3.14); s.m.rotation.x = s.rx + Math.sin(W.t * 0.9 + s.ph) * 0.05; s.m.rotation.z = s.rz + Math.cos(W.t * 1.1 + s.ph) * 0.05; } }
   };
   return W;
 }
