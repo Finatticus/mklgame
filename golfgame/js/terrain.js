@@ -1695,6 +1695,8 @@ export function paintMaps(hole, opts = {}) {
   // 小地圖 / 18 洞預覽只畫這一洞：真實球場的地圖常常連隔壁的球道、果嶺都在範圍裡，離這一洞球道邊 30 公尺外、梯台後 / 果嶺後 35 公尺外的都塗成樹林色
   //   一洞一張的描圖地圖本來就只有這一洞，不用遮；整座球場共用的地圖（OSM）才遮，而且 20 公尺內慢慢淡成樹林色，不會切出一條直邊
   const ownOnly = !!hole.course.sceneUrl, away = ownOnly ? new Float32Array(W * Hh) : null;
+  // 寫實畫面（realism.js）：顏色圖不畫割草條紋，條紋與草長寫在遮罩的 B 色版（0 = A 條、50 = B 條、130 = 長草、200 = 深草）
+  const real = !!opts.real;
   const seaBlock = new Map();
   for (let j = 0; j < Hh; j++) {
     // 畫布第 0 列 = 最遠處（v 最大），對應世界 z 最小
@@ -1703,29 +1705,31 @@ export function paintMaps(hole, opts = {}) {
       const u = bbox.minU + (i + 0.5) * px;
       const sf = hole.surfaceUV(u, v);
       const n1 = nz(u * 0.08, v * 0.08), n2 = nz(u * 0.5, v * 0.5);
-      let c, sand = 0;
+      let c, sand = 0, lv = 0;
       switch (sf) {
         case SURF.FAIRWAY: {
           if (hole.drawn) { c = Math.floor(v / 8) % 2 ? pal.fair : pal.fair2; break; }      // 編輯器畫的球道：跟編輯器一樣每 8 公尺一條（東西向）
           const { s, d } = hole.near(u, v);
           const edge = hole.fwHalf(s, d > 0 ? 1 : -1) - Math.abs(d);
+          if (real) { c = pal.fair; lv = edge < 1.6 ? 0 : ((Math.floor(s / stripe) % 2) + 2) % 2 ? 50 : 0; break; }
           c = edge < 1.6 ? pal.cut : (Math.floor(s / stripe) % 2 ? pal.fair : pal.fair2);
           break;
         }
         case SURF.GREEN: {
-          const lu = (u - g.u) * gc - (v - g.v) * gs, lv = (u - g.u) * gs + (v - g.v) * gc;
-          c = (Math.floor(lu / 3.2) + Math.floor(lv / 3.2)) % 2 ? pal.green : pal.green2;
+          const lu = (u - g.u) * gc - (v - g.v) * gs, lw = (u - g.u) * gs + (v - g.v) * gc;
+          if (real) { c = pal.green; lv = ((Math.floor(lu / 3.2) % 2) + 2) % 2 ? 50 : 0; break; }
+          c = (Math.floor(lu / 3.2) + Math.floor(lw / 3.2)) % 2 ? pal.green : pal.green2;
           break;
         }
         case SURF.FRINGE: c = pal.fringe; break;
-        case SURF.TEE: c = (Math.floor(v / 2.5) % 2) ? pal.tee : pal.fair2; break;
-        case SURF.ROUGH: c = pal.rough; break;
-        case SURF.DEEP: c = pal.deep; break;
+        case SURF.TEE: c = real ? pal.tee : (Math.floor(v / 2.5) % 2) ? pal.tee : pal.fair2; lv = real && Math.floor(v / 2.5) % 2 ? 50 : 0; break;
+        case SURF.ROUGH: c = pal.rough; lv = 130; break;
+        case SURF.DEEP: c = pal.deep; lv = 200; break;
         case SURF.SAND: c = pal.sand; sand = 1; break;
         case SURF.WASTE: c = pal.waste; sand = 1; break;
         case SURF.WATER: c = pal.water || [70, 92, 70]; break;
         case SURF.CHASM: c = pal.chasm || pal.waste; sand = pal.chasm ? 0 : 1; break;
-        default: c = pal.ob; sand = hole.course.style === 'canyon' || hole.course.theme === 'dunes' || hole.course.theme === 'salt' ? 1 : 0;
+        default: c = pal.ob; lv = 200; sand = hole.course.style === 'canyon' || hole.course.theme === 'dunes' || hole.course.theme === 'salt' ? 1 : 0;
       }
       const thm = hole.course.theme;
       if ((thm === 'lavender' || thm === 'tulip') && (sf === SURF.ROUGH || sf === SURF.DEEP || sf === SURF.OB)) {
@@ -1761,11 +1765,32 @@ export function paintMaps(hole, opts = {}) {
       const f = 1 + n1 * 0.10 + n2 * 0.05;
       const o = (j * W + i) * 4;
       cd[o] = clamp(c[0] * f, 0, 255); cd[o + 1] = clamp(c[1] * f, 0, 255); cd[o + 2] = clamp(c[2] * f, 0, 255); cd[o + 3] = 255;
-      md[o] = sand * 255; md[o + 1] = sf === SURF.GREEN || sf === SURF.FRINGE ? 255 : 0; md[o + 2] = 0; md[o + 3] = 255;
+      md[o] = sand * 255; md[o + 1] = sf === SURF.GREEN || sf === SURF.FRINGE ? 255 : 0; md[o + 2] = real ? lv : 0; md[o + 3] = 255;
+    }
+  }
+  // 寫實畫面：樹冠下的地面比較暗（樹蔭與落葉），讓樹「長在地上」
+  if (real) for (const t of hole.trees) {
+    const tu = t.x, tv = -t.z, rr = t.r * 1.25 + 0.5;
+    const i0 = Math.max(0, Math.floor((tu - rr - bbox.minU) / px)), i1 = Math.min(W - 1, Math.ceil((tu + rr - bbox.minU) / px));
+    const j0 = Math.max(0, Math.floor((bbox.maxV - tv - rr) / px)), j1 = Math.min(Hh - 1, Math.ceil((bbox.maxV - tv + rr) / px));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const du = bbox.minU + (i + 0.5) * px - tu, dv = bbox.maxV - (j + 0.5) * px - tv;
+      const q = 1 - (du * du + dv * dv) / (rr * rr);
+      if (q <= 0) continue;
+      const o = (j * W + i) * 4, f = 1 - 0.42 * q * Math.sqrt(q);
+      cd[o] *= f * 1.02; cd[o + 1] *= f; cd[o + 2] *= f * 0.95;
     }
   }
   cx.putImageData(cimg, 0, 0);
   mx.putImageData(mimg, 0, 0);
+  // 寫實畫面：草區交界稍微柔化（原本一格一格的邊在近處看得出鋸齒）
+  if (real) for (const [cv, ctx2] of [[color, cx], [mask, mx]]) {
+    const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = Hh;
+    tmp.getContext('2d').drawImage(cv, 0, 0);
+    ctx2.filter = `blur(${Math.max(0.6, 0.45 / px).toFixed(2)}px)`;
+    ctx2.drawImage(tmp, 0, 0);
+    ctx2.filter = 'none';
+  }
   const mini = document.createElement('canvas');
   mini.width = W; mini.height = Hh;
   for (let k = 0; k < W * Hh; k++) {

@@ -1,0 +1,369 @@
+// 寫實畫面（目前只開給東方球場）：實景 HDR 天空與太陽、照片掃描的草地 / 沙材質、掃描樹的替身圖
+// 素材都在 assets/real（Poly Haven 與 ambientCG 的 CC0 素材，由 .claude/real-bake 的工具處理過）
+//   天空：kloofendal_48d_partly_cloudy_puresky（背景用 4096 的色調對應 JPG，光線用 1k HDR）
+//   草：ambientCG Grass008（球道 / 果嶺）、Grass006（長草）、Grass004（深草）；沙：Poly Haven sand_01
+//   樹：Poly Haven island_tree_01、tree_small_02，從 16 個方位拍成顏色圖與法線圖（法線 RG + 枝葉深度 B）
+import * as THREE from 'three';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+
+export const REAL_COURSES = new Set(['orient']);
+export const isRealCourse = course => !!course && !course.theme && REAL_COURSES.has(course.baseId || course.id);
+
+const BASE = 'assets/real/';
+let loading = null;
+
+// 載入一次就留著（換洞不用重新下載）
+export function loadReal(world) {
+  if (loading) return loading;
+  const r = world.renderer;
+  const tl = new THREE.TextureLoader();
+  const tex = (name, srgb, repeat = true) => new Promise(res => tl.load(BASE + name, t => {
+    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy());
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    res(t);
+  }, undefined, () => res(null)));
+  loading = (async () => {
+    const [meta, hdr, sky, ...maps] = await Promise.all([
+      fetch(BASE + 'real.json').then(x => x.json()),
+      new Promise(res => new RGBELoader().setDataType(THREE.FloatType).load(BASE + 'sky_env.hdr', res, undefined, () => res(null))),
+      tex('sky.jpg', true, false),
+      tex('fair_c.jpg', true), tex('fair_n.jpg'), tex('rough_c.jpg', true), tex('rough_n.jpg'),
+      tex('deep_c.jpg', true), tex('deep_n.jpg'), tex('sand_c.jpg', true), tex('sand_n.jpg'),
+      tex('tree_a_c.webp', true, false), tex('tree_a_n.webp', false, false), tex('tree_b_c.webp', true, false), tex('tree_b_n.webp', false, false),
+    ]);
+    const [fairC, fairN, roughC, roughN, deepC, deepN, sandC, sandN, treeAC, treeAN, treeBC, treeBN] = maps;
+    for (const t of [treeAC, treeBC, treeAN, treeBN]) if (t) { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
+    const R = { meta, fairC, fairN, roughC, roughN, deepC, deepN, sandC, sandN, trees: { a: [treeAC, treeAN], b: [treeBC, treeBN] } };
+    // 天空
+    if (sky) { sky.mapping = THREE.EquirectangularReflectionMapping; R.sky = sky; }
+    if (hdr) {
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      const pm = new THREE.PMREMGenerator(r);
+      R.env = pm.fromEquirectangular(hdr).texture;
+      pm.dispose();
+      R.sun = sunFromHdr(hdr);
+    }
+    return R;
+  })();
+  return loading;
+}
+
+// HDR 裡最亮的點就是太陽：換算成方向（和 three.js 的全景貼圖對應方式一致）與顏色
+function sunFromHdr(hdr) {
+  const { data, width: W, height: H } = hdr.image;
+  let best = -1, bi = 0;
+  for (let i = 0; i < W * H; i++) {
+    const l = data[i * 4] * 0.2126 + data[i * 4 + 1] * 0.7152 + data[i * 4 + 2] * 0.0722;
+    if (l > best) { best = l; bi = i; }
+  }
+  const col = bi % W, row = Math.floor(bi / W);
+  const u = (col + 0.5) / W, v = 1 - (row + 0.5) / H;
+  const lat = (v - 0.5) * Math.PI, phi = (u - 0.5) * Math.PI * 2;
+  const dir = new THREE.Vector3(Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat)).normalize();
+  const c = new THREE.Color(data[bi * 4], data[bi * 4 + 1], data[bi * 4 + 2]);
+  const m = Math.max(c.r, c.g, c.b);
+  c.multiplyScalar(1 / m);
+  return { dir, color: c };
+}
+
+// ---------- 地面 ----------
+// 顏色圖負責「哪裡是什麼草、什麼顏色」，照片材質負責細節：顏色 × (照片 ÷ 照片平均色)，所以色調照原本的調色、細節是真的草
+// 遮罩：R = 沙、G = 果嶺 / 果嶺邊、B = 草的長度與割草條紋（0 = 球道 A 條、0.2 = B 條、0.5 = 長草、0.8 = 深草）
+export function realTerrainMaterial(world, colorTex, maskTex, hole) {
+  const R = world.real, A = R.meta.avg;
+  const m = new THREE.MeshStandardMaterial({ map: colorTex, roughness: 0.9, metalness: 0, envMapIntensity: 0.32 });
+  colorTex.channel = 1;
+  const tee = hole.tees[0], g = hole.green;
+  const mow = new THREE.Vector2(g.u - tee.u, -(g.v - tee.v)).normalize();
+  const v3 = a => new THREE.Vector3(...a);
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, {
+      tMask: { value: maskTex }, tFairC: { value: R.fairC }, tFairN: { value: R.fairN }, tRoughC: { value: R.roughC }, tRoughN: { value: R.roughN },
+      tDeepC: { value: R.deepC }, tDeepN: { value: R.deepN }, tSandC: { value: R.sandC }, tSandN: { value: R.sandN },
+      uAF: { value: v3(A.fair) }, uAR: { value: v3(A.rough) }, uAD: { value: v3(A.deep) }, uAS: { value: v3(A.sand) }, uMow: { value: mow },
+    });
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWN; varying vec2 vMaskUv;')
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+        vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);
+        vMaskUv = vMapUv;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vWPos; varying vec3 vWN; varying vec2 vMaskUv;
+        uniform sampler2D tMask, tFairC, tFairN, tRoughC, tRoughN, tDeepC, tDeepN, tSandC, tSandN;
+        uniform vec3 uAF, uAR, uAD, uAS; uniform vec2 uMow;
+        vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+        float rh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(rh(i), rh(i + vec2(1.0, 0.0)), f.x), mix(rh(i + vec2(0.0, 1.0)), rh(i + vec2(1.0, 1.0)), f.x), f.y); }
+        float fbm(vec2 p){ return rn(p) * 0.5 + rn(p * 2.03 + 7.1) * 0.25 + rn(p * 4.1 + 3.3) * 0.125 + rn(p * 8.3 + 1.7) * 0.0625; }
+        vec3 rmk; float rDist; vec3 rW;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        rmk = texture2D(tMask, vMaskUv).rgb;
+        rDist = length(vWPos - cameraPosition);
+        vec2 wp = vWPos.xz;
+        float lvl = rmk.b;
+        float wF = 1.0 - smoothstep(0.3, 0.42, lvl), wD = smoothstep(0.62, 0.74, lvl), wR = clamp(1.0 - wF - wD, 0.0, 1.0);
+        rW = vec3(wF, wR, wD);
+        float gScale = mix(1.7, 0.8, rmk.g);
+        // 兩種尺度、旋轉過的取樣，避免一格一格重複的感覺
+        vec3 cF = texture2D(tFairC, wp / gScale).rgb / uAF;
+        vec3 cF2 = texture2D(tFairC, rot2(wp, 0.7) / 9.0).rgb / uAF;
+        vec3 cR = texture2D(tRoughC, rot2(wp, 1.3) / 2.3).rgb / uAR;
+        vec3 cD = texture2D(tDeepC, rot2(wp, 2.1) / 2.8).rgb / uAD;
+        vec3 cS = texture2D(tSandC, wp / 2.6).rgb / uAS;
+        vec3 det = cF * wF + cR * wR + cD * wD;
+        det *= mix(vec3(1.0), cF2, 0.3 * (1.0 - rmk.g));
+        det = mix(det, cS, rmk.r);
+        float rNear = smoothstep(450.0, 20.0, rDist);
+        // 近處把照片的明暗對比放大一點（草葉的細節），遠處維持原樣
+        det = 1.0 + (det - 1.0) * mix(1.0, 1.7, smoothstep(25.0, 2.0, rDist));
+        vec3 k = mix(vec3(1.0), det, mix(0.45, 0.95, rNear));
+        diffuseColor.rgb *= clamp(k, 0.35, 2.0);
+        // 遠看的草地靠「一塊一塊的色差」：大小不同的明暗與偏黃斑塊（長草、深草更明顯）
+        float big = fbm(wp / 26.0), mid = fbm(wp / 6.5 + 13.0), small = fbm(wp / 1.6 + 41.0);
+        float roughK = wR + wD;
+        float vari = (big - 0.47) * mix(0.22, 0.34, roughK) + (mid - 0.47) * mix(0.12, 0.3, roughK) + (small - 0.47) * 0.14 * roughK;
+        vari *= 1.0 - rmk.r * 0.6;
+        diffuseColor.rgb *= 1.0 + vari;
+        // 乾一點的地方偏黃（深草最明顯，果嶺幾乎沒有）
+        float dry = smoothstep(0.55, 0.8, fbm(wp / 14.0 + 77.0)) * mix(0.12, 0.45, wD) * (1.0 - rmk.g) * (1.0 - rmk.r);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.08, 0.7), dry);
+        // 割草條紋：草葉倒向的方向不同，順著看較亮、逆著看較暗（真實球道的條紋就是這樣來的）
+        float sgn = lvl > 0.1 && lvl < 0.3 ? 1.0 : -1.0;
+        float isMow = (1.0 - smoothstep(0.3, 0.4, lvl)) * (1.0 - rmk.r);
+        vec3 vd = normalize(vWPos - cameraPosition);
+        float vdot = dot(normalize(vd.xz + 1e-5), uMow);
+        diffuseColor.rgb *= 1.0 + 0.16 * sgn * vdot * isMow * smoothstep(700.0, 25.0, rDist);
+        // 越遠越帶一點空氣的藍灰（大氣透視），比單純的霧自然
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.5, 0.55), smoothstep(250.0, 2600.0, rDist) * 0.35);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(0.92, 0.74, rmk.g * (1.0 - rmk.r));
+        roughnessFactor = mix(roughnessFactor, 0.97, rmk.r);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          vec2 wp2 = vWPos.xz;
+          vec3 nF = texture2D(tFairN, wp2 / mix(1.7, 0.8, rmk.g)).xyz * 2.0 - 1.0;
+          vec3 nR = texture2D(tRoughN, rot2(wp2, 1.3) / 2.3).xyz * 2.0 - 1.0;
+          vec3 nD = texture2D(tDeepN, rot2(wp2, 2.1) / 2.8).xyz * 2.0 - 1.0;
+          vec3 nS = texture2D(tSandN, wp2 / 2.6).xyz * 2.0 - 1.0;
+          vec3 nT = nF * rW.x + nR * rW.y + nD * rW.z;
+          nT = mix(nT, nS, rmk.r);
+          float ns = mix(mix(0.55, 0.3, rmk.g), 1.1, rmk.r) * smoothstep(320.0, 8.0, rDist);
+          vec3 wn = normalize(vWN + (vec3(1.0, 0.0, 0.0) * nT.x + vec3(0.0, 0.0, -1.0) * nT.y) * ns);
+          normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
+        }`);
+  };
+  return m;
+}
+
+// ---------- 樹 ----------
+// 每棵樹是一張面向鏡頭的四邊形，依鏡頭所在的方位挑 16 張裡最接近的那張；法線圖讓陽光照在樹冠的哪一面都對，
+// 枝葉深度讓樹冠裡面比較暗。陰影：投影時鏡頭換成太陽，四邊形自動轉向太陽，影子的形狀就是從太陽看過去的樹
+const REAL_TYPES = new Set(['broad', 'pine', 'maple', 'shrub', 'juniper']);
+export const realTreeType = t => REAL_TYPES.has(t.type);
+
+function billboardShader(sh, N, COLS, depthOnly) {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vAng; varying vec3 vRightW; varying vec3 vFwdW;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        mat4 bbM = modelMatrix * instanceMatrix;
+        vec3 camL = (inverse(bbM) * vec4(cameraPosition, 1.0)).xyz;
+        vec2 bbD = normalize(camL.xz + vec2(1e-5, 0.0));
+        vec3 rightL = vec3(bbD.y, 0.0, -bbD.x);
+        transformed = rightL * position.x + vec3(0.0, position.y, 0.0);
+        vAng = atan(bbD.x, bbD.y);
+        vRightW = normalize(mat3(bbM) * rightL);
+        vFwdW = normalize(mat3(bbM) * vec3(bbD.x, 0.0, bbD.y));
+      #endif`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>
+      varying float vAng; varying vec3 vRightW; varying vec3 vFwdW;
+      vec2 bbUv;`)
+    .replace('#include <map_fragment>', `
+      {
+        float fa = vAng / 6.2831853 * ${N.toFixed(1)};
+        float fi = mod(floor(fa + 0.5) + ${N.toFixed(1)}, ${N.toFixed(1)});
+        float cx = mod(fi, ${COLS.toFixed(1)}), cy = floor(fi / ${COLS.toFixed(1)});
+        float rows = ${(N / COLS).toFixed(1)};
+        bbUv = (vec2(cx, rows - 1.0 - cy) + clamp(vMapUv, 0.003, 0.997)) / vec2(${COLS.toFixed(1)}, rows);
+        vec4 tc = texture2D(map, bbUv);
+        // 遠處的貼圖縮小時透明度會被平均掉，樹冠變稀：依縮小程度把透明度拉回來
+        vec2 px = vMapUv * 512.0;
+        float mipL = log2(max(1.0, max(length(dFdx(px)), length(dFdy(px)))));
+        tc.a = clamp(tc.a * (1.0 + 0.35 * mipL), 0.0, 1.0);
+        diffuseColor *= tc;
+      }`);
+  if (!depthOnly) sh.fragmentShader = sh.fragmentShader
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        vec3 nn = texture2D(tNrm, bbUv).rgb;
+        vec2 nxy = nn.rg * 2.0 - 1.0;
+        float nz = sqrt(max(0.0, 1.0 - dot(nxy, nxy)));
+        vec3 wn = normalize(vRightW * nxy.x + vec3(0.0, 1.0, 0.0) * nxy.y + vFwdW * nz);
+        normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
+        // 樹冠裡面（離外層越深）越暗：真實的樹冠內部是陰影
+        diffuseColor.rgb *= 1.0 - 0.6 * nn.b;
+      }`);
+}
+
+export function buildRealTrees(world, hole, g, list, castNear) {
+  const R = world.real, meta = R.meta.trees;
+  const groups = { a: { near: [], far: [] }, b: { near: [], far: [] } };
+  for (const t of list) {
+    // 寬的樹冠用 island_tree，高瘦的用 tree_small
+    const k = t.type === 'shrub' || t.type === 'juniper' || t.r / Math.max(1, t.h) > 0.3 ? 'a' : 'b';
+    groups[k][t.near ? 'near' : 'far'].push(t);
+  }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  for (const k of ['a', 'b']) {
+    const M = meta[k], [albedo, nrm] = R.trees[k];
+    if (!albedo) continue;
+    const S = M.S;
+    const geo = new THREE.PlaneGeometry(S, S);
+    geo.translate(0, S * 0.49, 0);
+    const mat = new THREE.MeshStandardMaterial({ map: albedo, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.82, metalness: 0, envMapIntensity: 0.65, alphaToCoverage: true });
+    mat.onBeforeCompile = sh => { sh.uniforms.tNrm = { value: nrm }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tNrm;'); billboardShader(sh, M.N, M.COLS, false); };
+    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: albedo, alphaTest: 0.45 });
+    depth.onBeforeCompile = sh => billboardShader(sh, M.N, M.COLS, true);
+    for (const which of ['near', 'far']) {
+      const L = groups[k][which];
+      if (!L.length) continue;
+      const im = new THREE.InstancedMesh(geo, mat, L.length);
+      L.forEach((t, i) => {
+        // 樹的高度照遊戲的設定；灌木壓扁成低矮的一叢
+        const sc = (t.type === 'shrub' ? Math.max(t.h, 1.6) * 1.3 : t.h) / M.H;
+        p.set(t.x, t.y - 0.2, t.z); q.setFromAxisAngle(up, t.rot || 0);
+        s.set(sc, t.type === 'shrub' ? sc * 0.55 : sc, sc);
+        m4.compose(p, q, s); im.setMatrixAt(i, m4);
+        // 每棵樹顏色稍微不同；松樹系偏深綠
+        const v = 0.86 + (t.tint || 0.5) * 0.22;
+        if (t.type === 'pine' || t.type === 'juniper') c.setRGB(v * 0.78, v * 0.9, v * 0.78); else c.setRGB(v, v * (0.98 + (t.tint || 0) * 0.05), v * 0.92);
+        im.setColorAt(i, c);
+      });
+      im.customDepthMaterial = depth;
+      im.castShadow = which === 'near' && castNear;
+      im.receiveShadow = true;
+      im.frustumCulled = false;
+      im.instanceMatrix.needsUpdate = true;
+      g.add(im);
+    }
+  }
+}
+
+// 寫實的水：深一點的綠褐色、清楚的天空倒影
+export function realWater(m) {
+  m.color.set(0x0a1d18);
+  m.roughness = 0.1;
+  m.envMapIntensity = 0.32;
+  m.opacity = 0.97;
+  m.normalScale.set(0.22, 0.22);
+  return m;
+}
+
+// ---------- 鏡頭附近的草叢 ----------
+// 長草 / 深草區在鏡頭附近長出一叢一叢的 3D 草葉（每叢 8 片），會隨風擺動、越遠越矮最後消失；
+// 鏡頭移動超過 6 公尺就在新位置重新種一次（打球時鏡頭通常是跳到下一個球位）
+const SURF_TEE = 0, SURF_FAIRWAY = 1, SURF_FRINGE = 2, SURF_ROUGH = 4, SURF_DEEP = 5;
+export class NearGrass {
+  // opts.short：球道 / 發球台 / 果嶺邊的短草絨毛（只在鏡頭前幾公尺）
+  constructor(world, hole, g, count, opts = {}) {
+    const radius = opts.radius || 12;
+    this.world = world; this.hole = hole; this.R = radius; this.count = count; this.short = !!opts.short;
+    const pos = [], hgt = [], idx = [];
+    let base = 0;
+    for (let b = 0; b < 8; b++) {
+      const a = b / 8 * Math.PI * 2 + Math.random() * 0.8, off = 0.02 + Math.random() * 0.07;
+      const ox = Math.cos(a) * off, oz = Math.sin(a) * off, fa = a + Math.PI / 2 + (Math.random() - 0.5);
+      const fx = Math.cos(fa), fz = Math.sin(fa), lean = (Math.random() - 0.5) * 0.35, lean2 = (Math.random() - 0.5) * 0.35;
+      const hs = 0.7 + Math.random() * 0.3;
+      const segs = [0, 0.35, 0.7, 1];
+      segs.forEach((h, k) => {
+        const w = 0.0045 * (1 - h * 0.9);
+        const lx = ox + lean * h * h * 0.25, lz = oz + lean2 * h * h * 0.25;
+        if (k < 3) { pos.push(lx - fx * w, h * hs, lz - fz * w, lx + fx * w, h * hs, lz + fz * w); hgt.push(h, h); }
+        else { pos.push(lx, h * hs, lz); hgt.push(h); }
+      });
+      // 三段：兩個四邊形 + 頂端三角形
+      idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4, base + 3, base + 5, base + 4, base + 4, base + 5, base + 6);
+      base += 7;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('aH', new THREE.Float32BufferAttribute(hgt, 1));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    geo.setIndex(idx);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, side: THREE.DoubleSide, envMapIntensity: opts.short ? 0.25 : 0.4 });
+    this.u = { uTime: { value: 0 }, uWind: { value: new THREE.Vector2() }, uR: { value: radius }, uTip: { value: new THREE.Vector2(...(opts.short ? [0.7, 0.95] : [0.6, 1.02])) } };
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, this.u);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aH; varying float vH; uniform float uTime; uniform vec2 uWind; uniform float uR;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vH = aH;
+          #ifdef USE_INSTANCING
+            vec3 ip = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+            float fd = distance(ip.xz, cameraPosition.xz);
+            transformed.y *= smoothstep(uR, uR * 0.55, fd);
+            float ph = ip.x * 0.7 + ip.z * 0.9;
+            float sw = (0.35 + 0.65 * sin(uTime * (1.6 + length(uWind) * 0.15) + ph)) * aH * aH;
+            transformed.xz += (uWind * 0.012 + vec2(0.012)) * sw;
+          #endif`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vH; uniform vec2 uTip;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          diffuseColor.rgb *= mix(uTip.x, uTip.y, vH);`);
+    };
+    const im = this.mesh = new THREE.InstancedMesh(geo, mat, count);
+    im.frustumCulled = false;
+    im.receiveShadow = true;
+    im.castShadow = false;
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+    g.add(im);
+    this.center = null;
+  }
+
+  update(camera, time, windVec) {
+    this.u.uTime.value = time;
+    if (windVec) this.u.uWind.value.set(windVec[0], windVec[1]);
+    // 種在鏡頭前方一點（看得到的地方）
+    const f = new THREE.Vector3(); camera.getWorldDirection(f);
+    const cx = camera.position.x + f.x * this.R * 0.45, cz = camera.position.z + f.z * this.R * 0.45;
+    if (this.center && Math.hypot(cx - this.center[0], cz - this.center[1]) < Math.min(6, this.R * 0.35)) return;
+    this.center = [cx, cz];
+    const hole = this.hole, world = this.world, im = this.mesh, R = this.R;
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    // 只把真的種下去的草叢排在前面，數量設成 count（球道上不長的不畫，省下顯示卡的工作）
+    let n = 0;
+    const ball = world.ball && world.ball.position;
+    for (let i = 0; i < this.count; i++) {
+      const a = Math.random() * Math.PI * 2, r = R * Math.sqrt(Math.random());
+      const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      // 球的周圍留一小圈，球陷在草裡也看得到
+      if (ball && (x - ball.x) * (x - ball.x) + (z - ball.z) * (z - ball.z) < 0.09) continue;
+      const sf = hole.surfaceUV(x, -z);
+      let h = 0;
+      if (this.short) h = sf === SURF_FAIRWAY || sf === SURF_TEE ? 0.012 + Math.random() * 0.016 : sf === SURF_FRINGE ? 0.02 + Math.random() * 0.02 : 0;
+      else if (sf === SURF_ROUGH) h = 0.045 + Math.random() * 0.05;
+      else if (sf === SURF_DEEP) h = 0.08 + Math.random() * 0.09;
+      else if (sf === SURF_FRINGE) h = Math.random() < 0.35 ? 0.035 + Math.random() * 0.02 : 0;
+      if (!h) continue;
+      p.set(x, world.meshHeight(x, z) - 0.005, z);
+      q.setFromAxisAngle(up, Math.random() * Math.PI * 2);
+      const wsc = 0.8 + Math.random() * 0.6;
+      if (this.short) s.set(wsc * 0.55, h, wsc * 0.55); else s.set(wsc, h, wsc);
+      m4.compose(p, q, s); im.setMatrixAt(n, m4);
+      const k = Math.random();
+      if (this.short) c.setRGB(0.17 + k * 0.05, 0.27 + k * 0.07, 0.1 + k * 0.03);
+      else if (sf === SURF_DEEP && k < 0.22) c.setRGB(0.36 + k * 0.4, 0.4 + k * 0.3, 0.17);
+      else c.setRGB(0.2 + k * 0.08, 0.32 + k * 0.09, 0.12 + k * 0.04);
+      im.setColorAt(n, c);
+      n++;
+    }
+    im.count = n;
+    im.instanceMatrix.needsUpdate = true;
+    im.instanceColor.needsUpdate = true;
+  }
+}

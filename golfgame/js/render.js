@@ -6,12 +6,13 @@ import { paintMaps } from './terrain.js';
 import { makeNoise, makeRng, clamp } from './util.js';
 import { heatColor } from './hud.js';
 import { SURF } from './physics.js';
+import { isRealCourse, loadReal, realTerrainMaterial, buildRealTrees, realTreeType, realWater, NearGrass } from './realism.js';
 
 const BALL_R = 0.021335;
 const QUALITY = {
-  high: { ratio: 2, shadow: 2048, grid: 1.5, trees: 1, far: 1 },
-  medium: { ratio: 1.5, shadow: 1536, grid: 2, trees: 0.8, far: 0.6 },
-  low: { ratio: 1, shadow: 1024, grid: 3, trees: 0.55, far: 0.3 },
+  high: { ratio: 2, shadow: 2048, grid: 1.5, trees: 1, far: 1, grass: 32000 },
+  medium: { ratio: 1.5, shadow: 1536, grid: 2, trees: 0.8, far: 0.6, grass: 14000 },
+  low: { ratio: 1, shadow: 1024, grid: 3, trees: 0.55, far: 0.3, grass: 0 },
 };
 
 // 奇幻主題：天空、霧、光線、岩壁顏色、外圍地形顏色（只改外觀）
@@ -289,6 +290,7 @@ export class World {
     (this.holeTextures || []).forEach(t => t.dispose());
     this.holeTextures = [];
     this.waterMats = [];
+    this.nearGrass = null;
     this.holeGroup = null;
   }
 
@@ -300,12 +302,17 @@ export class World {
     const style = hole.course.style, theme = hole.course.theme || null, th = THEMES[theme];
     const fogCol = th ? th.fog : style === 'canyon' ? 0xd9c3a8 : style === 'links' ? 0xc8d6dc : 0xc6d4d6;
     this.scene.fog = new THREE.Fog(fogCol, th ? th.fogNear : 380, th ? th.fogFar : 3200);
+    // 寫實畫面（目前只有東方）：第一次進入時下載素材；離開時把天空、光線、陰影換回原本的
+    const real = isRealCourse(hole.course);
+    if (real && !this.real) this.real = await loadReal(this).catch(() => null);
+    if (!real && this.realOn) this.curTheme = undefined;
     this.applyTheme(theme);
+    this.setReal(real && !!this.real);
     // 浮島：島面大約的高度（岩壁從這裡往下漸隱）
     this.voidY = theme === 'void' || (th && th.voidLike) ? Math.min(hole.heightUV(hole.tees[0].u, hole.tees[0].v), hole.heightUV(hole.green.u, hole.green.v)) - 4 : 0;
 
     // 顏色圖
-    const maps = paintMaps(hole);
+    const maps = paintMaps(hole, { real: this.realOn });
     const colorTex = new THREE.CanvasTexture(maps.color);
     colorTex.colorSpace = THREE.SRGBColorSpace;
     colorTex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
@@ -338,7 +345,7 @@ export class World {
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeVertexNormals();
     this.tgrid = { minU: b.minU, minV: b.minV, step, nx, nz, pos };
-    const terrain = new THREE.Mesh(geo, this.terrainMaterial(colorTex, maskTex, style, false, theme));
+    const terrain = new THREE.Mesh(geo, this.realOn ? realTerrainMaterial(this, colorTex, maskTex, hole) : this.terrainMaterial(colorTex, maskTex, style, false, theme));
     terrain.receiveShadow = true;
     g.add(terrain);
     this.terrainMesh = terrain;
@@ -359,6 +366,10 @@ export class World {
     this.buildSkyFx(hole, g);
     await frame();
     this.buildTrees(hole, g);
+    // 寫實畫面：鏡頭附近的 3D 草叢（低畫質不畫）
+    //   手機（觸控螢幕）草叢減半
+    const gN = this.q.grass * (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 0.5 : 1);
+    this.nearGrass = this.realOn && gN ? [new NearGrass(this, hole, g, Math.round(gN)), new NearGrass(this, hole, g, Math.round(gN * 0.45), { radius: 6.5, short: true })] : null;
     this.buildLandmarks(hole, g);
     this.buildFalls(hole, g);
     this.buildOsmScene(hole, g);
@@ -395,9 +406,37 @@ export class World {
     this.renderer.toneMappingExposure = th.exposure;
   }
 
+  // 寫實畫面：實景天空、從 HDR 找出來的太陽方向與顏色、AgX 色調、較細的陰影、帶空氣感的遠景
+  setReal(on) {
+    const was = !!this.realOn;
+    this.realOn = on;
+    const sh = this.sun.shadow, sc = sh.camera;
+    if (on) {
+      const R = this.real;
+      if (R.sky) this.scene.background = R.sky;
+      if (R.env) this.scene.environment = R.env;
+      if (R.sun) { this.sunDir.copy(R.sun.dir); this.sun.color.copy(R.sun.color).lerp(new THREE.Color(0xfff4e6), 0.35); }
+      this.sun.intensity = 4.2;
+      this.hemi.color.set(0xd8e6ff); this.hemi.groundColor.set(0x3e4a2a); this.hemi.intensity = 0.08;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 0.9;
+      this.scene.fog = new THREE.FogExp2(0xbcccd8, 0.0003);
+      const size = Math.min(4096, this.q.shadow * 2);
+      if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); if (sh.map) { sh.map.dispose(); sh.map = null; } }
+      sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.updateProjectionMatrix();
+      sh.bias = -0.0002; sh.normalBias = 0.03;
+    } else if (was) {
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.sunDir.set(-0.45, 0.78, 0.35).normalize();
+      if (sh.mapSize.x !== this.q.shadow) { sh.mapSize.set(this.q.shadow, this.q.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } }
+      sc.left = sc.bottom = -45; sc.right = sc.top = 45; sc.updateProjectionMatrix();
+      sh.bias = -0.0004; sh.normalBias = 0.04;
+    }
+  }
+
   // 時段光線（生涯模式）：morning 早上、afternoon 午後、golden 黃昏（最後一輪）；null = 預設。奇幻主題的球場不改
   setDaylight(mode) {
-    if (THEMES[this.curTheme]) return;
+    if (THEMES[this.curTheme] || this.realOn) return;
     const L = {
       morning: { dir: [-0.75, 0.42, 0.5], sun: 0xffe2c0, si: 2.45, hemi: 0xd6e6ff, hg: 0x445a36, hi: 0.4, exp: 0.93 },
       afternoon: { dir: [0.5, 0.62, -0.6], sun: 0xffe7c4, si: 2.7, hemi: 0xcfe0ff, hg: 0x4a5a32, hi: 0.36, exp: 0.95 },
@@ -965,6 +1004,7 @@ export class World {
         normalMap: this.waterNormal, normalScale: new THREE.Vector2(0.6, 0.6) });
     }
     const m = this.waterMaterial();
+    if (this.realOn) return realWater(m);
     if (THEMES[theme] && THEMES[theme].water && !['jungle', 'mushroom', 'frost'].includes(theme)) { m.color.set(THEMES[theme].water); m.envMapIntensity = 0.6; }
     if (theme === 'tropical' || theme === 'salt') { m.opacity = 0.9; m.envMapIntensity = 0.7; }
     if (theme === 'candy') { m.opacity = 1; m.roughness = 0.28; m.envMapIntensity = 0.35; }
@@ -1072,7 +1112,7 @@ export class World {
     // 遠方的山丘
     if (conf.hills) for (let i = 0; i < conf.hills; i++) {
       const [u, v] = at(rng() * 360, 1500 + rng() * 900);
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.27, 0.35, 0.22 + rng() * 0.06), roughness: 1 }));
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.28, this.realOn ? 0.28 : 0.35, (this.realOn ? 0.065 : 0.22) + rng() * (this.realOn ? 0.03 : 0.06)), roughness: 1, envMapIntensity: this.realOn ? 0.25 : 1 }));
       m.scale.set(300 + rng() * 300, 90 + rng() * 120, 260 + rng() * 260); m.position.set(u, gy(u, v) - 10, -v); g.add(m);
     }
     // 石灰岩峭壁：球場外圍一塊塊灰白色的大岩壁
@@ -1576,11 +1616,13 @@ export class World {
     const boneMat = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.8 });
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.6, metalness: 0.6 });
     const bulbMat = glowMaterial({ roughness: 0.3 }, 1.4);
-    const all = hole.trees.map(t => ({ ...t, near: true }));
+    let all = hole.trees.map(t => ({ ...t, near: true }));
     const keep = this.q.trees;
     const rng = makeRng(9);
     const BIG = { karst: 1, volcano: 1, isle: 1, bigshroom: 1, iceberg: 1, peak: 1, mesa: 1, tower: 1, pyramid: 1, windmill: 1, dome: 1, bone: 1, hive: 1, castle: 1 };     // 遠景的大型地標一定畫
     for (const t of hole.scenery) if (BIG[t.type] || rng() < keep * this.q.far + 0.15) all.push({ ...t, y: t.fy ?? hole.heightUV(t.uv[0], t.uv[1]), near: false });
+    // 寫實畫面：一般的樹改用掃描樹的替身圖，其他（岩石等）照舊
+    if (this.realOn) { buildRealTrees(this, hole, g, all.filter(realTreeType), true); all = all.filter(t => !realTreeType(t)); }
     const groups = {};
     const add = (k, t) => (groups[k] = groups[k] || []).push(t);
     for (const t of all) {
@@ -2191,7 +2233,8 @@ export class World {
     const count = Math.round(strength * N);
     this.streaks.visible = count > 0 && !!this.hole;
     if (!this.streaks.visible) return;
-    this.streaks.material.opacity = 0.12 + 0.28 * strength;
+    // 寫實畫面：風線只留一點點（看得出風向就好）
+    this.streaks.material.opacity = this.realOn ? 0.04 + 0.08 * strength : 0.12 + 0.28 * strength;
     const dir = new THREE.Vector3(windVec[0], 0, windVec[1]).normalize();
     const cam = this.camera.position;
     const fwd = new THREE.Vector3(); this.camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
@@ -2300,6 +2343,7 @@ export class World {
     this.updateBursts(dt);
     if (this.windU && windVec) { this.windU.uTime.value = this.time; this.windU.uWind.value.set(windVec[0], windVec[1]); }
     this.updateWindStreaks(dt, windVec);
+    if (this.nearGrass) for (const ng of this.nearGrass) ng.update(this.camera, this.time, windVec);
     this.updateTracer();
     this.renderer.render(this.scene, this.camera);
   }
