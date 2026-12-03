@@ -137,6 +137,8 @@
   #theavy{width:calc(58px*var(--b));height:calc(58px*var(--b));right:calc(104px*var(--b) + env(safe-area-inset-right));bottom:calc(96px*var(--b))}
   #tjump{width:calc(52px*var(--b));height:calc(52px*var(--b));right:calc(192px*var(--b) + env(safe-area-inset-right));bottom:calc(40px*var(--b))}
   #tlock{width:calc(46px*var(--b));height:calc(46px*var(--b));right:calc(22px*var(--b) + env(safe-area-inset-right));top:calc(74px*var(--b));font-size:calc(12px*var(--b))!important}
+  #tpause{width:calc(40px*var(--b));height:calc(40px*var(--b));right:calc(104px*var(--b) + env(safe-area-inset-right));top:calc(10px*var(--b));opacity:.8}
+  #tpause i{display:block;width:30%;height:36%;border-left:calc(4px*var(--b)) solid #e2cf9c;border-right:calc(4px*var(--b)) solid #e2cf9c;box-sizing:border-box}
   #tlock.on{border-color:#ffd76a;color:#ffd76a;box-shadow:0 0 12px rgba(255,200,90,.45),inset 0 0 12px rgba(0,0,0,.6)}
   #tflask{position:absolute;right:env(safe-area-inset-right);top:0;width:calc(96px*var(--b));height:calc(66px*var(--b));touch-action:none}
   #joy{position:absolute;left:calc(46px*var(--b) + env(safe-area-inset-left));bottom:calc(38px*var(--b));width:calc(116px*var(--b));height:calc(116px*var(--b));margin:0;border-radius:50%;border:1px solid rgba(200,180,135,.3);background:radial-gradient(circle,rgba(0,0,0,.12),rgba(0,0,0,.38));pointer-events:none;opacity:.55;transition:opacity .25s}
@@ -222,6 +224,7 @@
 <div id="touch">
   <div id="joy"><i></i></div>
   <div id="tflask"></div>
+  <div class="tb" id="tpause"><i></i></div>
   <div class="tb" id="tlock">鎖定</div>
   <div class="tb" id="tjump">跳劈</div>
   <div class="tb" id="theavy">重擊</div>

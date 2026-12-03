@@ -33,7 +33,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.71　2026-12-03';
+const VERSION = 'v1.72　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -2640,6 +2640,10 @@ function bindInput() {
     btn('tatk', () => buf('light')); btn('theavy', () => buf('heavy')); btn('tjump', () => buf('jump')); btn('tflask', () => buf('drink')); btn('tlock', () => { G.lock = !G.lock; });
     btn('troll', () => { buf('roll'); input.keys.ShiftLeft = true; }, () => { input.keys.ShiftLeft = false; });
     btn('tblock', () => { input.block = true; buf('block'); if (player.state === 'block' && player.t > 0.3) player.t = 0; }, () => { input.block = false; });
+    { const setPause = on => { G.userPause = on; if (on) { endJoy(); lid = null; input.block = false; input.keys = {}; input.buf = null; } else G.last = performance.now(); $('pause').textContent = '已暫停　·　點擊畫面繼續'; }; // a phone has no Esc: its own button, and the game also stops by itself when the app is put away
+      $('tpause').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (player.state !== 'dead' && !(boss && boss.won)) setPause(true); });
+      $('pause').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.userPause) setPause(false); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden && G.entered && player.state !== 'dead' && !(boss && boss.won)) setPause(true); }); }
     $('skip').addEventListener('pointerdown', e => { e.preventDefault(); skipIntro(); });
     for (const ev of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) document.addEventListener(ev, e => { if (G.started) e.preventDefault(); }, { passive: false }); // no page zoom / scroll / rubber-banding while playing
     addEventListener('blur', endJoy); document.addEventListener('visibilitychange', () => { if (document.hidden) { endJoy(); lid = null; input.block = false; input.keys = {}; } else G.last = performance.now(); });
@@ -2710,7 +2714,7 @@ function frame(now) {
 }
 G.step = (n = 1, dt = 1 / 60, nr = false) => { G.manual = true; for (let i = 0; i < n; i++) { G.fakeNow = (G.fakeNow || 0) + dt * 1000; tick(dt, G.fakeNow, nr || i < n - 1); } };
 function tick(dtR, now, skipRender) {
-  const paused = !G.noLock && !G.touch && document.pointerLockElement !== renderer.domElement && !(boss && boss.won); // the tally screen frees the mouse for its buttons: that is not a pause
+  const paused = G.userPause ? !(boss && boss.won) : !G.noLock && !G.touch && document.pointerLockElement !== renderer.domElement && !(boss && boss.won); // the tally screen frees the mouse for its buttons: that is not a pause
   $('pause').style.display = paused ? 'flex' : 'none';
   if (!G.entered && !G.manual) return; // still on the loading page
   if (paused) { composer.render(); return; }
