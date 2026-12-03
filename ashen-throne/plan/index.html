@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>灰燼王座 RPG 企劃書</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root {
+  --bg: #0e0d0c; --panel: #171513; --panel2: #1e1b18; --line: #2c2823; --fg: #e4dccb; --dim: #9a917f;
+  --gold: #d2a84e; --ember: #d9643a; --moon: #8fa8e8; --frost: #9fd0e6; --tide: #a58cf0; --bad: #e0685c; --good: #86c08a;
+  --display: "Noto Serif TC", "Songti TC", "PMingLiU", serif; --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.8; }
+.wrap { max-width: 940px; margin: 0 auto; padding: 36px max(16px, env(safe-area-inset-right, 0px)) 90px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 52px; }
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; text-wrap: balance; margin: 0; line-height: 1.3; }
+h1 { font-size: clamp(32px, 6.5vw, 50px); letter-spacing: .12em; color: var(--gold); }
+h2 { font-size: 27px; letter-spacing: .07em; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+h2 small { font-family: var(--body); font-size: 13px; font-weight: 400; color: var(--dim); letter-spacing: .1em; margin-right: 12px; }
+h3 { font-size: 19px; letter-spacing: .05em; color: var(--gold); margin-top: 8px; }
+h4 { font-size: 16px; font-family: var(--body); font-weight: 700; }
+p { margin: 0; max-width: 70ch; }
+a { color: var(--gold); }
+.lead { color: var(--dim); }
+section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+ul, ol { margin: 0; padding-left: 1.3em; max-width: 70ch; display: flex; flex-direction: column; gap: 6px; }
+nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 18px; font-size: 14.5px; border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; background: var(--panel); }
+nav a { text-decoration: none; } nav a:hover { text-decoration: underline; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 600px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--dim); font-size: 13px; letter-spacing: .06em; background: var(--panel); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; white-space: nowrap; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card h4 { color: var(--gold); }
+.card p, .card li { font-size: 14.5px; color: var(--fg); }
+.card.k h4 { color: var(--ember); } .card.s h4 { color: var(--moon); } .card.h h4 { color: var(--frost); }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+figure img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); display: block; }
+figure svg { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+figcaption { font-size: 13.5px; color: var(--dim); }
+.pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.note { border-left: 2px solid var(--gold); padding: 6px 0 6px 14px; color: var(--dim); font-size: 14.5px; max-width: 70ch; }
+.warn { border-left-color: var(--bad); }
+.tag { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 3px; padding: 0 6px; margin-right: 4px; color: var(--dim); white-space: nowrap; }
+.tag.have { color: var(--good); border-color: #3c5a3e; } .tag.new { color: var(--gold); border-color: #6b5628; } .tag.big { color: var(--bad); border-color: #6b302a; }
+.kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kpi div { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--panel); }
+.kpi b { display: block; font-family: var(--display); font-size: 22px; color: var(--gold); }
+.kpi span { font-size: 13px; color: var(--dim); }
+kbd { font-family: var(--body); font-size: 13px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 7px; background: var(--panel); white-space: nowrap; }
+svg text { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; fill: #e4dccb; }
+svg .d { fill: #9a917f; } svg .g { fill: #d2a84e; }
+footer { color: var(--dim); font-size: 13.5px; border-top: 1px solid var(--line); padding-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:14px">
+  <p class="lead" style="letter-spacing:.2em;font-size:13px">遊戲企劃書　第 1 版　2026-12-03　對應現有遊戲 v1.75</p>
+  <h1>灰燼王座</h1>
+  <p style="font-family:var(--display);font-size:20px;letter-spacing:.08em">從三場王戰，長成一款完整的動作 RPG</p>
+  <p class="lead">這份文件回答三個問題：現在做好的三隻王能不能變成一款像《黑暗靈魂》或《巫師 3》那樣的 RPG？如果可以，三隻王要怎麼放、整個遊戲要怎麼安排？要照什麼順序做、哪裡最難？</p>
+  <nav>
+    <a href="#summary">1　一頁結論</a><a href="#have">2　現有素材盤點</a><a href="#ref">3　參考遊戲拆解</a><a href="#pillars">4　定位與設計支柱</a>
+    <a href="#story">5　世界觀與故事</a><a href="#world">6　世界結構與地圖</a><a href="#bosses">7　三隻王怎麼安排</a><a href="#loop">8　核心循環</a>
+    <a href="#growth">9　戰鬥與成長</a><a href="#enemies">10　敵人</a><a href="#quests">11　任務、委託與 NPC</a><a href="#explore">12　探索與獎勵</a>
+    <a href="#ui">13　介面、操作與存檔</a><a href="#art">14　美術與音效</a><a href="#tech">15　技術規劃</a><a href="#roadmap">16　製作階段</a>
+    <a href="#risk">17　風險與取捨</a><a href="#decide">18　需要你決定的事</a><a href="#sources">19　資料來源</a>
+  </nav>
+</header>
+
+<section id="summary">
+  <h2><small>01</small>一頁結論</h2>
+  <p><b>可以做，但要做的是「小而完整的類魂 RPG」，不是開放世界。</b>現有的三隻王、三個場景、整套對打規則和過場動畫，已經是這類遊戲裡最貴、最難的部分。還缺的是王與王之間的路：可以走的關卡、路上的敵人、成長系統、存檔、任務。</p>
+  <div class="kpi">
+    <div><b>6–8 小時</b><span>第一次通關的目標長度</span></div>
+    <div><b>1 營地＋5 區</b><span>序章、兩個可任選順序的區域、王城、終點</span></div>
+    <div><b>3＋1 隻王</b><span>現有三隻，加一隻用玩家動作做的最終王</span></div>
+    <div><b>10 種敵人</b><span>六種直接重用現有模型，四種要做新外觀</span></div>
+    <div><b>3 個結局</b><span>由三份「餘火」的處置與最後一個選擇決定</span></div>
+    <div><b>6 個製作階段</b><span>每階段結束都是能玩的版本</span></div>
+  </div>
+  <ul>
+    <li><b>骨架學《黑暗靈魂》</b>：一個營地、幾個彼此相連的區域、沿路的存檔點、死亡會掉落資源、捷徑、可任選順序的前兩隻王。</li>
+    <li><b>血肉學《巫師 3》</b>：有調查過程的怪物委託、準備會影響戰鬥、支線任務的選擇會改變結局。</li>
+    <li><b>不學的部分</b>：開放世界、騎馬、上百個任務、全語音對話、換裝外觀。這些超出網頁遊戲和我們兩個人的製作量。</li>
+    <li><b>最大的工程不是王，是「關卡」</b>：目前場景只有圓形競技場，沒有牆、沒有高低差、沒有小兵。第 0、1 階段要先把這些基礎做出來並用一個區域驗證，再決定後面要不要全做。</li>
+    <li><b>現有的王戰不會消失</b>：保留成主選單的「王戰模式」，隨時可以直接挑戰三隻王。</li>
+  </ul>
+  <p class="note">這是一份提案。第 18 節列了九件需要你決定的事，每一件我都附了建議；你沒有意見的部分我會照建議進行。</p>
+</section>
+
+<section id="have">
+  <h2><small>02</small>現有素材盤點</h2>
+  <p>先看手上有什麼。下面三張是現在遊戲裡的實際畫面。</p>
+  <div class="pics">
+    <figure><img src="img/hunter-camp.jpg" alt="雪原獵王坐在營火邊，身旁有狼"><figcaption>雪原獵王霍爾格與他的狼。營地、帳篷、營火、狼的模型和動作都已經有了。</figcaption></figure>
+    <figure><img src="img/knight.jpg" alt="守墓騎士第一形態"><figcaption>守墓騎士瓦爾岡。王座廳、火盆、盔甲材質已完成。</figcaption></figure>
+    <figure><img src="img/saint.jpg" alt="蝕月聖女第一形態"><figcaption>蝕月聖女伊瑟琳。淹水的聖堂、布料模擬、水面漣漪已完成。</figcaption></figure>
+  </div>
+  <div class="tbl"><table>
+    <tr><th>類別</th><th>已經有的</th><th>RPG 還缺的</th></tr>
+    <tr><td>王</td><td>三隻王，各三個形態，合計約 80 招；每隻都有開場、兩段變身、結局動畫。</td><td>一隻最終王；依出場順序重新調整血量與傷害。</td></tr>
+    <tr><td>玩家</td><td>輕攻擊三連、重攻擊、跳劈、衝刺斬、格擋、彈反、翻滾、鎖定、喝藥、架勢與處決。</td><td>升級、換武器、道具欄、互動鍵、技能。</td></tr>
+    <tr><td>場景</td><td>三個圓形競技場：王座廳、淹水聖堂、結冰湖面（冰會裂、會破洞）。</td><td>可以行走探索的關卡：牆壁碰撞、高低差、門、捷徑、存檔點。</td></tr>
+    <tr><td>敵人</td><td>狼（會跑、撲咬、嚎叫）、靈狼、獸夾、幽靈劍、各種法術特效。</td><td>有巡邏、追擊、脫戰行為的一般敵人；人形小兵。</td></tr>
+    <tr><td>系統</td><td>手機觸控、暫停、畫質三段、版本號、靜音測試模式、鎖血測試。</td><td>存檔、場景切換、背包、任務紀錄、商店、設定頁。</td></tr>
+    <tr><td>特效與聲音</td><td>火焰序列圖、冰、水浪、雪、血、火花、鏡頭震動；音效與配樂框架。</td><td>各區域的環境音與音樂；小兵的音效。</td></tr>
+  </table></div>
+  <div class="pics">
+    <figure><img src="img/hunter-arena.jpg" alt="玩家在冰湖上面對雪原獵王"><figcaption>實際遊玩視角。第三人稱鏡頭、鎖定、冰面反光都能直接沿用到關卡裡。</figcaption></figure>
+    <figure><img src="img/hunter-spirit.jpg" alt="兩隻靈狼出現在獵王兩側"><figcaption>靈狼。這個模型和材質可以直接變成森林裡的夜間敵人。</figcaption></figure>
+    <figure><img src="img/tide.jpg" alt="聖堂裡的黑潮水牆"><figcaption>黑潮。王的法術特效可以縮小後交給區域裡的施法敵人使用。</figcaption></figure>
+  </div>
+  <p class="note">結論：戰鬥手感、王、特效這三樣最花時間的東西已經到位，而且品質夠當成整款遊戲的標準。缺的全部集中在「王以外的時間玩家在做什麼」。</p>
+</section>
+
+<section id="ref">
+  <h2><small>03</small>參考遊戲拆解</h2>
+  <p>我查了兩款遊戲的結構分析與開發者訪談（來源列在第 19 節），整理成「它怎麼做、為什麼有效、我們拿不拿」。這裡借的是結構，不會搬用它們的劇情、角色、美術或關卡。</p>
+  <h3>《黑暗靈魂》：一個營地、相連的世界、有代價的死亡</h3>
+  <div class="tbl"><table>
+    <tr><th>設計</th><th>它怎麼運作</th><th>我們的做法</th></tr>
+    <tr><td>存檔點（篝火）</td><td>休息會補滿血和藥水，但路上的敵人全部復活。離存檔點越遠，身上沒花掉的資源風險越高。</td><td><b>採用</b>，改名「守夜燈」。這是整個遊戲節奏的基礎。</td></tr>
+    <tr><td>死亡掉落</td><td>死掉會把身上的貨幣掉在原地，回到那裡能撿回；途中再死一次就永久消失。</td><td><b>採用</b>，貨幣叫「灰燼」。嚴厲程度做成可調（第 18 節）。</td></tr>
+    <tr><td>相連的世界與捷徑</td><td>區域之間實際相連；打開一扇門或踢下一道梯子，就把很遠的路接回存檔點。</td><td><b>部分採用</b>：區域內部做捷徑；區域之間用營地當轉運點，另有一條河道把兩個區域接起來。</td></tr>
+    <tr><td>可任選順序的目標</td><td>遊戲前段有兩個目標可以任選先後，都完成才開啟中段；後段再給四個可任選的目標。</td><td><b>採用前半</b>：獵王和聖女任選順序，兩隻都打倒才進王城。</td></tr>
+    <tr><td>沉默的敘事</td><td>幾乎沒有任務紀錄，故事藏在物品說明和 NPC 的隻字片語裡。</td><td><b>折衷</b>：保留物品說明式的敘事，但加一本簡單的筆記，避免玩家卡關不知道去哪。</td></tr>
+    <tr><td>沒有難度選項</td><td>靠升級、召喚、換打法來自己調整難度。</td><td><b>不採用</b>：提供三段受傷倍率。攻速不動，只動傷害，符合你定的準則。</td></tr>
+  </table></div>
+  <h3>《巫師 3》：有故事的委託、準備、選擇的後果</h3>
+  <div class="tbl"><table>
+    <tr><th>設計</th><th>它怎麼運作</th><th>我們的做法</th></tr>
+    <tr><td>怪物委託</td><td>在佈告欄接案，談酬勞，到現場用感官追查痕跡，判斷是什麼怪物，準備對應的劍油和藥水，最後才開打。</td><td><b>採用精簡版</b>「懸賞」：接案、找三個線索、得知弱點、打一隻菁英。共 4 件。</td></tr>
+    <tr><td>支線不當雜事</td><td>開發團隊刻意排除跑腿任務，要求支線的品質接近主線。</td><td><b>採用原則</b>：寧可只有 5 條支線，每條都有人物和後果，不做「收集十張狼皮」。</td></tr>
+    <tr><td>選擇影響結局</td><td>途中的決定累積成不同的世界狀態與結局。</td><td><b>採用</b>：三次「餘火」的處置加一條支線，決定三個結局。</td></tr>
+    <tr><td>以區域構成的開放世界</td><td>不是一張連續地圖，而是幾個很大的區域，各有自己的主線段落與支線。</td><td><b>只學分區，不做開放</b>：每區是一條有岔路的路線，不是可以任意亂跑的原野。</td></tr>
+    <tr><td>煉金與準備</td><td>採集材料製作劍油、藥水、炸彈，針對怪物類型準備。</td><td><b>採用最小版</b>：三種刃油、兩種抗性藥。調查得到的弱點就是「該擦哪種油」。</td></tr>
+    <tr><td>大量對話與語音</td><td>全語音、分支對話、過場演出。</td><td><b>不採用</b>：NPC 用文字對話框，一次最多三個選項。</td></tr>
+  </table></div>
+  <h3>從分析文章得到的三個提醒</h3>
+  <ul>
+    <li><b>王的順序要配合玩家學習的進度。</b>有評論拿某款遊戲當反例：王的排列跟玩家學會東西的節奏對不上，前面太難、後面太鬆。所以第 7 節會按「這隻王在教什麼」來排，而不只是按血量。</li>
+    <li><b>捷徑太少會變成重複跑圖。</b>有分析批評《黑暗靈魂》前期捷徑不足，死了要跑很久。我們的規則是：相鄰兩盞守夜燈之間全力跑不超過 90 秒；離王最近的那盞燈到霧門不超過 30 秒。</li>
+    <li><b>支線太多會沖淡主線。</b>《巫師 3》的評論提到支線份量壓過主線、打亂節奏。我們的支線數量刻意壓低，而且都掛在三隻王的故事上。</li>
+  </ul>
+</section>
+
+<section id="pillars">
+  <h2><small>04</small>定位與設計支柱</h2>
+  <p><b>一句話：</b>在一個快要熄火的王國裡，從三位守護者手上取走他們用一生守著的火；每一場王戰都是遊戲的高潮，而路上的一切都在替那場戰鬥做準備。</p>
+  <div class="cards">
+    <div class="card"><h4>一、王是主角</h4><p>每個區域的敵人、地形、支線，都在預告和鋪陳那一區的王。玩家走到霧門前，應該已經認識這隻王的一半招式。</p></div>
+    <div class="card"><h4>二、看得懂才公平</h4><p>沿用你定的準則：不能有無預警的攻擊、用身體語言預警而不是地板光圈、不是每招都能擋。這套準則同樣適用於每一種小兵。</p></div>
+    <div class="card"><h4>三、準備有回報</h4><p>調查、支線、擦對刃油，都會讓王戰變得比較好打，但不做也能通關。這是從《巫師 3》的委託學來的。</p></div>
+    <div class="card"><h4>四、死亡有代價，但不浪費時間</h4><p>死了會掉灰燼，但存檔點夠密、捷徑夠多、過場可略過。處罰的是資源，不是玩家的耐心。</p></div>
+    <div class="card"><h4>五、小而完整</h4><p>寧可五個區域都做完、每區都好玩，也不要十個區域做一半。任何功能先問：拿掉它，遊戲還成立嗎？</p></div>
+    <div class="card"><h4>六、手機也能玩完</h4><p>每一段路程 5–8 分鐘就有存檔點，隨時可以暫停，切到背景自動暫停，進度自動儲存。</p></div>
+  </div>
+  <div class="tbl"><table>
+    <tr><th>項目</th><th>規格</th></tr>
+    <tr><td>類型</td><td>第三人稱動作 RPG（類魂）</td></tr>
+    <tr><td>平台</td><td>瀏覽器，電腦與手機；可加到手機主畫面</td></tr>
+    <tr><td>人數</td><td>單人，離線可玩（第一次載入後）</td></tr>
+    <tr><td>長度</td><td>主線 6–8 小時；全支線約 10 小時；二周目可重玩</td></tr>
+    <tr><td>語言</td><td>繁體中文</td></tr>
+    <tr><td>視角與操作</td><td>沿用現在的鏡頭、鎖定與按鍵，只新增互動、技能、道具三組按鍵</td></tr>
+  </table></div>
+</section>
+
+<section id="story">
+  <h2><small>05</small>世界觀與故事</h2>
+  <p>故事要能解釋三件已經做好的事：為什麼這三個人各自守在自己的地方、為什麼他們會變成現在的樣子、為什麼他們死的時候都那麼安靜。下面的設定是照現有的過場動畫反推出來的。</p>
+  <h3>背景</h3>
+  <p>北方的王國瓦倫，靠王座上的一團火度過每一個長冬，人們叫它「王火」。末代國王在位的最後一個冬天，王火開始變小。國王做了一個決定：把快熄的火分成三份「餘火」，交給他最信任的三個人帶到王國的三個角落，各自想辦法讓它活下去。然後他走下王座，再也沒有人見過他。</p>
+  <p>那是很多年前的事了。王城成了空城，冬天沒有再結束過。三個人都還守著。</p>
+  <div class="cards">
+    <div class="card h"><h4>霍爾格｜狼之餘火</h4><p>獵人的首領。他把餘火交給森林裡狼群的靈，換來族人不被凍死。代價是他自己一年比一年不像人。</p><p class="lead">對應現有動畫：「群狼獻靈」是狼群把那份火還到他身上的時刻；之後是墜湖重生，以及死後化成靈狼跑進森林。</p></div>
+    <div class="card s"><h4>伊瑟琳｜月之餘火</h4><p>聖堂的聖女。她把餘火沉進聖堂水面的月影裡，日夜禱告壓住從地底湧上來的黑水。月蝕一點一點吃掉了她。</p><p class="lead">對應現有動畫：金環降臨、面具碎裂、黑潮，以及最後回到禱告姿勢化成光。</p></div>
+    <div class="card k"><h4>瓦爾岡｜燼之餘火</h4><p>國王的守墓騎士。他把餘火放回空王座上，自己守在前面，不讓任何人坐上去。火燒進了他的盔甲。</p><p class="lead">對應現有動畫：吸乾火盆、長出燒焦的翅膀，以及盔甲爆開後把劍插在王座前化成灰。</p></div>
+  </div>
+  <h3>玩家是誰</h3>
+  <p>你是「拾燼人」：在營地裡醒來，手上有一個烙印，身邊有一盞快滅的燈。守燈人告訴你，三份餘火已經撐不住了，必須有人把它們帶回王座重新合成一團，冬天才會結束。這是遊戲一開始告訴你的目標。</p>
+  <p>但每打倒一位守護者，你都會看到他守的是什麼、為了什麼。於是每一次你都要選：把餘火<b>帶走</b>，還是<b>留在原地</b>。不論怎麼選，你最後都得走到王座底下，因為只有那裡有人知道火為什麼會熄。</p>
+  <h3>三個結局</h3>
+  <p>打倒最終王之後，你站在空王座前做最後一個選擇。能選哪幾項，取決於你一路上做過的事。</p>
+  <div class="tbl"><table>
+    <tr><th>最後的選擇</th><th>出現條件</th><th>結局</th></tr>
+    <tr><td>把火放回王座</td><td>身上至少帶著一份餘火</td><td><b>續火。</b>三份都帶著：王火重新燒起來，冬天結束；但森林的狼群散去、聖堂被黑水淹沒、王座再也沒有人守。尾聲是三個地方春天的樣子，都沒有人。只帶一或兩份：火點著了，但很小，尾聲是營地的人圍著它。</td></tr>
+    <tr><td>轉身離開</td><td>永遠可以選</td><td><b>散火。</b>王座維持黑暗。你留在原地的每一份餘火，那個地方就有一點火活著。你回到營地，接過守燈人的燈。</td></tr>
+    <tr><td>坐上王座</td><td>身上有「王印」（里歐支線），並且至少帶著一份餘火</td><td><b>稱王。</b>你自己坐上去。畫面停在你坐下的那一刻，守墓騎士的劍還插在你面前。</td></tr>
+  </table></div>
+  <p class="note">三份餘火全部留在原地的玩家只會看到「轉身離開」一個選項，那就是他一路走出來的結局。不管怎麼選，四隻王都一定要打，現有的結局動畫也都會照常播放；選擇發生在王戰結束之後，所以不需要替每隻王另外做一套「放過他」的動畫。</p>
+  <h3>故事怎麼說</h3>
+  <ul>
+    <li><b>不用長過場。</b>除了現有的王戰動畫，只新增開場約 40 秒和三個結局各約 60 秒。</li>
+    <li><b>物品說明。</b>每件武器、護符、鑰匙都有兩三句說明，拼起來就是三個人的過去。</li>
+    <li><b>NPC 對話。</b>文字對話框，沒有語音。每位 NPC 在你每打倒一隻王之後換一輪新台詞。</li>
+    <li><b>環境。</b>獵人營地掛著的小孩衣服、聖堂裡排成一排的空鞋、王城牆上被刮掉的國王畫像。</li>
+  </ul>
+</section>
+
+<section id="world">
+  <h2><small>06</small>世界結構與地圖</h2>
+  <figure>
+    <svg viewBox="0 0 900 560" role="img" aria-label="世界地圖：守夜營地在中央，左邊是霜牙林與凍湖獵場，右邊是溺月鎮與溺月聖堂，上方是灰冠城、灰燼王座與王座之下，下方是序章灰燼荒道">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9a917f"/></marker></defs>
+      <g stroke="#9a917f" stroke-width="2" fill="none">
+        <path d="M450 500V412" marker-end="url(#ar)"/>
+        <path d="M388 372L250 372" marker-end="url(#ar)"/><path d="M180 340V258" marker-end="url(#ar)"/>
+        <path d="M512 372L650 372" marker-end="url(#ar)"/><path d="M720 340V258" marker-end="url(#ar)"/>
+        <path d="M450 332V268" marker-end="url(#ar)"/><path d="M450 212V150" marker-end="url(#ar)"/><path d="M450 96V62" marker-end="url(#ar)"/>
+        <path d="M250 392C340 470 560 470 650 392" stroke-dasharray="6 6" stroke="#8fa8e8"/>
+      </g>
+      <g font-size="14">
+        <rect x="380" y="500" width="140" height="44" rx="6" fill="#1e1b18" stroke="#2c2823"/><text x="450" y="520" text-anchor="middle">序章　灰燼荒道</text><text x="450" y="537" text-anchor="middle" class="d" font-size="11">教學・約 15 分鐘</text>
+        <rect x="388" y="332" width="124" height="80" rx="8" fill="#2a2315" stroke="#d2a84e" stroke-width="2"/><text x="450" y="362" text-anchor="middle" class="g" font-size="16">守夜營地</text><text x="450" y="382" text-anchor="middle" class="d" font-size="11">升級・商店・佈告欄</text><text x="450" y="398" text-anchor="middle" class="d" font-size="11">所有區域的轉運點</text>
+        <rect x="110" y="340" width="140" height="64" rx="6" fill="#16222a" stroke="#9fd0e6"/><text x="180" y="366" text-anchor="middle">甲區　霜牙林</text><text x="180" y="385" text-anchor="middle" class="d" font-size="11">狼・獵人・獸夾</text>
+        <rect x="110" y="194" width="140" height="64" rx="6" fill="#16222a" stroke="#9fd0e6" stroke-width="2"/><text x="180" y="220" text-anchor="middle" fill="#9fd0e6">凍湖獵場</text><text x="180" y="240" text-anchor="middle" class="d" font-size="11">王：雪原獵王</text>
+        <rect x="650" y="340" width="140" height="64" rx="6" fill="#181b2c" stroke="#8fa8e8"/><text x="720" y="366" text-anchor="middle">乙區　溺月鎮</text><text x="720" y="385" text-anchor="middle" class="d" font-size="11">信徒・侍祭・積水</text>
+        <rect x="650" y="194" width="140" height="64" rx="6" fill="#181b2c" stroke="#8fa8e8" stroke-width="2"/><text x="720" y="220" text-anchor="middle" fill="#8fa8e8">溺月聖堂</text><text x="720" y="240" text-anchor="middle" class="d" font-size="11">王：蝕月聖女</text>
+        <rect x="380" y="212" width="140" height="56" rx="6" fill="#2a1a15" stroke="#d9643a"/><text x="450" y="236" text-anchor="middle">丙區　灰冠城</text><text x="450" y="254" text-anchor="middle" class="d" font-size="11">棄甲兵・幽靈劍・焰犬</text>
+        <rect x="380" y="96" width="140" height="54" rx="6" fill="#2a1a15" stroke="#d9643a" stroke-width="2"/><text x="450" y="119" text-anchor="middle" fill="#d9643a">灰燼王座</text><text x="450" y="137" text-anchor="middle" class="d" font-size="11">王：守墓騎士</text>
+        <rect x="380" y="16" width="140" height="46" rx="6" fill="#241f2c" stroke="#a58cf0" stroke-width="2"/><text x="450" y="36" text-anchor="middle" fill="#a58cf0">丁區　王座之下</text><text x="450" y="53" text-anchor="middle" class="d" font-size="11">最終王</text>
+      </g>
+      <g font-size="12">
+        <text x="462" y="304" class="g">城門：需要兩枚灰印</text>
+        <text x="462" y="84" class="g">地道：需要三枚灰印</text>
+        <rect x="296" y="448" width="308" height="20" rx="4" fill="#171513"/><text x="450" y="462" text-anchor="middle" fill="#8fa8e8">冰河水道（打倒任一隻王後開通，連接甲乙兩區）</text>
+        <text x="306" y="362" text-anchor="middle" class="d">任選</text><text x="592" y="362" text-anchor="middle" class="d">任選</text>
+      </g>
+    </svg>
+    <figcaption>世界地圖。實線是主要路線，虛線是後來打開的捷徑。左右兩區可以任選先後。</figcaption>
+  </figure>
+  <h3>為什麼是這個形狀</h3>
+  <ul>
+    <li><b>一個營地當中心。</b>所有服務都在這裡，所有區域都從這裡出發。玩家迷路時永遠知道可以回哪裡。</li>
+    <li><b>左右兩區任選。</b>卡在一隻王的時候，可以先去另一區升級再回來。這是《黑暗靈魂》前段的做法，也是防止卡關最便宜的辦法。</li>
+    <li><b>王城放在最後。</b>守墓騎士守的是王座，劇情上他本來就該是最後一道門；他也是三隻裡出招最快、會飛、招式種類最多的一隻。</li>
+    <li><b>灰印而不是餘火當鑰匙。</b>城門看的是你手上打倒王之後烙下的「灰印」，不是你身上帶著幾份餘火。這樣選擇把餘火留在原地的玩家也能繼續前進。</li>
+  </ul>
+  <h3>每個區域的規格</h3>
+  <div class="tbl"><table>
+    <tr><th>區域</th><th>主題與機關</th><th>守夜燈</th><th>捷徑</th><th>首次通過</th></tr>
+    <tr><td>序章　灰燼荒道</td><td>一條被灰埋住的舊驛道。直線，依序教移動、攻擊、格擋、翻滾、喝藥、點燈。終點是一名「棄甲兵」菁英。</td><td>1</td><td>0</td><td>15 分鐘</td></tr>
+    <tr><td>守夜營地</td><td>王城牆腳下的十字路口。沒有敵人。</td><td>1</td><td>—</td><td>10 分鐘</td></tr>
+    <tr><td>甲區　霜牙林</td><td>積雪的針葉林與獵人的陷阱道。雪地會留下腳印（你的和狼的）；獸夾藏在雪裡；結冰的小溪會裂。</td><td>3</td><td>2</td><td>60–75 分鐘</td></tr>
+    <tr><td>乙區　溺月鎮</td><td>半淹在水裡的朝聖小鎮。水深及膝的地方移動變慢、翻滾距離變短；鐘響時水位上升，要找高處。</td><td>3</td><td>2</td><td>70–80 分鐘</td></tr>
+    <tr><td>丙區　灰冠城</td><td>空掉的王城：外牆、墓道、王座前庭。窄橋、弩台、會復燃的火盆；牆上的火把可以點亮當路標。</td><td>4</td><td>3</td><td>90 分鐘</td></tr>
+    <tr><td>丁區　王座之下</td><td>王座底下的一條向下的階梯。幾乎沒有敵人，是最終王之前的一段安靜的路。</td><td>1</td><td>0</td><td>15 分鐘</td></tr>
+  </table></div>
+  <figure>
+    <svg viewBox="0 0 900 430" role="img" aria-label="霜牙林關卡示意圖：從營地入口出發，經過三盞守夜燈到達凍湖獵場，中間有兩條捷徑、一個頭狼巢穴和一位 NPC">
+      <rect x="0" y="0" width="900" height="430" fill="#131a1e"/>
+      <g fill="none" stroke="#4a6470" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity=".55">
+        <path d="M60 370C150 370 180 300 260 300S380 360 460 330 520 220 600 210 700 150 820 110"/>
+        <path d="M260 300C250 220 300 170 380 150"/><path d="M600 210C640 290 720 320 790 300"/>
+      </g>
+      <g fill="none" stroke="#d2a84e" stroke-width="3" stroke-dasharray="7 6"><path d="M380 150C470 120 520 150 600 205"/><path d="M790 300C830 240 830 170 822 122"/></g>
+      <g font-size="13">
+        <circle cx="60" cy="370" r="13" fill="#2a2315" stroke="#d2a84e" stroke-width="2"/><text x="60" y="405" text-anchor="middle">營地入口</text>
+        <g fill="#d2a84e"><circle cx="260" cy="300" r="9"/><circle cx="600" cy="210" r="9"/><circle cx="790" cy="300" r="9"/></g>
+        <text x="260" y="330" text-anchor="middle" class="g">燈一　伐木場</text><text x="600" y="240" text-anchor="middle" class="g">燈二　獵人營地</text><text x="790" y="330" text-anchor="middle" class="g">燈三　湖岸</text>
+        <rect x="798" y="76" width="92" height="40" rx="6" fill="#16222a" stroke="#9fd0e6" stroke-width="2"/><text x="844" y="101" text-anchor="middle" fill="#9fd0e6">凍湖獵場</text>
+        <circle cx="380" cy="150" r="11" fill="#2a1515" stroke="#e0685c" stroke-width="2"/><text x="380" y="128" text-anchor="middle" fill="#e0685c">頭狼巢穴（懸賞）</text>
+        <circle cx="460" cy="330" r="8" fill="#86c08a"/><text x="460" y="362" text-anchor="middle" fill="#86c08a">老獵人托芬</text>
+        <rect x="690" y="150" width="12" height="12" fill="#a58cf0"/><text x="712" y="150" class="d">隱藏：凍在冰裡的護符</text>
+        <text x="470" y="112" text-anchor="middle" class="g" font-size="12">捷徑一：放下吊橋</text><text x="862" y="215" text-anchor="middle" class="g" font-size="12">捷徑二</text><text x="862" y="231" text-anchor="middle" class="g" font-size="12">推倒枯樹</text>
+        <text x="170" y="352" class="d" font-size="12">狼群（3）</text><text x="345" y="352" class="d" font-size="12">獸夾道</text><text x="520" y="270" class="d" font-size="12">獵人（2）＋狼（2）</text><text x="690" y="285" class="d" font-size="12">靈狼（夜霧）</text>
+      </g>
+    </svg>
+    <figcaption>甲區「霜牙林」的關卡示意。粗線是路，金色虛線是捷徑，金點是守夜燈。從燈三跑到王的霧門約 30 秒。</figcaption>
+  </figure>
+  <h3>區域之間怎麼接</h3>
+  <ul>
+    <li><b>區域是分開載入的。</b>走到區域邊界會有約 2–4 秒的黑幕載入。這是技術上的取捨：網頁遊戲一次載入全部區域，手機會撐不住。</li>
+    <li><b>王的競技場是獨立的場景。</b>穿過霧門時載入現有的競技場，三個場地和三隻王的程式幾乎不用改。霧門外是區域，霧門內是現在的王戰。</li>
+    <li><b>守夜燈之間可以傳送。</b>點亮過的燈都能互相傳送，一開始就有。手機玩家每次能玩的時間短，不該花在跑回頭路上。</li>
+    <li><b>冰河水道。</b>打倒獵王或聖女任一位後，霜牙林的冰溪和溺月鎮的水道會接通，可以直接從甲區走到乙區，不必回營地。因為已經有傳送，這條路的用途不是省時間，而是讓世界感覺「真的連在一起」；水道裡藏著一片藥瓶碎片和一個護符，值得走一趟。</li>
+  </ul>
+</section>
+
+<section id="bosses">
+  <h2><small>07</small>三隻王怎麼安排</h2>
+  <h3>順序與理由</h3>
+  <div class="tbl"><table>
+    <tr><th>位置</th><th>王</th><th>這場戰鬥在教什麼</th><th>為什麼放這裡</th></tr>
+    <tr><td>前段（任選）</td><td>雪原獵王</td><td>格擋與彈反。他 29 招裡只有 3 招不能擋，出招間隔是三隻裡最長的（1.0–1.5 秒）。</td><td>最適合當第一隻。建議路線會把玩家引向這邊：營地的 NPC 會先提到森林。</td></tr>
+    <tr><td>前段（任選）</td><td>蝕月聖女</td><td>走位與翻滾。她的法術幾乎都不能擋，要學會穿過水浪、離開光圈。</td><td>教的東西和獵王互補。兩隻都打完，玩家才算把防禦手段學齊。她的出招間隔（0.4–0.75 秒）比獵王短很多，先打她會比較硬；守燈人會明說「森林那邊比較好走」。</td></tr>
+    <tr><td>後段</td><td>守墓騎士</td><td>綜合考試：重劍技、連段、停頓騙招、飛行、火焰區域控制。</td><td>出招最快、招式最雜；劇情上守著王座。</td></tr>
+    <tr><td>終點</td><td>末代王的餘影（新）</td><td>一場人對人的決鬥。他用的是和你一樣的劍技，加上三份餘火的回聲。</td><td>把玩家一路學會的東西，用對等的條件再考一次。</td></tr>
+  </table></div>
+  <div class="pics">
+    <figure><img src="img/wings.jpg" alt="守墓騎士第二形態變身"><figcaption>守墓騎士的第二形態變身。放在最後一區，前面兩隻王的經驗才撐得起這場戰鬥。</figcaption></figure>
+    <figure><img src="img/form3.jpg" alt="蝕月聖女第三形態"><figcaption>蝕月聖女的第三形態。她的黑水會在整個溺月鎮裡先以小規模出現。</figcaption></figure>
+  </div>
+  <h3>數值怎麼跟著順序調整</h3>
+  <p>遵守你的準則：<b>攻速與出招間隔一律不動，只調生命與傷害。</b>因為前兩隻可以任選順序，數值看的是「你第幾個打」，不是「這是哪一隻」。</p>
+  <div class="tbl"><table>
+    <tr><th>第幾隻</th><th>預期玩家等級</th><th>王的生命</th><th>王的傷害</th><th>設計目標</th></tr>
+    <tr><td>第一隻</td><td>約 12</td><td>現在的 ×1.0</td><td>現在的 ×1.0</td><td rowspan="4">不管第幾隻：熟練的一場約 6–9 分鐘；玩家在預期等級下被打中 7–10 下會死。</td></tr>
+    <tr><td>第二隻</td><td>約 21</td><td>×1.5</td><td>×1.25</td></tr>
+    <tr><td>第三隻（守墓騎士）</td><td>約 30</td><td>×2.1</td><td>×1.45</td></tr>
+    <tr><td>最終王</td><td>約 34</td><td>另訂</td><td>×1.55</td></tr>
+  </table></div>
+  <p>甲、乙兩區的一般敵人也照同樣的原則：你第二個進入的那一區，小兵的生命 ×1.4、傷害 ×1.25。否則後去的那一區會像在散步。</p>
+  <p class="note">這些倍率是初版目標，根據是第 9 節的成長曲線（玩家輸出與生命大致照這個比例成長）。實際數字要等第 1 階段做出來、你實際打過之後再校正。</p>
+  <h3>每隻王之前的鋪陳</h3>
+  <p>從《巫師 3》的委託學來的：<b>開打之前，玩家應該已經「調查」過這隻王。</b>每一區用四種方式預告：</p>
+  <div class="cards">
+    <div class="card"><h4>敵人預告招式</h4><p>區域裡的小兵用的是王的招式的縮小版。霜牙林的獵人會投矛、放獸夾；溺月鎮的侍祭會放月光弧；王城的幽靈劍會齊射。</p></div>
+    <div class="card"><h4>地形預告機關</h4><p>霜牙林的小溪會裂冰，預告湖面的破洞。溺月鎮的鐘響水漲，預告鐘聲震波。王城的火盆復燃，預告火牆。</p></div>
+    <div class="card"><h4>支線換來優勢</h4><p>每隻王有一條相關支線，完成後王戰會少一樣東西（見第 11 節）。不做也能打，只是比較硬。</p></div>
+    <div class="card"><h4>霧門前的燈</h4><p>每隻王的霧門前 30 秒路程內一定有一盞守夜燈，中間沒有敵人。重打的成本只有那 30 秒。</p></div>
+  </div>
+  <h3>打倒之後</h3>
+  <ol>
+    <li>播放現有的結局動畫（可略過）。</li>
+    <li>手上烙下一枚<b>灰印</b>，這是開城門的憑證。</li>
+    <li>地上留下那位守護者的<b>餘火</b>。走近後選擇「帶走」或「留在原地」。這個選擇不能反悔，選之前畫面會說明兩邊各得到什麼。</li>
+    <li>競技場中央出現一盞守夜燈；該區域發生一個看得見的變化（例如聖女死後，溺月鎮的水位下降，露出原本淹住的一條路）。</li>
+    <li>獲得大量灰燼與一顆「王的殘響」，可以在鐵匠那裡換成那隻王的武器。</li>
+  </ol>
+  <div class="tbl"><table>
+    <tr><th>餘火</th><th>帶走：得到主動技能「餘火技」</th><th>留在原地：得到常駐的「祝福」</th></tr>
+    <tr><td>狼之餘火</td><td>靈狼奔襲：召一隻靈狼朝前方直線衝撞。</td><td>狼群的認可：霜牙林的霜狼不再攻擊你（白牙例外，牠不屬於霍爾格的狼群）；體力回復速度 +15%。</td></tr>
+    <tr><td>月之餘火</td><td>月弧：揮出一道貼地的光弧，可擊中遠處敵人。</td><td>水月的庇護：站在水中時緩慢回血，最多回到生命的一半；紅藥水回復量 +15%。</td></tr>
+    <tr><td>燼之餘火</td><td>燼火斬：下一次重攻擊落地時炸出一圈火焰。</td><td>守墓者的誓言：格擋時損失的生命減半；架勢累積 +15%。</td></tr>
+  </table></div>
+  <h3>最終王：末代王的餘影</h3>
+  <ul>
+    <li><b>是誰：</b>走下王座的末代國王。他沒有離開，而是走進王座底下，把自己當成柴，讓分出去的三份餘火不會同時熄滅。</li>
+    <li><b>為什麼這樣設計：</b>他是正常人的體型，用的是玩家這套骨架與動作。這是成本最低的一隻新王：不需要新模型的動作庫，三份餘火的回聲用的是現有的靈狼、月弧、火焰特效。</li>
+    <li><b>兩個形態：</b>第一形態是純劍技的決鬥，會格擋、會彈反你的攻擊。第二形態他點燃自己，劍招之間穿插三種回聲。</li>
+    <li><b>準則照舊：</b>每招都有身體語言預警；不可擋的招用紅字與紅光；法術之後接可擋的劍技。</li>
+    <li><b>開場與結局動畫各一段</b>，各 15–20 秒，可略過。</li>
+  </ul>
+  <h3>菁英與小王</h3>
+  <p>共五隻。除了序章的隊長，都不是主線必經，其中四隻是懸賞的目標。它們是王的招式的再利用，也是玩家在挑戰王之前的練習對象。</p>
+  <div class="tbl"><table>
+    <tr><th>名稱</th><th>位置</th><th>用什麼做</th><th>特色</th></tr>
+    <tr><td>棄甲兵隊長</td><td>序章終點</td><td>人形小兵放大，三招劍技</td><td>教學用：第一個必須格擋或翻滾才打得贏的敵人。</td></tr>
+    <tr><td>白牙</td><td>霜牙林・頭狼巢穴</td><td>狼的模型放大（現有的巨靈狼尺寸），加兩隻小狼</td><td>撲擊與繞圈；教玩家處理「不只一個敵人」。</td></tr>
+    <tr><td>沉鐘主祭</td><td>溺月鎮・鐘樓</td><td>聖女的長戟劍技三招，縮小體型</td><td>在及膝的水裡打，翻滾變短；預告聖女的節奏。</td></tr>
+    <tr><td>墓道守衛長</td><td>灰冠城・墓道</td><td>守墓騎士第一形態的五招，縮到 2.4 公尺</td><td>在窄道裡打，沒有空間繞背。</td></tr>
+    <tr><td>另一位拾燼人</td><td>灰冠城・王座前庭的營火邊</td><td>玩家的模型與動作</td><td>會喝藥、會翻滾的人形對手；最終王的預習。只有接了懸賞「偷灰的人」才會出現。</td></tr>
+  </table></div>
+</section>
+
+<section id="loop">
+  <h2><small>08</small>核心循環</h2>
+  <figure>
+    <svg viewBox="0 0 900 380" role="img" aria-label="核心循環：從守夜燈出發探索，戰鬥得到灰燼，回到守夜燈升級，敵人復活，再出發走得更遠，直到打倒王開啟新區域">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d2a84e"/></marker></defs>
+      <g fill="none" stroke="#d2a84e" stroke-width="2">
+        <path d="M250 90H330" marker-end="url(#ar2)"/><path d="M510 90H590" marker-end="url(#ar2)"/><path d="M680 124V196" marker-end="url(#ar2)"/>
+        <path d="M590 240H510" marker-end="url(#ar2)"/><path d="M330 240H250" marker-end="url(#ar2)"/><path d="M160 206V134" marker-end="url(#ar2)"/>
+        <path d="M680 284V318H420" stroke="#e0685c" marker-end="url(#ar2)" stroke-dasharray="6 5"/>
+      </g>
+      <g font-size="15">
+        <rect x="70" y="56" width="180" height="68" rx="8" fill="#2a2315" stroke="#d2a84e" stroke-width="2"/><text x="160" y="85" text-anchor="middle" class="g">守夜燈</text><text x="160" y="106" text-anchor="middle" class="d" font-size="12">補滿、升級、存檔</text>
+        <rect x="330" y="56" width="180" height="68" rx="8" fill="#1e1b18" stroke="#2c2823"/><text x="420" y="85" text-anchor="middle">探索</text><text x="420" y="106" text-anchor="middle" class="d" font-size="12">找路、找物品、找捷徑</text>
+        <rect x="590" y="56" width="180" height="68" rx="8" fill="#1e1b18" stroke="#2c2823"/><text x="680" y="85" text-anchor="middle">戰鬥</text><text x="680" y="106" text-anchor="middle" class="d" font-size="12">小兵、菁英、陷阱</text>
+        <rect x="590" y="206" width="180" height="78" rx="8" fill="#1e1b18" stroke="#2c2823"/><text x="680" y="236" text-anchor="middle">累積灰燼</text><text x="680" y="257" text-anchor="middle" class="d" font-size="12">身上帶越多，</text><text x="680" y="273" text-anchor="middle" class="d" font-size="12">越想回去存起來</text>
+        <rect x="330" y="206" width="180" height="68" rx="8" fill="#1e1b18" stroke="#2c2823"/><text x="420" y="235" text-anchor="middle">抉擇</text><text x="420" y="256" text-anchor="middle" class="d" font-size="12">再往前，還是回去？</text>
+        <rect x="70" y="206" width="180" height="68" rx="8" fill="#1e1b18" stroke="#2c2823"/><text x="160" y="235" text-anchor="middle">回到燈前</text><text x="160" y="256" text-anchor="middle" class="d" font-size="12">敵人復活，但你變強了</text>
+        <rect x="240" y="296" width="180" height="62" rx="8" fill="#2a1515" stroke="#e0685c"/><text x="330" y="322" text-anchor="middle" fill="#e0685c">死亡</text><text x="330" y="343" text-anchor="middle" class="d" font-size="12">灰燼掉在原地，回燈重來</text>
+      </g>
+      <text x="800" y="170" text-anchor="middle" class="d" font-size="12">一圈約</text><text x="800" y="188" text-anchor="middle" class="g" font-size="15">5–8 分鐘</text>
+    </svg>
+    <figcaption>核心循環。每一圈都比上一圈走得遠一點，直到打開捷徑或走到王的霧門。</figcaption>
+  </figure>
+  <h3>規則</h3>
+  <ul>
+    <li><b>守夜燈：</b>休息會補滿生命、體力、紅藥水和餘火技的次數，並自動存檔；同時該區域所有一般敵人復活（菁英、小王、王不會）。在燈前可以升級、傳送、調整裝備。</li>
+    <li><b>灰燼：</b>打倒敵人和撿到的物品都會給。用來升級、買東西、強化武器。它是唯一的貨幣。</li>
+    <li><b>死亡：</b>身上所有灰燼掉在死亡地點，變成一個發光的「灰堆」。你在最後休息過的燈復活。走回去碰到灰堆就全數取回；途中再死一次，舊的灰堆消失。</li>
+    <li><b>在王戰中死亡：</b>灰堆會放在霧門外面，不必進去才能撿。這樣玩家不會因為怕掉灰燼而不敢挑戰王。</li>
+    <li><b>摔死或掉進深水：</b>灰堆放在你最後站穩的地面上，不會放在撿不到的地方。</li>
+    <li><b>不會掉的東西：</b>等級、裝備、道具、鑰匙、已開的捷徑、已點的燈。</li>
+  </ul>
+  <h3>一段路的節奏</h3>
+  <figure>
+    <svg viewBox="0 0 900 250" role="img" aria-label="節奏圖：一個區域裡緊張程度隨時間起伏，在守夜燈降到最低，小王是中段高峰，王是最高峰">
+      <g stroke="#2c2823" stroke-width="1"><path d="M60 200H870"/><path d="M60 30V200"/></g>
+      <path d="M60 180L130 150 170 165 220 110 260 130 300 185 360 140 410 95 450 120 500 60 540 185 600 150 650 100 700 125 740 185 790 70 830 25 860 190" fill="none" stroke="#d2a84e" stroke-width="2.5" stroke-linejoin="round"/>
+      <g fill="#d2a84e"><circle cx="300" cy="185" r="5"/><circle cx="540" cy="185" r="5"/><circle cx="740" cy="185" r="5"/></g>
+      <g font-size="12">
+        <text x="300" y="220" text-anchor="middle" class="g">燈一</text><text x="540" y="220" text-anchor="middle" class="g">燈二</text><text x="740" y="220" text-anchor="middle" class="g">燈三</text>
+        <text x="500" y="48" text-anchor="middle" fill="#e0685c">小王</text><text x="830" y="16" text-anchor="middle" fill="#e0685c">王</text>
+        <text x="220" y="98" text-anchor="middle" class="d">第一次遇到新敵人</text><text x="650" y="88" text-anchor="middle" class="d">敵人混編</text><text x="410" y="83" text-anchor="middle" class="d">打開捷徑</text>
+        <text x="30" y="36" class="d">緊張</text><text x="30" y="204" class="d">放鬆</text><text x="465" y="242" text-anchor="middle" class="d">時間（一個區域約 60–90 分鐘）</text>
+      </g>
+    </svg>
+    <figcaption>區域內的緊張與放鬆。每盞燈都是一次放鬆；王是整區的最高點，打完之後直接落回最低。</figcaption>
+  </figure>
+</section>
+
+<section id="growth">
+  <h2><small>09</small>戰鬥與成長</h2>
+  <p>現有的對打規則（格擋、彈反、架勢、霸體、交鋒、反彈魔法）<b>全部保留不改</b>。成長系統只在外面加一層，讓玩家有數字可以變強、有打法可以選。</p>
+  <h3>四項屬性</h3>
+  <div class="tbl"><table>
+    <tr><th>屬性</th><th>效果</th><th>初始</th><th>說明</th></tr>
+    <tr><td>體魄</td><td>每點 +45 生命</td><td>10（1000 生命）</td><td>和現在的 1000 生命接軌。</td></tr>
+    <tr><td>耐力</td><td>每點 +3 體力</td><td>10（100 體力）</td><td>攻擊、翻滾、格擋都吃體力。</td></tr>
+    <tr><td>力量</td><td>重型武器傷害每點 +2%</td><td>10</td><td>大劍、王的武器。</td></tr>
+    <tr><td>技巧</td><td>輕型武器傷害每點 +2%；彈反累積的架勢每點 +1%</td><td>10</td><td>直劍、長矛。</td></tr>
+  </table></div>
+  <ul>
+    <li><b>升級：</b>在守夜燈花灰燼，一次升一級、加一點屬性。第 L 級升到下一級的花費是 190 × 1.1<sup>(L−1)</sup>，四捨五入：1 級升 2 級 190，10 級約 450，20 級約 1160，30 級約 3010。</li>
+    <li><b>上限：</b>每項屬性 40 點之後效果減半，避免單點到底。</li>
+    <li><b>洗點：</b>每打倒一隻王可以在守燈人那裡免費重新分配一次。新手點錯不會被懲罰到底。</li>
+  </ul>
+  <h3>預期的成長曲線</h3>
+  <div class="tbl"><table>
+    <tr><th>時間點</th><th>等級</th><th>生命（體魄佔一半點數時）</th><th>武器強化</th><th>紅藥水</th></tr>
+    <tr><td>離開序章</td><td>3</td><td>約 1050</td><td>+0</td><td>4 瓶</td></tr>
+    <tr><td>第一隻王之前</td><td>12</td><td>約 1250</td><td>+1</td><td>5 瓶</td></tr>
+    <tr><td>第二隻王之前</td><td>21</td><td>約 1450</td><td>+3</td><td>6–7 瓶</td></tr>
+    <tr><td>守墓騎士之前</td><td>30</td><td>約 1650</td><td>+4</td><td>7–8 瓶</td></tr>
+    <tr><td>最終王之前</td><td>34</td><td>約 1750</td><td>+4（完成鐵匠支線 +5）</td><td>8 瓶</td></tr>
+  </table></div>
+  <h3>灰燼的收支預算</h3>
+  <p>升級花費和各段能拿到的灰燼要對得起來，否則上面的等級只是願望。初版預算如下，每段留兩到三成給商店和強化武器。</p>
+  <div class="tbl"><table>
+    <tr><th>區段</th><th>升到預期等級要花</th><th>這一段拿得到</th><th>來源</th></tr>
+    <tr><td>開始 → 第一隻王之前（1 → 12 級）</td><td>約 3,500</td><td>約 5,000</td><td>序章 800、區域敵人 2,200、白牙 1,000、撿拾 1,000</td></tr>
+    <tr><td>→ 第二隻王之前（12 → 21 級）</td><td>約 7,400</td><td>約 10,500</td><td>第一隻王 3,000、第二個區域 6,000、小王 1,500</td></tr>
+    <tr><td>→ 守墓騎士之前（21 → 30 級）</td><td>約 17,400</td><td>約 23,000</td><td>第二隻王 6,000、灰冠城 13,000、兩隻小王 4,000</td></tr>
+    <tr><td>→ 最終王之前（30 → 34 級）</td><td>約 14,000</td><td>約 17,000</td><td>守墓騎士 12,000、其餘懸賞與王座之下 5,000</td></tr>
+  </table></div>
+  <h3>武器</h3>
+  <p>初版三類，共七把：四把一般武器，加三把王的武器。每類有自己的輕攻擊連段和重攻擊，其餘動作（格擋、翻滾、彈反）共用。</p>
+  <div class="tbl"><table>
+    <tr><th>類別</th><th>手感</th><th>代表</th><th>製作量</th></tr>
+    <tr><td>直劍</td><td>現在這把劍。均衡，連段三下。</td><td>拾燼人的劍、獵人的短刃</td><td><span class="tag have">已有</span></td></tr>
+    <tr><td>大劍</td><td>慢、範圍大、架勢累積多；揮到一半不容易被打斷。</td><td>棄甲兵的大劍、瓦爾岡的巨劍（王）</td><td><span class="tag new">新動作 4 個</span></td></tr>
+    <tr><td>長柄</td><td>距離長、直線突刺為主，適合隔著距離戳。</td><td>朝聖者的長杖、霍爾格的長矛（王）、伊瑟琳的月牙戟（王）</td><td><span class="tag new">新動作 4 個</span></td></tr>
+  </table></div>
+  <ul>
+    <li><b>強化：</b>鐵匠用「鍛石」和灰燼把武器從 +0 升到 +5，每級傷害 +10%。鍛石從探索和菁英取得，全遊戲的量足夠把兩把武器升滿。</li>
+    <li><b>王的武器：</b>用「王的殘響」向鐵匠交換，不受有沒有帶走餘火影響。每把有一個專屬重攻擊，是那隻王的招牌動作的玩家版。</li>
+    <li><b>不做的：</b>盾牌種類、弓箭、雙持、武器耐久、負重。</li>
+  </ul>
+  <p class="note warn">風險：大劍和長柄各需要四個新的玩家動作。現在用的動作庫裡有沒有品質夠好的對應動作，要在第 0 階段確認；如果沒有，初版只出直劍一類加王的武器外觀，其他延後。</p>
+  <h3>餘火技</h3>
+  <ul>
+    <li>帶走的餘火各給一個主動技能（第 7 節的表）。同時只能裝備一個，在守夜燈切換。</li>
+    <li>使用消耗「火種」，上限 3 個，休息時補滿；每成功彈反三次回復 1 個。</li>
+    <li>它們的定位是「多一個選擇」，不是主要輸出。一次餘火技的傷害約等於兩下重攻擊。</li>
+    <li>三份餘火都留在原地的玩家沒有餘火技，畫面上的火種也不會顯示；他們拿到的是三個常駐祝福，兩條路的強度要調到差不多。</li>
+  </ul>
+  <h3>護符</h3>
+  <p>兩個欄位（打倒第二隻王後變三個）。全遊戲 12 個，放在隱藏地點、支線獎勵和商店。例子：</p>
+  <div class="tbl"><table>
+    <tr><th>護符</th><th>效果</th><th>取得</th></tr>
+    <tr><td>狼牙串</td><td>衝刺消耗的體力 −25%</td><td>霜牙林，凍在冰裡</td></tr>
+    <tr><td>朝聖者的空鞋</td><td>在水中移動不減速</td><td>蜜拉與諾娃的支線</td></tr>
+    <tr><td>刮掉名字的勳章</td><td>彈反成功時回復 3% 生命</td><td>灰冠城隱藏房間</td></tr>
+    <tr><td>守燈人的燈芯</td><td>死亡時只掉落一半灰燼</td><td>營地，守燈人支線</td></tr>
+  </table></div>
+  <h3>消耗品與準備</h3>
+  <div class="tbl"><table>
+    <tr><th>道具</th><th>效果</th><th>來源</th></tr>
+    <tr><td>紅藥水</td><td>回復 480 生命。初始 4 瓶，找到「藥瓶碎片」每 1 片 +1 瓶，上限 8。</td><td>休息補滿</td></tr>
+    <tr><td>獸油／銀油／鏽油</td><td>60 秒內對野獸／靈體／穿甲的敵人傷害 +15%。一次只能擦一種。</td><td>藥師製作，材料沿路採集</td></tr>
+    <tr><td>抗寒藥／抗火藥</td><td>90 秒內冰水與霜、或火焰造成的傷害 −30%。</td><td>藥師製作</td></tr>
+    <tr><td>投擲小刀</td><td>遠距離小傷害，用來引一隻敵人過來。</td><td>商人</td></tr>
+    <tr><td>歸燈石</td><td>立刻回到最後休息的燈，灰燼不掉。</td><td>商人，價格高</td></tr>
+  </table></div>
+  <p>刃油對王的效果：獵王算野獸、聖女算靈體、守墓騎士算穿甲、最終王三種都不算。這是「調查之後知道該準備什麼」的最小實作。</p>
+  <h3>難度</h3>
+  <p>在設定裡隨時可以切換，只影響玩家受到的傷害，不影響敵人的速度、血量或行為。</p>
+  <div class="tbl"><table>
+    <tr><th>難度</th><th>受到傷害</th><th>給誰</th></tr>
+    <tr><td>旅人</td><td>×0.7</td><td>想看故事、不想卡關</td></tr>
+    <tr><td>拾燼人</td><td>×1.0</td><td>預設</td></tr>
+    <tr><td>守墓者</td><td>×1.3</td><td>想要更大的壓力，或二周目</td></tr>
+  </table></div>
+</section>
+
+<section id="enemies">
+  <h2><small>10</small>敵人</h2>
+  <p>十種一般敵人。原則是<b>每一種都要教玩家一件之後王戰會用到的事</b>，而且盡量用現有的模型、動作和特效來做。全部遵守同一套預警準則。</p>
+  <div class="tbl"><table>
+    <tr><th>敵人</th><th>區域</th><th>行為</th><th>教什麼</th><th>製作</th></tr>
+    <tr><td>霜狼</td><td>甲</td><td>成群繞圈，輪流撲咬；被彈反會哀叫退開。</td><td>面對多個敵人、彈反撲擊</td><td><span class="tag have">模型動作已有</span></td></tr>
+    <tr><td>雪原獵人</td><td>甲</td><td>遠距離投矛，近身用短矛突刺；會後退拉開距離。</td><td>格擋投射物、逼近遠程敵人</td><td><span class="tag new">新外觀</span></td></tr>
+    <tr><td>獸夾</td><td>甲</td><td>藏在雪裡，踩到硬直。翻滾或跳躍可以通過。</td><td>看地面</td><td><span class="tag have">已有</span></td></tr>
+    <tr><td>靈狼</td><td>甲（夜霧區）</td><td>先後縮變亮，再直線衝撞一次後消散。</td><td>看預備動作再側移</td><td><span class="tag have">已有</span></td></tr>
+    <tr><td>溺亡信徒</td><td>乙</td><td>緩慢逼近，雙手抓握（不可擋，要翻滾）；倒下後會再爬起一次。</td><td>不可擋的招只能閃</td><td><span class="tag new">新外觀</span></td></tr>
+    <tr><td>持燭侍祭</td><td>乙</td><td>站在高處放月光弧；被靠近會逃。</td><td>彈反魔法、找路繞上去</td><td><span class="tag new">新外觀</span>特效已有</td></tr>
+    <tr><td>沉鐘</td><td>乙</td><td>掛在水面上的鐘，每隔一段時間響一次並擴散水浪。可以打掉。</td><td>翻滾穿過水浪</td><td><span class="tag have">特效已有</span></td></tr>
+    <tr><td>棄甲兵</td><td>序、丙</td><td>劍盾步兵。會格擋你的攻擊，重攻擊能破他的防。</td><td>重攻擊的用途、連段後的空檔</td><td><span class="tag new">新外觀</span>招式已有</td></tr>
+    <tr><td>幽靈劍</td><td>丙</td><td>浮在半空，對準你之後一把一把射過來。</td><td>連續格擋的節奏</td><td><span class="tag have">已有</span></td></tr>
+    <tr><td>焰犬</td><td>丙</td><td>狼的行為，死亡時原地燒一小段時間。</td><td>打完要離開</td><td><span class="tag have">模型已有</span><span class="tag new">新材質</span></td></tr>
+  </table></div>
+  <h3>一般敵人的共通行為</h3>
+  <ul>
+    <li><b>狀態：</b>待機或巡邏 → 發現（有一個明顯的「看到你了」動作與音效）→ 追擊 → 攻擊 → 離開守備範圍後走回原位。</li>
+    <li><b>守備範圍：</b>每個敵人有一個活動半徑。跑出去牠就放棄，避免玩家拖著一大串敵人。</li>
+    <li><b>同時進攻的數量：</b>最多兩個敵人同時出手，其他的在外圍繞。這是多對一還能保持公平的關鍵。</li>
+    <li><b>可以被打斷：</b>一般敵人沒有霸體，被打中會硬直。菁英有。</li>
+    <li><b>掉落：</b>灰燼為主，偶爾掉製藥材料。不做隨機裝備掉落。</li>
+  </ul>
+  <p class="note warn">「新外觀」的四種人形敵人是美術上最大的未知數。計畫是共用玩家這套人形骨架和動作，用程式產生的布料、毛皮、盔甲零件做出差異，就像現在三隻王的做法。它們必須看起來不像現成素材庫的角色，這一點會在第 1 階段先做一種出來給你看。</p>
+</section>
+
+<section id="quests">
+  <h2><small>11</small>任務、委託與 NPC</h2>
+  <h3>主線</h3>
+  <ol>
+    <li>序章：在灰燼荒道醒來，學會戰鬥，抵達守夜營地。</li>
+    <li>守燈人說明三份餘火。可以自由前往霜牙林或溺月鎮。</li>
+    <li>打倒第一位守護者，做第一次選擇。冰河水道開通。</li>
+    <li>打倒第二位守護者，做第二次選擇。王城的門對兩枚灰印有了反應。</li>
+    <li>穿過灰冠城，打倒守墓騎士，做第三次選擇。</li>
+    <li>走下王座之下，面對末代王的餘影。</li>
+    <li>依選擇進入三個結局之一。之後可以開始二周目。</li>
+  </ol>
+  <h3>營地的 NPC</h3>
+  <div class="tbl"><table>
+    <tr><th>NPC</th><th>功能</th><th>個人支線</th></tr>
+    <tr><td>守燈人艾達</td><td>說明目標、洗點</td><td>她是誰、為什麼只有她還點著燈。每打倒一隻王多說一段。獎勵：護符「守燈人的燈芯」。</td></tr>
+    <tr><td>鐵匠葛倫</td><td>強化武器、交換王的武器</td><td>他要一塊王城鑄爐裡的舊鐵。獎勵：武器強化上限從 +4 開放到 +5。</td></tr>
+    <tr><td>藥師蜜拉</td><td>製作刃油與抗性藥</td><td>她在找去聖堂朝聖後沒回來的妹妹諾娃。這條支線和下面的「鐘舌」是同一條：找到諾娃並了結鐘舌的事之後回報。獎勵：護符「朝聖者的空鞋」。</td></tr>
+    <tr><td>行商渡鴉</td><td>買賣道具、賣地圖殘頁</td><td>無。每打倒一隻王進新貨。</td></tr>
+  </table></div>
+  <h3>三條「王的支線」</h3>
+  <p>每條都連到一隻王，完成後王戰會少一樣東西，同時讓玩家在開打前就認識這個人。</p>
+  <div class="tbl"><table>
+    <tr><th>支線</th><th>NPC</th><th>內容</th><th>完成後的王戰</th><th>你要做的選擇</th></tr>
+    <tr><td>走失的幼狼</td><td>老獵人托芬（霜牙林）</td><td>他是霍爾格以前的同伴。請你找回一隻掉進獸夾道的幼狼。</td><td>不論怎麼選：喚狼突襲最多只來一隻狼。</td><td>把幼狼還給狼群：獸夾道從此沒有狼看守。交給托芬養：托芬搬到營地，便宜賣獸油和製藥材料。</td></tr>
+    <tr><td>鐘舌</td><td>侍祭諾娃（溺月鎮），蜜拉的妹妹</td><td>她偷走了聖堂大鐘的鐘舌，想讓聖女停下來休息。請你決定怎麼處理它。</td><td>丟進水裡：鐘聲震波從三下變兩下。還回鐘樓：鐘聲不變。</td><td>丟進水裡（王戰變輕鬆），或還回鐘樓（諾娃告訴你一個藏著護符的房間）。兩邊都能向蜜拉回報。</td></tr>
+    <tr><td>沒寄出的信</td><td>侍從里歐（灰冠城）</td><td>瓦爾岡的侍從，還在替他擦一副早就沒人穿的備用盔甲。請你找出國王留給瓦爾岡的最後一封信，信裡夾著王印。</td><td>把信交給瓦爾岡：開場後他會低頭讀信，停頓 3 秒才出手。自己留著：沒有變化。</td><td>把信和王印交給瓦爾岡（王戰開頭多一個空檔），或自己留著王印（最後才能選「坐上王座」）。</td></tr>
+  </table></div>
+  <h3>懸賞</h3>
+  <p>營地佈告欄上的委託，結構學《巫師 3》：先調查，再開打。全遊戲四件。</p>
+  <figure>
+    <svg viewBox="0 0 900 150" role="img" aria-label="懸賞的五個步驟：接案、到現場、找三個線索、準備、獵殺">
+      <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9a917f"/></marker></defs>
+      <g fill="none" stroke="#9a917f" stroke-width="2"><path d="M176 70H200" marker-end="url(#ar3)"/><path d="M346 70H370" marker-end="url(#ar3)"/><path d="M516 70H540" marker-end="url(#ar3)"/><path d="M686 70H710" marker-end="url(#ar3)"/></g>
+      <g font-size="14">
+        <rect x="30" y="34" width="146" height="72" rx="8" fill="#1e1b18" stroke="#2c2823"/><text x="103" y="64" text-anchor="middle" class="g">一、接案</text><text x="103" y="86" text-anchor="middle" class="d" font-size="12">佈告欄，知道大概地點</text>
+        <rect x="200" y="34" width="146" height="72" rx="8" fill="#1e1b18" stroke="#2c2823"/><text x="273" y="64" text-anchor="middle" class="g">二、到現場</text><text x="273" y="86" text-anchor="middle" class="d" font-size="12">和委託人談</text>
+        <rect x="370" y="34" width="146" height="72" rx="8" fill="#1e1b18" stroke="#2c2823"/><text x="443" y="64" text-anchor="middle" class="g">三、找線索</text><text x="443" y="86" text-anchor="middle" class="d" font-size="12">爪痕、屍體、足跡各一</text>
+        <rect x="540" y="34" width="146" height="72" rx="8" fill="#1e1b18" stroke="#2c2823"/><text x="613" y="64" text-anchor="middle" class="g">四、準備</text><text x="613" y="86" text-anchor="middle" class="d" font-size="12">筆記寫出弱點與巢穴</text>
+        <rect x="710" y="34" width="160" height="72" rx="8" fill="#2a1515" stroke="#e0685c"/><text x="790" y="64" text-anchor="middle" fill="#e0685c">五、獵殺</text><text x="790" y="86" text-anchor="middle" class="d" font-size="12">回報領賞</text>
+      </g>
+      <text x="450" y="136" text-anchor="middle" class="d" font-size="12">線索是地上會微微發光的痕跡，走近按互動鍵查看。三個都找到，筆記才會標出巢穴入口。</text>
+    </svg>
+    <figcaption>懸賞的流程。跳過調查直接闖進巢穴也可以，只是不知道弱點。</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <tr><th>懸賞</th><th>區域</th><th>目標</th><th>調查會告訴你</th><th>報酬</th></tr>
+    <tr><td>咬死牲口的白影</td><td>霜牙林</td><td>白牙</td><td>擦獸油；巢穴外的兩隻小狼先清掉，牠就沒有幫手。</td><td>灰燼、鍛石、護符</td></tr>
+    <tr><td>半夜自己響的鐘</td><td>溺月鎮</td><td>沉鐘主祭</td><td>敲響鐘樓的鐘他才現身；擦銀油。</td><td>灰燼、鍛石、護符</td></tr>
+    <tr><td>墓道裡的腳步聲</td><td>灰冠城</td><td>墓道守衛長</td><td>擦鏽油；他不會離開墓道，可以把他引到寬一點的岔口再打。</td><td>灰燼、鍛石兩顆</td></tr>
+    <tr><td>偷灰的人</td><td>打倒兩隻王後出現</td><td>另一位拾燼人</td><td>打倒兩隻王之後你第一次死亡時，回去會發現灰堆不見了，只剩腳印（只發生這一次；如果你一直沒死，改成在灰冠城第一次休息醒來時發現灰燼少了一截）。三個線索分散在三個區域，最後指向灰冠城王座前庭的一處營火。</td><td>被偷的灰燼加倍奉還、鍛石、護符</td></tr>
+  </table></div>
+  <h3>筆記</h3>
+  <p>按一個鍵打開，自動記錄。每條任務一行現況，例如「托芬說幼狼往獸夾道的方向跑了」。<b>不在畫面上標記目標位置、不畫導航線。</b>這是兩款參考遊戲之間的折衷：不像《巫師 3》那樣有地圖標記，也不像《黑暗靈魂》那樣什麼都不記。</p>
+</section>
+
+<section id="explore">
+  <h2><small>12</small>探索與獎勵</h2>
+  <p>探索要有回報，而且回報要是玩家真的想要的東西。全遊戲可找到的物品總量在一開始就定好，不靠隨機掉落。</p>
+  <div class="tbl"><table>
+    <tr><th>獎勵</th><th>全遊戲數量</th><th>怎麼放</th></tr>
+    <tr><td>藥瓶碎片</td><td>4</td><td>霜牙林、溺月鎮、冰河水道、灰冠城各一片，都在需要繞路的地方。</td></tr>
+    <tr><td>鍛石</td><td>14（升滿兩把武器需要 10）</td><td>主路上 5、岔路 4、懸賞報酬 5。</td></tr>
+    <tr><td>護符</td><td>12</td><td>隱藏地點 5、支線與懸賞 5、商店 2。</td></tr>
+    <tr><td>武器</td><td>4＋王的武器 3</td><td>起始的劍一把，甲、乙、丙三區各一把，都放在主路上保證拿得到。</td></tr>
+    <tr><td>地圖殘頁</td><td>4</td><td>每區一張，商人賣或在區域中段撿到。</td></tr>
+    <tr><td>殘破的信件與筆記</td><td>約 30</td><td>說故事用。每則三到五句。</td></tr>
+    <tr><td>製藥材料</td><td>每次休息後重新生長</td><td>沿路的植物與礦物，位置固定。</td></tr>
+  </table></div>
+  <h3>關卡設計的規則</h3>
+  <ul>
+    <li><b>看得到才想去。</b>每個隱藏獎勵都要能從主路上遠遠看到一眼（一點光、一個寶箱的輪廓），再讓玩家自己想怎麼過去。</li>
+    <li><b>每條岔路都有東西。</b>死路的盡頭一定有物品或捷徑，不讓玩家白走。</li>
+    <li><b>捷徑要有「原來是這裡」的感覺。</b>每條捷徑打開後都接回一盞已經點過的燈。</li>
+    <li><b>90 秒與 30 秒。</b>相鄰兩盞燈之間全力跑不超過 90 秒；離王最近的燈到霧門不超過 30 秒，中間沒有敵人。</li>
+    <li><b>路不上下重疊。</b>地形用高度圖做，所以不能有「橋上能走、橋下也能走」的地方。鐘樓、城牆這類多層結構，每一層做成用樓梯或梯子相接的獨立小段。</li>
+    <li><b>第一次遇到新敵人是一對一。</b>先單獨認識牠，下一次才混編。</li>
+    <li><b>不做跳躍平台關卡。</b>現有的跳躍是攻擊動作，不適合拿來跳平台。高低差用斜坡、樓梯、梯子處理。</li>
+    <li><b>掉落處理。</b>摔下懸崖直接算死亡；所有懸崖邊都有明顯的邊緣線或欄杆殘骸。翻滾不會滾出懸崖，只有走或跑才會掉下去。</li>
+  </ul>
+  <h3>二周目</h3>
+  <p>通關後可以帶著等級、武器、護符重新開始。敵人生命與傷害 ×1.4；三份餘火的選擇重置，可以走另一個結局。二周目不新增內容，只是讓想看其他結局的人有理由再玩一次。</p>
+</section>
+
+<section id="ui">
+  <h2><small>13</small>介面、操作與存檔</h2>
+  <figure>
+    <svg viewBox="0 0 900 400" role="img" aria-label="介面草圖：左邊是電腦畫面，右邊是手機橫向畫面">
+      <g font-size="11">
+        <rect x="20" y="30" width="500" height="300" rx="6" fill="#131211" stroke="#2c2823"/>
+        <rect x="36" y="46" width="170" height="10" rx="3" fill="#7a2a22"/><rect x="36" y="46" width="120" height="10" rx="3" fill="#c8483a"/>
+        <rect x="36" y="62" width="130" height="7" rx="3" fill="#2f4a2f"/><rect x="36" y="62" width="100" height="7" rx="3" fill="#86c08a"/>
+        <g fill="#d2a84e"><circle cx="42" cy="84" r="5"/><circle cx="58" cy="84" r="5"/><circle cx="74" cy="84" r="5" fill="none" stroke="#d2a84e"/></g><text x="88" y="88" class="d">火種</text>
+        <rect x="36" y="270" width="44" height="44" rx="5" fill="#1e1b18" stroke="#2c2823"/><text x="58" y="290" text-anchor="middle">紅藥</text><text x="58" y="306" text-anchor="middle" class="g">×5</text>
+        <rect x="86" y="270" width="44" height="44" rx="5" fill="#1e1b18" stroke="#2c2823"/><text x="108" y="290" text-anchor="middle">獸油</text><text x="108" y="306" text-anchor="middle" class="g">×2</text>
+        <rect x="136" y="270" width="44" height="44" rx="5" fill="#1e1b18" stroke="#d2a84e"/><text x="158" y="290" text-anchor="middle">餘火技</text><text x="158" y="306" text-anchor="middle" class="d">靈狼</text>
+        <text x="504" y="312" text-anchor="end" class="g" font-size="14">灰燼 2,480</text>
+        <rect x="170" y="238" width="200" height="24" rx="4" fill="#1e1b18" stroke="#2c2823"/><text x="270" y="254" text-anchor="middle">G　點亮守夜燈</text>
+        <rect x="120" y="100" width="300" height="8" rx="3" fill="#3a1e1a"/><rect x="120" y="100" width="210" height="8" rx="3" fill="#d9643a"/><text x="270" y="94" text-anchor="middle" class="d">王的名稱與血條（只在王戰時出現）</text>
+        <text x="270" y="356" text-anchor="middle" font-size="13">電腦</text>
+        <rect x="560" y="80" width="320" height="200" rx="14" fill="#131211" stroke="#2c2823"/>
+        <rect x="574" y="94" width="96" height="7" rx="3" fill="#c8483a"/><rect x="574" y="105" width="76" height="5" rx="2" fill="#86c08a"/>
+        <circle cx="622" cy="226" r="34" fill="none" stroke="#2c2823" stroke-width="2"/><circle cx="632" cy="218" r="14" fill="#2c2823"/>
+        <g fill="#1e1b18" stroke="#2c2823"><circle cx="836" cy="226" r="24"/><circle cx="786" cy="244" r="18"/><circle cx="800" cy="196" r="18"/><circle cx="846" cy="174" r="16"/><circle cx="750" cy="216" r="14" stroke="#d2a84e"/></g>
+        <text x="836" y="230" text-anchor="middle">攻擊</text><text x="786" y="248" text-anchor="middle">翻滾</text><text x="800" y="200" text-anchor="middle">格擋</text><text x="846" y="178" text-anchor="middle">重擊</text><text x="750" y="220" text-anchor="middle" class="g">互動</text>
+        <rect x="740" y="92" width="26" height="26" rx="5" fill="#1e1b18" stroke="#2c2823"/><text x="753" y="109" text-anchor="middle">藥</text>
+        <rect x="772" y="92" width="26" height="26" rx="5" fill="#1e1b18" stroke="#2c2823"/><text x="785" y="109" text-anchor="middle">物</text>
+        <rect x="804" y="92" width="26" height="26" rx="5" fill="#1e1b18" stroke="#d2a84e"/><text x="817" y="109" text-anchor="middle" class="g">技</text>
+        <rect x="836" y="92" width="26" height="26" rx="5" fill="#1e1b18" stroke="#2c2823"/><text x="849" y="109" text-anchor="middle">Ⅱ</text>
+        <text x="720" y="306" text-anchor="middle" font-size="13">手機（橫向）</text><text x="720" y="324" text-anchor="middle" class="d">「互動」鈕只在附近有可互動的東西時出現</text>
+      </g>
+    </svg>
+    <figcaption>介面草圖。平常畫面上只有生命、體力、火種、三個格子（紅藥水、目前的快捷道具、餘火技）和灰燼數量；王的血條只在王戰出現。</figcaption>
+  </figure>
+  <h3>新增的按鍵</h3>
+  <p>現有按鍵全部不動（WASD 移動、Shift 衝刺、滑鼠左鍵輕攻擊、R 重攻擊、F 跳劈、右鍵格擋、空白鍵翻滾、E 喝藥、滑鼠中鍵或 Tab 鎖定、H 提示）。新增三組按鍵（G、C、1 與 2，目前都沒有被用到），另外把 Esc 從單純暫停改成打開選單：</p>
+  <div class="tbl"><table>
+    <tr><th>功能</th><th>電腦</th><th>手機</th></tr>
+    <tr><td>互動（點燈、撿東西、對話、開門）</td><td><kbd>G</kbd></td><td>攻擊鍵左邊浮出的「互動」鈕</td></tr>
+    <tr><td>餘火技</td><td><kbd>C</kbd></td><td>右上「技」</td></tr>
+    <tr><td>快捷道具（兩格）</td><td><kbd>1</kbd> <kbd>2</kbd></td><td>右上「物」：點一下用第一格，長按用第二格</td></tr>
+    <tr><td>選單（裝備、道具、筆記、地圖、設定）</td><td><kbd>Esc</kbd>（現在是暫停，改成打開選單並暫停）</td><td>右上暫停鈕</td></tr>
+  </table></div>
+  <p class="note">互動不和喝藥共用 E 鍵，是刻意的：戰鬥中站在掉落物旁邊想喝藥，結果變成撿東西，是這類遊戲最常見的操作事故。</p>
+  <h3>選單</h3>
+  <ul>
+    <li><b>主畫面：</b>繼續、新遊戲、王戰模式（現在的三隻王直接挑戰，從一開始就能選）、設定。</li>
+    <li><b>裝備：</b>武器一把、護符二到三個、餘火技一個、快捷道具兩格。</li>
+    <li><b>道具：</b>消耗品、材料、鑰匙、信件，分四頁。每件有圖示、名稱、兩三句說明。</li>
+    <li><b>筆記：</b>主線、支線、懸賞的現況，各一行。</li>
+    <li><b>地圖：</b>找到地圖殘頁的區域才有。是一張手繪風的示意圖，會標出已點亮的守夜燈和你所在的大概位置，不標敵人和物品。</li>
+    <li><b>設定：</b>難度、畫質、音量、鏡頭靈敏度、鏡頭震動強度、格擋改成按一下切換、字體大小、操作說明。</li>
+  </ul>
+  <p>打開選單時遊戲暫停。這一點和《黑暗靈魂》不同，是為了手機和隨時會被打斷的玩家。</p>
+  <h3>存檔</h3>
+  <ul>
+    <li><b>自動存檔：</b>在守夜燈休息、撿到重要物品、打倒王、做出選擇時立刻存。沒有手動存檔，也沒有讀取舊檔。</li>
+    <li><b>中途離開：</b>遊戲每隔幾秒會在「附近沒有敵人盯著你」的時候記下位置。關掉遊戲再回來，會回到最後記下的位置，身上的灰燼和道具不變，該區敵人回到原位。在戰鬥中關掉不會把你送回燈前，所以不能用關遊戲來逃命；王戰中關掉則回到霧門外。</li>
+    <li><b>存在哪裡：</b>瀏覽器本機。三個存檔欄位。</li>
+    <li><b>備份：</b>設定裡可以把存檔匯出成一串文字，貼到別的裝置或瀏覽器匯入。瀏覽器清除資料時本機存檔會消失，這是唯一的保險。</li>
+    <li><b>版本相容：</b>存檔帶版本號，遊戲更新後舊存檔會自動轉換；轉換不了時會明確告知，不會悄悄壞掉。</li>
+  </ul>
+  <h3>無障礙與體貼</h3>
+  <ul>
+    <li>不可擋的招除了紅色，還有專屬音效和招式名前的符號，不只靠顏色分辨。</li>
+    <li>所有過場可略過；第二次以後看到同一段會自動顯示略過提示。</li>
+    <li>第一次遇到新機制時，畫面下方出現一行可關閉的提示，之後收進設定裡的操作說明。</li>
+    <li>死亡後 3 秒內就能再次操作。</li>
+  </ul>
+</section>
+
+<section id="art">
+  <h2><small>14</small>美術與音效</h2>
+  <div class="pics">
+    <figure><img src="img/firering.jpg" alt="王座廳的地面火焰"><figcaption>現有的王座廳。灰冠城會沿用這個色調：暗、暖、火光是唯一的光源。</figcaption></figure>
+    <figure><img src="img/beam.jpg" alt="聖堂裡的金色光束"><figcaption>現有的溺月聖堂。溺月鎮會沿用這個色調：冷藍的水面反光，偶爾有金色。</figcaption></figure>
+  </div>
+  <h3>視覺方向</h3>
+  <ul>
+    <li><b>每區一個主色。</b>霜牙林是藍白與營火橘；溺月鎮是月光藍與黑水紫；灰冠城是灰與餘燼紅；王座之下幾乎全黑，只有玩家的燈。玩家看一眼畫面就知道自己在哪一區。</li>
+    <li><b>沿用現有的畫面處理：</b>霧、景深、泛光、色調分級，以及「地面反光不要太強」這條準則。</li>
+    <li><b>場景用模組拼。</b>牆、柱、樓梯、樹、石頭各做幾種，重複擺放再用霧和光遮掉重複感。素材來源維持可自由使用的公開授權，加上程式產生的造型。</li>
+    <li><b>角色不能有現成素材庫的感覺。</b>人形敵人共用骨架，但輪廓要靠服裝和道具拉開：獵人的毛皮和鹿角、信徒濕透的長袍、棄甲兵缺一塊的盔甲。</li>
+    <li><b>不做的：</b>晝夜循環、動態天氣、角色換裝外觀。</li>
+  </ul>
+  <h3>音效與音樂</h3>
+  <ul>
+    <li><b>區域有環境音，沒有常駐配樂：</b>風、水滴、遠處的狼嚎、鐘聲。音樂只在王戰、小王和營地出現。安靜是這類遊戲氣氛的一部分。</li>
+    <li><b>每種敵人有「發現你」的聲音</b>，讓玩家不看也知道被盯上了。</li>
+    <li><b>守夜燈有自己的聲音</b>，靠近時聽得到，是聲音上的路標。</li>
+  </ul>
+  <p class="note warn">我測試時一律靜音，所以聲音的好壞我無法自己判斷。每個階段完成時，聲音的部分需要你實際聽過再告訴我哪裡不對。</p>
+</section>
+
+<section id="tech">
+  <h2><small>15</small>技術規劃</h2>
+  <p>現在的程式是為「一個圓形場地、一隻王」寫的。要變成 RPG，有五塊基礎工程要先做，這也是整個計畫裡風險最高的部分。</p>
+  <div class="tbl"><table>
+    <tr><th>工程</th><th>現況</th><th>要做的</th><th>難度</th></tr>
+    <tr><td>場景管理</td><td>開始時依選的王載入一個場景。</td><td>區域可以載入與卸載；王戰變成區域裡的一個房間；切換時釋放記憶體。</td><td><span class="tag big">大</span></td></tr>
+    <tr><td>碰撞與地形</td><td>只有「不能走出圓圈」。</td><td>牆壁、高低差、斜坡、懸崖、水深。採用簡化做法：地面用高度圖，牆用線段，不引入完整的物理引擎。代價是路不能上下重疊（第 12 節）。</td><td><span class="tag big">大</span></td></tr>
+    <tr><td>一般敵人</td><td>王有完整的狀態機；狼有簡單的行為。</td><td>通用的敵人框架：巡邏、發現、追擊、輪流進攻、返回、復活。招式沿用王的招式表格式。</td><td><span class="tag big">大</span></td></tr>
+    <tr><td>存檔與進度</td><td>沒有。</td><td>玩家狀態、已點的燈、已開的捷徑、已撿的物品、任務旗標、選擇；版本轉換；匯出匯入。</td><td><span class="tag new">中</span></td></tr>
+    <tr><td>介面</td><td>戰鬥中的血條與提示。</td><td>選單、背包、對話框、商店、升級畫面、筆記、地圖；電腦和手機各一套操作。</td><td><span class="tag new">中</span></td></tr>
+    <tr><td>鏡頭</td><td>開闊場地用的跟隨與鎖定鏡頭。</td><td>室內與窄道不穿牆；多個敵人時的鎖定切換。</td><td><span class="tag new">中</span></td></tr>
+    <tr><td>程式整理</td><td>主程式一個檔案約 2500 行，每行很長。</td><td>把戰鬥核心、王、玩家、介面拆成模組，新系統才有地方放。邊拆邊確認三隻王的行為沒變。</td><td><span class="tag new">中</span></td></tr>
+  </table></div>
+  <h3>關卡怎麼做</h3>
+  <ul>
+    <li><b>關卡是資料，不是手刻的程式。</b>每個區域一份描述檔：地面高度、牆、模組擺放、敵人位置、物品、燈、門、觸發點。這樣調整關卡不用動到遊戲邏輯。</li>
+    <li><b>先灰盒，後美術。</b>每個區域先用方塊排出路線，實際走過、打過、確認好玩，才換上正式的模型和光影。這是避免做白工最重要的一步。</li>
+    <li><b>除錯工具。</b>自由飛行鏡頭、顯示碰撞線、傳送到任一盞燈、指定等級與裝備。這些也是我自己靜音測試時要用的。</li>
+  </ul>
+  <h3>效能預算（以手機為準）</h3>
+  <div class="tbl"><table>
+    <tr><th>項目</th><th>上限</th></tr>
+    <tr><td>同時活動的敵人</td><td>6 個；其餘在遠處休眠</td></tr>
+    <tr><td>目標畫面更新率</td><td>手機「低」畫質 30，電腦 60</td></tr>
+    <tr><td>單一區域下載量</td><td>15 MB 以內，進入該區時才下載</td></tr>
+    <tr><td>貼圖</td><td>手機最大 1024，電腦 2048</td></tr>
+    <tr><td>陰影</td><td>手機只有玩家與王；電腦加上附近敵人</td></tr>
+    <tr><td>區域切換</td><td>黑幕 4 秒以內</td></tr>
+  </table></div>
+  <h3>測試方式</h3>
+  <ul>
+    <li><b>自動走關：</b>沿用現在的靜音測試模式，寫腳本讓角色自動跑完每個區域的主路線，確認不會卡住、掉出地圖或讀不到存檔。</li>
+    <li><b>王戰回歸測試：</b>每次改動基礎系統後，三隻王各跑一輪模擬，確認招式和過場沒有壞。</li>
+    <li><b>實機：</b>手機的觸控手感、效能、聲音我測不到，每個階段結束需要你在自己的手機上玩一次。</li>
+  </ul>
+</section>
+
+<section id="roadmap">
+  <h2><small>16</small>製作階段</h2>
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="六個製作階段的先後順序與相對份量">
+      <g font-size="13">
+        <g stroke="#2c2823"><path d="M150 20V300"/><path d="M290 20V300"/><path d="M470 20V300"/><path d="M610 20V300"/><path d="M760 20V300"/><path d="M880 20V300"/></g>
+        <text x="20" y="54">０　基礎工程</text><rect x="150" y="38" width="140" height="24" rx="4" fill="#6b302a"/><text x="220" y="55" text-anchor="middle" font-size="12">碰撞・場景・存檔・敵人框架</text>
+        <text x="20" y="100">１　垂直切片</text><rect x="290" y="84" width="180" height="24" rx="4" fill="#d2a84e"/><text x="380" y="101" text-anchor="middle" font-size="12" fill="#0e0d0c">序章＋營地＋霜牙林＋獵王</text>
+        <text x="20" y="146">２　溺月鎮</text><rect x="470" y="130" width="140" height="24" rx="4" fill="#4a5a8c"/><text x="540" y="147" text-anchor="middle" font-size="12">乙區＋聖女＋懸賞＋製藥</text>
+        <text x="20" y="192">３　灰冠城</text><rect x="610" y="176" width="150" height="24" rx="4" fill="#8c4a30"/><text x="685" y="193" text-anchor="middle" font-size="12">丙區＋守墓騎士＋武器</text>
+        <text x="20" y="238">４　終點</text><rect x="760" y="222" width="70" height="24" rx="4" fill="#5c4a8c"/><text x="795" y="239" text-anchor="middle" font-size="12">最終王</text>
+        <text x="20" y="284">５　打磨</text><rect x="830" y="268" width="50" height="24" rx="4" fill="#3c5a3e"/><text x="855" y="285" text-anchor="middle" font-size="12">平衡</text>
+        <path d="M470 20V300" stroke="#d2a84e" stroke-width="2" stroke-dasharray="5 5"/><text x="476" y="318" class="g" font-size="12">檢查點：好不好玩？要不要繼續？</text>
+      </g>
+    </svg>
+    <figcaption>六個階段。長條的寬度是相對份量，不是日曆時間。金色虛線是最重要的檢查點。</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <tr><th>階段</th><th>做什麼</th><th>結束時你能玩到</th><th>份量</th></tr>
+    <tr><td>０　基礎工程</td><td>拆分程式；碰撞與高度；場景載入；敵人框架；存檔；互動鍵；最基本的選單。確認大劍和長柄的動作有沒有可用的素材。</td><td>一個方塊搭的測試場：能走、能上下坡、能撞牆、有兩隻狼會追你、能點燈存檔。三隻王的王戰模式照常能玩。</td><td>大</td></tr>
+    <tr><td>１　垂直切片</td><td>序章、營地、霜牙林完整做完；升級、灰燼、死亡掉落；霜狼、獵人、獸夾、靈狼；白牙；托芬支線；獵王放進區域裡；第一種人形敵人的外觀。</td><td>從醒來到打倒獵王、做出第一次選擇，約 1.5–2 小時的完整遊戲。</td><td>最大</td></tr>
+    <tr><td>２　溺月鎮</td><td>乙區與四種敵人；聖女放進區域；懸賞系統；製藥與刃油；冰河水道；「任選順序」的數值調整。</td><td>兩個區域任選順序都能通。</td><td>大</td></tr>
+    <tr><td>３　灰冠城</td><td>丙區與三種敵人；守墓騎士；大劍與長柄武器；王的武器；護符全部到位；里歐支線。</td><td>從頭玩到打倒守墓騎士。</td><td>大</td></tr>
+    <tr><td>４　終點</td><td>王座之下；最終王兩個形態與動畫；三個結局；二周目。</td><td>可以通關，三個結局都看得到。</td><td>中</td></tr>
+    <tr><td>５　打磨</td><td>全程平衡；物品說明與信件文字；聲音；手機效能；新手提示；存檔匯出。</td><td>可以給別人玩的版本。</td><td>中</td></tr>
+  </table></div>
+  <p class="note">我沒有辦法給出可靠的日曆時間。以目前的經驗，一隻王從無到有需要很多輪來回修改；一個區域的工作量不會比一隻王少。第 1 階段結束時，我們會第一次知道「做一個區域實際要多久」，那時再估後面三個區域才有根據。</p>
+  <h3>為什麼先做垂直切片</h3>
+  <p>第 1 階段刻意只做一個區域，但把它<b>做到完成品的程度</b>：有敵人、有升級、有支線、有王、有選擇。原因是這類計畫最常見的失敗方式，是先把五個區域都做成半成品，最後發現核心循環不好玩，卻已經沒有力氣改。先用一個區域證明「探索、戰鬥、回燈、變強」這一圈是好玩的，再複製到其他區域。</p>
+  <p>如果第 1 階段做完你覺得不好玩，或者工作量遠超預期，我們還有三個退路：只做到這裡當成「獵王篇」；把區域改成很短的走廊，重心放回王戰；或者停在現在的王戰模式。三條路都不會浪費已經做好的東西。</p>
+</section>
+
+<section id="risk">
+  <h2><small>17</small>風險與取捨</h2>
+  <div class="tbl"><table>
+    <tr><th>風險</th><th>可能性</th><th>後果</th><th>對策</th></tr>
+    <tr><td>關卡做起來很慢</td><td>高</td><td>整個計畫拖很久</td><td>灰盒先行；模組化；第 1 階段量測實際速度；區域數量可以從五個砍到三個。</td></tr>
+    <tr><td>一般敵人看起來廉價</td><td>中</td><td>王以外的時間質感落差大</td><td>第 1 階段先做一種人形敵人給你看；不過關就減少人形種類，多用狼與靈體。</td></tr>
+    <tr><td>手機跑不動有很多東西的區域</td><td>中</td><td>手機玩家卡頓</td><td>效能預算；遠處敵人休眠；每階段實機測試；必要時手機版減少場景物件。</td></tr>
+    <tr><td>拆分程式時弄壞現有的王</td><td>中</td><td>已完成的內容倒退</td><td>每拆一塊就跑三隻王的回歸測試；王戰模式始終保持可玩。</td></tr>
+    <tr><td>新武器的動作素材不夠好</td><td>中</td><td>武器種類變少</td><td>第 0 階段先確認；退路是只有直劍加王的武器外觀。</td></tr>
+    <tr><td>可任選順序讓數值很難調</td><td>中</td><td>先打的太難或後打的太鬆</td><td>數值跟「第幾隻」走；如果還是調不好，退路是固定順序（獵王→聖女）。</td></tr>
+    <tr><td>存檔遺失</td><td>低，但後果嚴重</td><td>玩家進度全失</td><td>匯出匯入；重要時刻多存一份備份；版本轉換要有測試。</td></tr>
+    <tr><td>範圍越做越大</td><td>高</td><td>永遠做不完</td><td>這份文件裡「不做的」清單就是界線；新點子先記下來，通關版本完成前不加。</td></tr>
+  </table></div>
+  <h3>明確不做的事</h3>
+  <ul>
+    <li>開放世界、騎乘、游泳、攀爬。</li>
+    <li>多人連線、留言、入侵。</li>
+    <li>全語音、分支很深的對話樹。</li>
+    <li>隨機掉落的裝備、裝備詞條、負重。</li>
+    <li>盔甲換裝外觀、捏臉。</li>
+    <li>晝夜循環與天氣系統。</li>
+    <li>成就系統、排行榜。</li>
+  </ul>
+</section>
+
+<section id="decide">
+  <h2><small>18</small>需要你決定的事</h2>
+  <p>下面九件事會影響後面怎麼做。每一件我都寫了建議；你只要回覆想改的項目，沒提到的我就照建議進行。</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>問題</th><th>選項</th><th>我的建議</th></tr>
+    <tr><td>1</td><td>整體方向</td><td>甲：照這份企劃做類魂 RPG。乙：只把三隻王用短走廊串起來。丙：維持現在的王戰模式。</td><td>甲，但先只承諾做到第 1 階段的檢查點。</td></tr>
+    <tr><td>2</td><td>前兩隻王的順序</td><td>甲：任選。乙：固定獵王→聖女。</td><td>甲。卡關時有別的地方可去。</td></tr>
+    <tr><td>3</td><td>死亡處罰</td><td>甲：灰燼掉落，可撿回一次。乙：只掉一半。丙：不掉。</td><td>甲，並用護符和「旅人」難度給怕挫折的人退路。</td></tr>
+    <tr><td>4</td><td>守夜燈之間的傳送</td><td>甲：一開始就有。乙：打倒第一隻王才有。</td><td>甲。手機玩家的時間很碎。</td></tr>
+    <tr><td>5</td><td>難度選項</td><td>甲：三段受傷倍率。乙：不給選項。</td><td>甲。只動傷害，不動攻速。</td></tr>
+    <tr><td>6</td><td>餘火的選擇能不能反悔</td><td>甲：不能。乙：通關前可以回去改一次。</td><td>甲。選擇要有重量；想看別的結局用二周目。</td></tr>
+    <tr><td>7</td><td>最終王</td><td>甲：末代王的餘影（人形，用玩家動作）。乙：做一隻全新的大型王。丙：守墓騎士就是最後一隻。</td><td>甲。乙的成本等於再做一隻現在的王。</td></tr>
+    <tr><td>8</td><td>武器種類</td><td>甲：直劍、大劍、長柄三類。乙：只有直劍，加王的武器。</td><td>先以甲為目標，第 0 階段確認動作素材後再定。</td></tr>
+    <tr><td>9</td><td>名稱</td><td>地名、人名、道具名（守夜燈、灰燼、餘火、拾燼人、瓦倫）都是我暫定的。</td><td>你有想法的直接改；沒有的話先用這些。</td></tr>
+  </table></div>
+</section>
+
+<section id="sources">
+  <h2><small>19</small>資料來源</h2>
+  <p class="lead">參考遊戲的結構整理自下列文章與訪談，以及兩款遊戲本身公開的內容。文中的轉述是我的整理，不是原文。</p>
+  <ul>
+    <li><a href="https://www.gamedeveloper.com/design/cutting-through-the-fog-of-dark-souls-part-one-">Game Developer：Cutting Through the Fog of Dark Souls（上）</a>，關於捷徑與相連的關卡。</li>
+    <li><a href="https://www.gamedeveloper.com/design/cutting-through-the-fog-of-dark-souls-part-two-">Game Developer：Cutting Through the Fog of Dark Souls（下）</a>，批評前期捷徑不足。</li>
+    <li><a href="https://www.gamedeveloper.com/design/the-design-lessons-designers-fail-to-learn-from-dark-souls">Game Developer：The Design Lessons Designers Fail to Learn From Dark Souls</a></li>
+    <li><a href="https://www.gamesradar.com/uk/why-i-love-bonfires-in-dark-souls">GamesRadar：Why I Love: bonfires in Dark Souls</a>，關於存檔點的作用。</li>
+    <li><a href="https://www.thegamer.com/dark-souls-1-fromsoftwares-magnum-opus-of-interconnected-level-design/">TheGamer：Dark Souls 1 的相連關卡設計</a></li>
+    <li><a href="https://www.gamespot.com/articles/cd-projekt-red-explains-why-the-witcher-3s-open-wo/1100-6477549/">GameSpot：CD Projekt Red 談《巫師 3》的開放世界為什麼成立</a></li>
+    <li><a href="https://kotaku.com/how-the-witcher-3s-developers-ensured-their-open-world-1735034176">Kotaku：《巫師 3》的開發者如何避免支線變成雜事</a></li>
+    <li><a href="https://www.pcgamer.com/au/the-witcher-3-preview-how-to-build-an-rpg-with-36-endings/">PC Gamer：如何做出一款有 36 種結局的 RPG</a></li>
+    <li><a href="https://www.wikipedia.org/wiki/Witcher_3">Wikipedia：The Witcher 3: Wild Hunt</a>，任務分類與佈告欄。</li>
+    <li><a href="https://www.pcworld.com/article/427885/the-witcher-3-wild-hunt-pc-review-an-utter-masterpiece-that-reveals-the-fundamental-flaws-in-open-world-w.html">PCWorld：《巫師 3》評論</a>，支線打亂主線節奏的批評。</li>
+    <li><a href="https://www.thegamer.com/elden-ring-best-main-boss-order/">TheGamer：非線性世界裡王的順序</a></li>
+  </ul>
+</section>
+
+<footer>
+  <p>灰燼王座 RPG 企劃書　第 1 版　2026-12-03。現有遊戲：<a href="../">灰燼王座 v1.75</a>　｜　<a href="../guide/">機制手冊</a></p>
+</footer>
+</div>
+</body>
+</html>
