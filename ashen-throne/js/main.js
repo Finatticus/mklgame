@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.67　2026-12-03';
+const VERSION = 'v1.68　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -561,12 +561,12 @@ function hurtPlayer(dmg, from, o = {}) {
   const dirTo = Math.atan2(from.x - P.pos.x, from.z - P.pos.z), facing = Math.abs(angDiff(P.yaw, dirTo)) < 1.9;
   const pt = o.point || tmp.copy(P.pos).setY(1.2).clone(), away = fwdOf(dirTo, new V3()).multiplyScalar(-1);
   if (P.state === 'block' && !o.unb && facing) {
-    if (P.t < 0.25 && !P.noParry && G.time - (P.lastBP ?? -9) < 0.32) { // parry
+    if (P.t < 0.17 && !P.noParry && G.time - (P.lastBP ?? -9) < 0.24) { // parry
       ctext('彈　反', 'gold', pt); G.stat.parry++; sfx.smp(['metal_01', 'metal_02', 'metal_03'], 1, 1.15); sfx.clang(0.6, 1.3); sparks(pt, 110, [3.6, 2.6, 1.1], 13); impact(pt, true); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 1.0, 0.18, [1, 0.85, 0.55], { a: 1, gw: 8 }); G.hitstop = 0.12; shake(0.3); G.flash = 0.35; grade.uniforms.uFlash.value.set(1, 0.9, 0.7, 0);
       if (o.melee && boss.alive) { addPosture(30); bossRecoil(away); }
       if (o.proj) { const pj = o.proj; pj.back = true; pj.hit = true; pj.dir.subVectors(boss.pos, pj.pos).setY(0).normalize(); pj.speed = 27; pj.life = 2.2; pj.m.rotation.y = Math.atan2(pj.dir.x, pj.dir.z); ctext('反　彈', 'gold', pt); } /* caught on the turn of the blade and sent home */ P.st = Math.min(P.maxSt, P.st + 12); P.inv = 0.25; P.t = 0.1; return true;
     }
-    ctext('格　擋', '', pt); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.8, 0.8); sfx.clang(0.3, 0.8); sparks(pt, 54, [3.0, 2.0, 0.8], 9, away); impact(pt, false, away); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 0.55, 0.14, [1, 0.8, 0.5], { a: 0.8, gw: 7 }); shake(0.18); G.hitstop = 0.05; if (o.melee) boss.cdBonus = 0.5; // steel on steel; and a guard held true buys a breath before his next blow
+    ctext('格　擋', '', pt); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.8, 0.8); sfx.clang(0.3, 0.8); sparks(pt, 54, [3.0, 2.0, 0.8], 9, away); impact(pt, false, away); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 0.55, 0.14, [1, 0.8, 0.5], { a: 0.8, gw: 7 }); shake(0.18); G.hitstop = 0.05; if (o.melee) boss.cdBonus = 0.25; // steel on steel; and a guard held true buys a breath before his next blow
     P.hp -= dmg * 0.12; useSt(dmg * 1.25); P.stDelay = 1.1; P.imp.addScaledVector(away, 5);
     if (P.st <= 0) { ctext('架勢崩潰', 'bad'); setP('hit'); P.stunDur = 1.0; play(P.A, 'Hit_Head', { fade: 0.05, speed: 0.6 }); sfx.hit(0.6, true); }
     if (P.hp <= 0) killPlayer(); return true;
@@ -587,9 +587,9 @@ function killPlayer() {
 // boss
 // =====================================================================
 const PH = {
-  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 3000, glow: [0.55, 0.85, 1.9], cd: [0.4, 0.75], speed: 1.0, walk: 2.6, dmg: 1.2 },
-  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 3600, glow: [1.9, 0.6, 0.1], cd: [0.25, 0.5], speed: 1.08, walk: 3.2, dmg: 1.38 },
-  3: { name: '深淵化身', sub: '最終型態', hp: 4200, glow: [1.7, 0.1, 0.18], cd: [0.12, 0.32], speed: 1.16, walk: 4.0, dmg: 1.55 }
+  1: { name: '守墓騎士・瓦爾岡', sub: '', hp: 3000, glow: [0.55, 0.85, 1.9], cd: [0.4, 0.75], speed: 1.06, walk: 2.6, dmg: 1.2 },
+  2: { name: '燼火之王・瓦爾岡', sub: '第二型態', hp: 3600, glow: [1.9, 0.6, 0.1], cd: [0.25, 0.5], speed: 1.15, walk: 3.2, dmg: 1.38 },
+  3: { name: '深淵化身', sub: '最終型態', hp: 4200, glow: [1.7, 0.1, 0.18], cd: [0.12, 0.32], speed: 1.24, walk: 4.0, dmg: 1.55 }
 };
 const BATK = {
   combo: { clip: 'Sword_Regular_Combo', speed: 0.8, wind: 0.6, dmg: 20, minD: 0, maxD: 6.0, w: 3, ph: [1, 2, 3] },
@@ -756,7 +756,7 @@ function bLoco(name, speed) { const B = boss; if (B.loco !== name) { if (B.locoT
 function startBossAtk(def) {
   const B = boss; setB('atk'); B.at = 0; B.av = {}; B.last = def; if (isSpell(def)) { (B.spells || (B.spells = [])).push(def); if (B.spells.length > 2) B.spells.shift(); B.steelN = 0; } else B.steelN = (B.steelN || 0) + 1; /* the last two spells cast: neither comes round again until two others have */
   { const key = Object.keys(BATK).find(k2 => BATK[k2] === def), mv2 = MOVE[key]; if (mv2) { const e = $('bmove'); e.textContent = (key === 'leap' && B.mv.wing > 0.5 ? '俯　衝' : mv2[0]) + (mv2[1] ? '　·　無法格擋' : ''); e.className = mv2[1] ? 'on unb' : 'on'; G.moveT = 2.4; } }
-  B.atk = { def, wi: -1, hit: false, T: clamp(0.3 + (def.dmg || 20) * 0.022, 0.6, 1.1), hold: def.holdR ? rnd(def.holdR[0], def.holdR[1]) : def === BATK.overhead && Math.random() < 0.4 ? rnd(0.35, 0.8) : 0 }; // the overhead is sometimes held at the top to catch an early roll
+  B.atk = { def, wi: -1, hit: false, T: clamp(0.24 + (def.dmg || 20) * 0.018, 0.48, 0.9), hold: def.holdR ? rnd(def.holdR[0], def.holdR[1]) : def === BATK.overhead && Math.random() < 0.4 ? rnd(0.35, 0.8) : def.clip && !def.proj && !def.fist && Math.random() < [0, 0.2, 0.3, 0.4][B.phase] ? rnd(0.2, 0.55) : 0 } /* and any cut may be held a moment at the top: the body says a blow is coming, never exactly when */; // the overhead is sometimes held at the top to catch an early roll
   sfx.smp(['giant_01', 'giant_02', 'giant_03', 'giant_04', 'giant_05', 'creature_monster_02', 'creature_monster_03'], 0.6, rnd(0.6, 0.75));
   if (def.clip) { B.atk.sw = B.A.swing[def.clip]; if (def.maxW) B.atk.sw = Object.assign({}, B.atk.sw, { wins: B.atk.sw.wins.slice(0, def.maxW) }); B.atk.action = play(B.A, def.clip, { fade: 0.38, speed: def.speed * def.wind }); }
 }
@@ -810,7 +810,7 @@ function bossLogic(dt) {
       const sw = a.sw, act = a.action, tc = act.time, w = sw.wins, first = w[0][0], last = w[w.length - 1][1], sp = def.speed * ph.speed;
       let wi = -1; for (let i = 0; i < w.length; i++) if (tc >= w[i][0] && tc <= w[i][1]) wi = i;
       if (a.hold > 0 && tc > first - 0.2 && tc < first - 0.03) { a.hold -= dt; act.timeScale = 0.03; a.held = true; }
-      else { let want = tc < first - 0.06 ? Math.min(sp * Math.min(1, def.wind * 1.4), first / a.T) : sp; const ni = w.findIndex(x => x[0] > tc); if (ni > 0 && wi < 0) want = Math.min(want, (w[ni][0] - w[ni - 1][1]) / 0.45); /* between two cuts of a combination there is always time to see the second coming */ if (a.held && tc < first) want = Math.min(want, 0.5); a.want = want; act.timeScale += (want - act.timeScale) * (want < act.timeScale && tc < first - 0.06 ? 1 : Math.min(1, 14 * dt)); }
+      else { let want = tc < first - 0.06 ? Math.min(sp * Math.min(1, def.wind * 1.4), first / a.T) : sp; const ni = w.findIndex(x => x[0] > tc); if (ni > 0 && wi < 0) want = Math.min(want, (w[ni][0] - w[ni - 1][1]) / 0.38); /* between two cuts of a combination there is always time to see the second coming */ if (a.held && tc < first) want = Math.min(want, 0.5); a.want = want; act.timeScale += (want - act.timeScale) * (want < act.timeScale && tc < first - 0.06 ? 1 : Math.min(1, 14 * dt)); }
       { const nx = w.find(x => x[0] > tc), lead = nx ? (nx[0] - tc) / Math.max(a.want || sp, 0.05) + (a.hold > 0 && tc < first ? a.hold : 0) : 9; B.windup = wi >= 0 ? 1 : clamp(1 - lead / 0.9, 0, 1); if (a.held && tc < first) B.windup = 1;
         if (nx && wi < 0 && lead < 0.45 && a.glint !== nx && !def.proj) { a.glint = nx; tell(lead, def.unb); } }
       if (wi < 0 && tc < last) {
@@ -1359,13 +1359,13 @@ function runString(dt, d, toP, steps) {
   const go = (to, T) => { const r = Math.hypot(to.x, to.z); if (r > ARENA_R - 1) to.multiplyScalar((ARENA_R - 1) / r); to.y = 0; v.mv = { from: B.pos.clone().setY(0), to, t: 0, T }; };
   if (v.ph === 0) { v.ph = 1; v.t = 0; a.hit = false; a.wi = -1; v.mv = null; v.gl = false; v.thr = false; a.fist = !!st.fist; v.hp = null; B.pos.y = 0;
     if (st.move) { go(st.move(), st.mt || 0.22); dustBurst(B.pos, 12, 3.5); sfx.whoosh(0.7, 200, 900, 0.22); if (world.ripple) world.ripple(B.pos.x, B.pos.z, 1.4); }
-    if (st.clip) { v.nc = (v.nc || 0) + 1; a.sw = B.A.swing[st.clip]; a.action = play(B.A, st.clip, { fade: st.fade == null ? 0.1 : st.fade, speed: st.sp * (st.wind || 1) }); }
+    if (st.clip) { v.nc = (v.nc || 0) + 1; v.rt = Math.random() < 0.3 ? rnd(0.6, 0.85) : rnd(0.36, 0.48); a.sw = B.A.swing[st.clip]; a.action = play(B.A, st.clip, { fade: st.fade == null ? 0.1 : st.fade, speed: st.sp * (st.wind || 1) }); }
     if (st.hop) { const back = fwdOf(Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z), new V3()); v.hp = { from: B.pos.clone().setY(0), to: back.multiplyScalar(2.7).add(P.pos).setY(0) }; dustBurst(B.pos, 16, 4); sfx.whoosh(0.8, 120, 600, 0.5); } } // off the ground and down on top of you
   v.t += dt;
   if (v.mv) { const m = v.mv; m.t += dt; const k = Math.min(1, m.t / m.T), e = k * (2 - k); B.pos.lerpVectors(m.from, m.to, e); if (k >= 1) v.mv = null; else if (Math.random() < 0.6) dustBurst(B.pos, 2, 1.5); }
   if (!st.clip) { B.yaw = turn(B.yaw, toP, 14 * dt); if (!v.mv) { v.i++; v.ph = 0; } return; }
   const act = a.action, tc = act.time, w = a.sw.wins[0], inW = tc >= w[0] && tc <= w[1], sp = st.sp * PH[B.phase].speed;
-  act.timeScale = tc < w[0] - 0.04 ? Math.min(sp * (st.wind || 1), w[0] / (v.nc === 1 ? a.T : 0.5)) : sp;
+  act.timeScale = tc < w[0] - 0.04 ? Math.min(sp * (st.wind || 1), w[0] / (v.nc === 1 ? a.T : v.rt)) : sp;
   const lead = (w[0] - tc) / Math.max(act.timeScale, 0.05); B.windup = inW ? 1 : clamp(1 - lead / 0.7, 0, 1);
   if (!v.gl && lead < 0.42) { v.gl = true; tell(lead); }
   if (!inW && tc < w[0] && !v.thr) B.yaw = turn(B.yaw, toP, (st.turn == null ? 9 : st.turn) * dt);
