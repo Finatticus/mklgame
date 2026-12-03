@@ -89,7 +89,7 @@ export function buildTundra(scene, H, Q, fire, smoke) {
 
   // ---------- the lake ----------
   const it = iceTextures(Q.shadow >= 2048 ? 2048 : 1024);
-  const iceMat = W.iceMat = new THREE.MeshPhysicalMaterial({ map: it.map, roughnessMap: it.rough, roughness: 1, metalness: 0, normalMap: it.normal, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 1.15, clearcoat: 0.5, clearcoatRoughness: 0.12 });
+  const iceMat = W.iceMat = new THREE.MeshPhysicalMaterial({ map: it.map, roughnessMap: it.rough, roughness: 1, metalness: 0, normalMap: it.normal, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 0.6, clearcoat: 0.16, clearcoatRoughness: 0.42 });
   { const g = new THREE.CircleGeometry(23, 72).rotateX(-Math.PI / 2), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 46 + 0.5, 0.5 - p.getZ(i) / 46); const m = add(g, iceMat, 0, 0, 0, false); m.receiveShadow = true; W.ice = m; }
 
   // ---------- the shore: banked snow rising into low hills ----------
