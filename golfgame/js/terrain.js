@@ -1676,7 +1676,9 @@ export function paintMaps(hole, opts = {}) {
   const w = bbox.maxU - bbox.minU, h = bbox.maxV - bbox.minV;
   const px = opts.px || Math.max(0.3, Math.max(w, h) / 2048);
   const W = Math.round(w / px), Hh = Math.round(h / px);
-  const pal = PALETTE[hole.course.theme] || PALETTE[hole.course.style];
+  // 寫實畫面：台灣百慕達草的黃綠色（球道偏黃綠、長草深一點、深草偏黃褐）
+  const pal = opts.real ? { ...(PALETTE[hole.course.theme] || PALETTE[hole.course.style]), fair: [104, 142, 52], fair2: [104, 142, 52], cut: [90, 128, 46], rough: [72, 106, 40], deep: [86, 100, 46], green: [98, 150, 58], green2: [98, 150, 58], fringe: [92, 140, 54], tee: [100, 144, 52], ob: [58, 84, 36] }
+    : PALETTE[hole.course.theme] || PALETTE[hole.course.style];
   const color = document.createElement('canvas');
   color.width = W; color.height = Hh;
   const mask = document.createElement('canvas');
@@ -1711,7 +1713,7 @@ export function paintMaps(hole, opts = {}) {
           if (hole.drawn) { c = Math.floor(v / 8) % 2 ? pal.fair : pal.fair2; break; }      // 編輯器畫的球道：跟編輯器一樣每 8 公尺一條（東西向）
           const { s, d } = hole.near(u, v);
           const edge = hole.fwHalf(s, d > 0 ? 1 : -1) - Math.abs(d);
-          if (real) { c = pal.fair; lv = edge < 1.6 ? 0 : ((Math.floor(s / stripe) % 2) + 2) % 2 ? 50 : 0; break; }
+          if (real) { if (edge < 1.6) { c = pal.cut; lv = 100; break; } c = pal.fair; lv = ((Math.floor(s / stripe) % 2) + 2) % 2 ? 50 : 0; break; }
           c = edge < 1.6 ? pal.cut : (Math.floor(s / stripe) % 2 ? pal.fair : pal.fair2);
           break;
         }

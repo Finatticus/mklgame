@@ -127,6 +127,16 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
         float vari = (big - 0.47) * mix(0.22, 0.34, roughK) + (mid - 0.47) * mix(0.12, 0.3, roughK) + (small - 0.47) * 0.14 * roughK;
         vari *= 1.0 - rmk.r * 0.6;
         diffuseColor.rgb *= 1.0 + vari;
+        // 球道上打球留下的草皮痕（大約每 100 平方公尺一個）：沙色的補沙、邊緣深一點
+        {
+          vec2 cell = floor(wp / 1.1), fp = fract(wp / 1.1) - 0.5;
+          float on = step(0.988, rh(cell + 3.7)) * wF * (1.0 - rmk.g) * (1.0 - rmk.r) * step(lvl, 0.3);
+          vec2 q = rot2(fp - (vec2(rh(cell), rh(cell + 1.3)) - 0.5) * 0.5, rh(cell + 2.1) * 6.28) / vec2(0.07, 0.038);
+          float d = dot(q, q);
+          vec3 sandFill = vec3(0.2, 0.16, 0.095) * (0.8 + 0.4 * rh(cell + 5.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, sandFill, on * smoothstep(1.0, 0.7, d));
+          diffuseColor.rgb *= 1.0 - on * 0.25 * smoothstep(1.4, 1.0, d) * smoothstep(0.7, 1.0, d);
+        }
         // 乾一點的地方偏黃（深草最明顯，果嶺幾乎沒有）
         float dry = smoothstep(0.55, 0.8, fbm(wp / 14.0 + 77.0)) * mix(0.12, 0.45, wD) * (1.0 - rmk.g) * (1.0 - rmk.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.08, 0.7), dry);
@@ -296,11 +306,11 @@ export class NearGrass {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     geo.setIndex(idx);
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, side: THREE.DoubleSide, envMapIntensity: opts.short ? 0.25 : 0.4 });
-    this.u = { uTime: { value: 0 }, uWind: { value: new THREE.Vector2() }, uR: { value: radius }, uTip: { value: new THREE.Vector2(...(opts.short ? [0.7, 0.95] : [0.6, 1.02])) } };
+    this.u = { uSun: { value: world.sunDir.clone() }, uTime: { value: 0 }, uWind: { value: new THREE.Vector2() }, uR: { value: radius }, uTip: { value: new THREE.Vector2(...(opts.short ? [0.7, 0.95] : [0.6, 1.02])) } };
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, this.u);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aH; varying float vH; uniform float uTime; uniform vec2 uWind; uniform float uR;')
+        .replace('#include <common>', '#include <common>\nattribute float aH; varying float vH; varying float vGlow; uniform float uTime; uniform vec2 uWind; uniform float uR; uniform vec3 uSun;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vH = aH;
           #ifdef USE_INSTANCING
@@ -310,14 +320,19 @@ export class NearGrass {
             float ph = ip.x * 0.7 + ip.z * 0.9;
             float sw = (0.35 + 0.65 * sin(uTime * (1.6 + length(uWind) * 0.15) + ph)) * aH * aH;
             transformed.xz += (uWind * 0.012 + vec2(0.012)) * sw;
+            // 逆光（看向太陽那一側）的草葉會透光發亮
+            vGlow = pow(max(dot(normalize(ip - cameraPosition), uSun), 0.0), 3.0) * aH;
           #endif`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vH; uniform vec2 uTip;')
+        .replace('#include <common>', '#include <common>\nvarying float vH; varying float vGlow; uniform vec2 uTip;')
         .replace('#include <color_fragment>', `#include <color_fragment>
-          diffuseColor.rgb *= mix(uTip.x, uTip.y, vH);`);
+          diffuseColor.rgb *= mix(uTip.x, uTip.y, vH);`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, 1.25, 0.6) * vGlow * 0.9;`);
     };
     const im = this.mesh = new THREE.InstancedMesh(geo, mat, count);
     im.frustumCulled = false;
+    im.layers.set(1);        // 第 1 層：主鏡頭看得到、水面倒影不畫（省時間）
     im.receiveShadow = true;
     im.castShadow = false;
     im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
@@ -366,4 +381,90 @@ export class NearGrass {
     im.instanceMatrix.needsUpdate = true;
     im.instanceColor.needsUpdate = true;
   }
+}
+
+// ---------- 水面倒影 ----------
+// 用鏡面反射（Reflector）把岸邊的樹、天空真的倒映在水面上，再用兩層波紋扭曲倒影、加上太陽的反光；
+// 從正上方看比較透（看到深色的水），越斜看越像鏡子（菲涅耳）。每洞只給最大的一兩個水池用（每個倒影要多畫一次場景）
+const WaterShader = {
+  name: 'DixenWater',
+  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tNormal: { value: null }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) } },
+  vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vWPos;
+    #include <common>
+    void main() { vUv = textureMatrix * vec4(position, 1.0); vWPos = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; uniform sampler2D tNormal; uniform float uTime; uniform vec3 uSun;
+    varying vec4 vUv; varying vec3 vWPos;
+    void main() {
+      vec2 p = vWPos.xz;
+      vec3 n1 = texture2D(tNormal, p * 0.055 + vec2(uTime * 0.011, uTime * 0.007)).xyz * 2.0 - 1.0;
+      vec3 n2 = texture2D(tNormal, p * 0.16 - vec2(uTime * 0.008, -uTime * 0.012)).xyz * 2.0 - 1.0;
+      vec3 n = normalize(vec3(n1.x + n2.x * 0.6, 7.0, n1.y + n2.y * 0.6));
+      vec3 V = normalize(cameraPosition - vWPos);
+      float fres = 0.02 + 0.98 * pow(1.0 - max(dot(V, n), 0.0), 5.0);
+      vec4 uv = vUv; uv.xy += n.xz * 0.35 * uv.w * 0.06;
+      vec3 refl = texture2DProj(tDiffuse, uv).rgb;
+      vec3 col = mix(color, refl * 0.92, clamp(fres + 0.12, 0.0, 1.0));
+      vec3 R = reflect(-V, n);
+      col += vec3(1.0, 0.96, 0.86) * pow(max(dot(R, uSun), 0.0), 500.0) * 8.0;
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+};
+let ReflectorCls = null;
+export async function preloadReflector() {
+  if (!ReflectorCls) ReflectorCls = (await import('three/addons/objects/Reflector.js')).Reflector;
+}
+// geo：水平的水面（x, 0, z）；回傳已經放好位置的水面
+export function reflectPond(world, geo, level, scale = 0.5) {
+  if (!ReflectorCls) return null;
+  const g2 = geo.clone();
+  g2.rotateX(Math.PI / 2);            // 轉到 XY 平面（Reflector 以 +Z 為法線），網格再轉回水平
+  const size = world.renderer.getDrawingBufferSize(new THREE.Vector2());
+  const r = new ReflectorCls(g2, { color: new THREE.Color(0x0b1f1a), textureWidth: Math.round(size.x * scale), textureHeight: Math.round(size.y * scale), clipBias: 0.003, shader: WaterShader, multisample: 0 });
+  r.rotation.x = -Math.PI / 2;
+  r.position.y = level + 0.05;
+  r.material.uniforms.tNormal.value = world.waterNormal;
+  r.material.uniforms.uSun.value.copy(world.sunDir);
+  r.receiveShadow = false;
+  return r;
+}
+
+// ---------- 遠山 ----------
+// 半球加上兩層雜訊起伏：山稜線是一團一團的樹冠（不是光滑的圓頂），表面用雜訊畫出深淺不同的樹林與一點點陰影
+let hillGeo = null;
+export function forestHill() {
+  if (!hillGeo) {
+    const geo = new THREE.SphereGeometry(1, 120, 36, 0, Math.PI * 2, 0, Math.PI / 2);
+    const p = geo.attributes.position, v = new THREE.Vector3();
+    const h = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
+    const n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy);
+      return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - w) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * w; };
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const a = Math.atan2(v.z, v.x), up = v.y;
+      // 大起伏（山的形狀）+ 小起伏（樹冠），山腳不動
+      const k = 1 + (n2(a * 3 + 5, up * 3) - 0.5) * 0.22 + (n2(a * 40, up * 22) - 0.5) * 0.05 * up;
+      p.setXYZ(i, v.x * k, v.y * k, v.z * k);
+    }
+    geo.computeVertexNormals();
+    geo.userData.shared = true;
+    hillGeo = geo;
+  }
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.25 });
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHW;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvHW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vHW;
+      float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float hn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float c1 = hn(vHW.xz / 18.0), c2 = hn(vHW.xz / 5.0 + 9.0), c3 = hn(vHW.xz / 70.0 + 3.0);
+        vec3 tree = mix(vec3(0.05, 0.085, 0.04), vec3(0.11, 0.15, 0.065), c1 * 0.7 + c2 * 0.3);
+        tree = mix(tree, vec3(0.13, 0.14, 0.075), smoothstep(0.65, 0.9, c3) * 0.6);
+        diffuseColor.rgb = tree * (0.75 + 0.5 * c2);`);
+  };
+  return { geo: hillGeo, mat };
 }

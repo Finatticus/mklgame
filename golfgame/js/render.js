@@ -6,7 +6,7 @@ import { paintMaps } from './terrain.js';
 import { makeNoise, makeRng, clamp } from './util.js';
 import { heatColor } from './hud.js';
 import { SURF } from './physics.js';
-import { isRealCourse, loadReal, realTerrainMaterial, buildRealTrees, realTreeType, realWater, NearGrass } from './realism.js';
+import { isRealCourse, loadReal, realTerrainMaterial, buildRealTrees, realTreeType, realWater, NearGrass, preloadReflector, reflectPond, forestHill } from './realism.js';
 
 const BALL_R = 0.021335;
 const QUALITY = {
@@ -290,6 +290,8 @@ export class World {
     (this.holeTextures || []).forEach(t => t.dispose());
     this.holeTextures = [];
     this.waterMats = [];
+    (this.reflectors || []).forEach(r => r.dispose());
+    this.reflectors = [];
     this.nearGrass = null;
     this.holeGroup = null;
   }
@@ -354,6 +356,7 @@ export class World {
     // 外圍大地形（同一個高度函數，地圖範圍內往下壓避免重疊）
     if (!th || th.skirt) g.add(this.buildSkirt(hole, style, theme));
     if (hole.seaSide || style === 'links' || hole.mapSea) g.add(this.buildSea(hole));
+    if (this.realOn) await preloadReflector();
     this.buildWaters(hole, g);
     if (hole.islandUV) g.add(this.buildUnderside(hole));
     if (hole.moat) {
@@ -369,6 +372,7 @@ export class World {
     // 寫實畫面：鏡頭附近的 3D 草叢（低畫質不畫）
     //   手機（觸控螢幕）草叢減半
     const gN = this.q.grass * (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 0.5 : 1);
+    this.camera.layers.enable(1);
     this.nearGrass = this.realOn && gN ? [new NearGrass(this, hole, g, Math.round(gN)), new NearGrass(this, hole, g, Math.round(gN * 0.45), { radius: 6.5, short: true })] : null;
     this.buildLandmarks(hole, g);
     this.buildFalls(hole, g);
@@ -1112,7 +1116,10 @@ export class World {
     // 遠方的山丘
     if (conf.hills) for (let i = 0; i < conf.hills; i++) {
       const [u, v] = at(rng() * 360, 1500 + rng() * 900);
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.28, this.realOn ? 0.28 : 0.35, (this.realOn ? 0.065 : 0.22) + rng() * (this.realOn ? 0.03 : 0.06)), roughness: 1, envMapIntensity: this.realOn ? 0.25 : 1 }));
+      // 寫實畫面：起伏的樹林山（realism.js）；其他球場照舊是平滑的綠色山丘
+      const fh = this.realOn ? forestHill() : null;
+      const m = fh ? new THREE.Mesh(fh.geo, fh.mat) : new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.27, 0.35, 0.22 + rng() * 0.06), roughness: 1 }));
+      if (fh) m.rotation.y = rng() * 6.28;
       m.scale.set(300 + rng() * 300, 90 + rng() * 120, 260 + rng() * 260); m.position.set(u, gy(u, v) - 10, -v); g.add(m);
     }
     // 石灰岩峭壁：球場外圍一塊塊灰白色的大岩壁
@@ -1435,6 +1442,21 @@ export class World {
 
   buildWaters(hole, g) {
     this.waterMats = this.waterMats || [];
+    this.reflectors = [];
+    // 寫實畫面：最大的水池（高畫質再加第二大的）用真的倒影；手機只給一個、解析度低一點
+    const mob = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    const big = hole.waters.filter(w => w.kind === 'pond' && !w.sea).map(w => [w, w.cells ? w.cells.length : w.rx * w.ry * 4]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const reflectSet = new Set(this.realOn ? big.slice(0, mob || this.q !== QUALITY.high ? 1 : 2) : []);
+    const addPond = (geo, w, mat) => {
+      if (reflectSet.has(w)) {
+        const r = reflectPond(this, geo, w.level, mob ? 0.35 : 0.5);
+        if (r) { g.add(r); this.reflectors.push(r); return; }
+      }
+      const m = new THREE.Mesh(geo, mat);
+      m.position.y = w.level + 0.05;
+      m.receiveShadow = true;
+      g.add(m);
+    };
     for (const w of hole.waters) {
       if (w.kind !== 'pond' || w.sea) continue;          // OSM 球場的海：用遠方那一整片海面
       if (w.cells) {
@@ -1459,10 +1481,7 @@ export class World {
         geo.computeVertexNormals();
         const mat = this.hazardMaterial();
         this.waterMats.push(mat);
-        const m = new THREE.Mesh(geo, mat);
-        m.position.y = w.level + 0.05;
-        m.receiveShadow = true;
-        g.add(m);
+        addPond(geo, w, mat);
         continue;
       }
       const shape = new THREE.Shape();
@@ -1478,10 +1497,7 @@ export class World {
       worldUv(geo);
       const mat = this.hazardMaterial();
       this.waterMats.push(mat);
-      const m = new THREE.Mesh(geo, mat);
-      m.position.y = w.level + 0.05;
-      m.receiveShadow = true;
-      g.add(m);
+      addPond(geo, w, mat);
     }
     const cr = hole.cross;
     if (cr && cr.kind === 'creek') {
@@ -2297,6 +2313,7 @@ export class World {
     const focus = this.shadowFocus || this.ball.position;
     this.sun.target.position.copy(focus);
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 200);
+    if (this.reflectors) for (const r of this.reflectors) r.material.uniforms.uTime.value = this.time;
     if (this.waterMats) for (const m of this.waterMats) { m.normalMap.offset.x = this.time * 0.012; m.normalMap.offset.y = this.time * 0.007; if (m.emissiveMap) m.emissiveIntensity = 1.35 + 0.25 * Math.sin(this.time * 1.3); }
     if (this.lavaTex) { this.lavaTex.offset.x = this.time * 0.006; this.lavaTex.offset.y = Math.sin(this.time * 0.1) * 0.03; }
     this.updateAmbient(dt);

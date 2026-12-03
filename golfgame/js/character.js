@@ -4,6 +4,7 @@
 // 兩者對外介面相同：setup() / setBackswing() / swing() / update() / setLook() / object
 import * as THREE from 'three';
 import { clamp, lerp } from './util.js';
+import { realClub } from './clubs3d.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
@@ -190,7 +191,7 @@ export class ProceduralGolfer {
     const key = type + ':' + (this.lie || 0.9).toFixed(3) + ':' + (lenOverride || 0).toFixed(3) + ':' + (skin ? skin.id : '');
     if (this._clubKey === key) return;
     this._clubKey = key;
-    this.club.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    this.club.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); });
     this.club.clear();
     const g = { ...(CLUB_GEOM[type] || CLUB_GEOM.iron) };
     if (lenOverride) g.len = lenOverride;      // 寫實角色依站位算出的長度
@@ -200,13 +201,23 @@ export class ProceduralGolfer {
     // 皮膚：桿頭顏色 / 金屬感 / 自發光，桿身換色
     const skinHead = skin ? new THREE.MeshStandardMaterial({ color: skin.head, roughness: skin.metal ? 0.2 : 0.35, metalness: skin.metal ? 1 : 0.4, emissive: skin.glow || 0x000000, emissiveIntensity: skin.glow ? 0.8 : 0 }) : null;
     const shaftMat = skin ? new THREE.MeshStandardMaterial({ color: skin.shaft, roughness: 0.25, metalness: 0.8, emissive: skin.glow || 0x000000, emissiveIntensity: skin.glow ? 0.25 : 0 }) : chrome;
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0075, g.len, 8), shaftMat);
+    // 寫實球桿（clubs3d.js）：寶刀以外都用新的桿頭、桿身、握把
+    const rc = type !== 'chipper' ? realClub(type, skin, skinHead, skin ? shaftMat : null) : null;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0076, g.len, 16), rc ? rc.shaftMat : shaftMat);
     shaft.position.y = g.len / 2;
-    const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0105, 0.27, 10), grip);
+    const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.0128, 0.0102, 0.27, 20), rc ? rc.gripMat : grip);
     gr.position.y = 0.135;
-    this.club.add(shaft, gr);
+    // 握把頂端的蓋子、桿頸上的黑色套環
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0128, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), rc ? rc.gripMat : grip);
+    cap.rotation.x = Math.PI; cap.scale.y = 0.35;
+    const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0058, 0.018, 16), black);
+    ferrule.position.y = g.len - 0.03;
+    this.club.add(shaft, gr, cap, ferrule);
+    // 桿頸：沿著桿身方向一路伸進桿頭的跟部
+    if (rc && rc.hoselMat) { const hz = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0078, 0.042, 16), rc.hoselMat); hz.position.y = g.len + 0.002; hz.castShadow = true; this.club.add(hz); }
     let head;
-    if (type === 'driver' || type === 'wood') {
+    if (rc) head = rc.head;
+    else if (type === 'driver' || type === 'wood') {
       const s = type === 'driver' ? 1 : 0.78;
       head = new THREE.Mesh(new THREE.SphereGeometry(0.06 * s, 24, 16), skinHead || black);
       head.scale.set(0.95, 0.55, 1.05);
@@ -232,6 +243,7 @@ export class ProceduralGolfer {
     holder.rotation.x = -(Math.PI / 2 - lam);
     holder.add(head);
     head.castShadow = shaft.castShadow = gr.castShadow = true;
+    head.traverse(o => { if (o.isMesh) o.castShadow = true; });
     this.headMesh = head;
     this.club.add(holder);
     this.clubLen = g.len;
