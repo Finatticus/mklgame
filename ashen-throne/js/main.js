@@ -33,7 +33,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.74　2026-12-03';
+const VERSION = 'v1.75　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -563,7 +563,7 @@ function playerPost(dt) {
   hurtBoss(def.dmg, def.post, pt, def.heavy);
 }
 function hurtPlayer(dmg, from, o = {}) {
-  const P = player; if (P.state === 'dead' || P.inv > 0) return false; if (!isFinite(dmg)) dmg = 25; dmg *= o.melee ? 2.5 : 2; /* steel is slower than his spells and hits harder */ if (G.god) dmg = 0.01;
+  const P = player; if (P.state === 'dead' || P.inv > 0) return false; if (!isFinite(dmg)) dmg = 25; dmg *= o.melee ? 3.75 : 3; /* steel is slower than his spells and hits harder */ if (G.god) dmg = 0.01;
   if (P.iframe) { if (P.state === 'roll' && !(G.dodgeT > 0)) { ctext('閃　避', 'good'); G.dodgeT = 0.5; G.slowT = Math.max(G.slowT, 0.12); G.slowF = 0.45; } return false; }
   const dirTo = Math.atan2(from.x - P.pos.x, from.z - P.pos.z), facing = Math.abs(angDiff(P.yaw, dirTo)) < 1.9;
   const pt = o.point || tmp.copy(P.pos).setY(1.2).clone(), away = fwdOf(dirTo, new V3()).multiplyScalar(-1);
@@ -574,7 +574,7 @@ function hurtPlayer(dmg, from, o = {}) {
       if (o.proj) { const pj = o.proj; pj.back = true; pj.hit = true; pj.dir.subVectors(boss.pos, pj.pos).setY(0).normalize(); pj.speed = 27; pj.life = 2.2; pj.m.rotation.y = Math.atan2(pj.dir.x, pj.dir.z); ctext('反　彈', 'gold', pt); } /* caught on the turn of the blade and sent home */ P.st = Math.min(P.maxSt, P.st + 12); P.inv = 0.25; P.t = 0.1; return true;
     }
     ctext('格　擋', '', pt); sfx.smp(['metal_01', 'metal_02', 'metal_03'], 0.8, 0.8); sfx.clang(0.3, 0.8); sparks(pt, 54, [3.0, 2.0, 0.8], 9, away); impact(pt, false, away); G.real.puff(pt.x, pt.y, pt.z, 0, 0, 0, 0.55, 0.14, [1, 0.8, 0.5], { a: 0.8, gw: 7 }); shake(0.18); G.hitstop = 0.05; if (o.melee) boss.cdBonus = 0.25; // steel on steel; and a guard held true buys a breath before his next blow
-    P.hp -= dmg * 0.12; useSt(dmg * 1.25); P.stDelay = 1.1; P.imp.addScaledVector(away, 5);
+    P.hp -= dmg * 0.12; useSt(dmg * 0.833); P.stDelay = 1.1; P.imp.addScaledVector(away, 5);
     if (P.st <= 0) { ctext('架勢崩潰', 'bad'); setP('hit'); P.stunDur = 1.0; play(P.A, 'Hit_Head', { fade: 0.05, speed: 0.6 }); sfx.hit(0.6, true); }
     if (P.hp <= 0) killPlayer(); return true;
   }
@@ -1722,7 +1722,7 @@ function huntTick(dt) {
     const ft = B.alive && (B.phase === 3 || (B.state === 'trans' && B.transTo === 3 && B.t > 2)) ? 1 : 0; h.frost += (ft - h.frost) * (1 - Math.exp(-0.5 * dt)); }
   world.storm += (h.stormT - world.storm) * (1 - Math.exp(-(h.stormT > world.storm ? 2.4 : 0.9) * dt)); // the white comes in fast and goes out slower, and it never stays
   if (B.phase === 3 && B.alive && !B.hidden && Math.random() < 0.5 * Q.parts) { const b = B.A.bones[['Spine2', 'Head', 'LeftArm', 'RightArm'][Math.random() * 4 | 0]].getWorldPosition(tmp2); smoke.spawn(b.x + rnd(-0.3, 0.3), b.y + rnd(-0.2, 0.4), b.z + rnd(-0.3, 0.3), world.wind.x * 2.5, rnd(0.1, 0.6), world.wind.z * 2.5, rnd(0.6, 1.2), rnd(0.3, 0.6), 0.85, 0.9, 0.98, 0.22, 0, 0.3, 1.6); } // the storm tears the breath and the rime off him
-  { const hl = world.inHole(P.pos.x, P.pos.z); h.wet -= dt; if (hl && P.y < 0.5 && !P.iframe && P.state !== 'dead' && h.wet <= 0) { h.wet = 0.8; P.hp -= 14; useSt(45); ctext('冰　水', 'bad'); sfx.splash(0.5); for (let i = 0; i < 16; i++) fire.spawn(P.pos.x + rnd(-0.4, 0.4), 0.1, P.pos.z + rnd(-0.4, 0.4), rnd(-1.5, 1.5), rnd(2, 5), rnd(-1.5, 1.5), rnd(0.4, 0.8), rnd(0.03, 0.06), 0.9, 1, 1.2, 0.8, 14, 0.3); if (P.hp <= 0) killPlayer(); } }
+  { const hl = world.inHole(P.pos.x, P.pos.z); h.wet -= dt; if (hl && P.y < 0.5 && !P.iframe && P.state !== 'dead' && h.wet <= 0) { h.wet = 0.8; P.hp -= 21; useSt(45); ctext('冰　水', 'bad'); sfx.splash(0.5); for (let i = 0; i < 16; i++) fire.spawn(P.pos.x + rnd(-0.4, 0.4), 0.1, P.pos.z + rnd(-0.4, 0.4), rnd(-1.5, 1.5), rnd(2, 5), rnd(-1.5, 1.5), rnd(0.4, 0.8), rnd(0.03, 0.06), 0.9, 1, 1.2, 0.8, 14, 0.3); if (P.hp <= 0) killPlayer(); } }
 }
 function huntClear() { const B = boss, h = B.h; if (!h || !h.ready) return; for (const s of h.shots) hShotGone(s); h.shots.length = 0; for (const t of h.traps) scene.remove(t.g); h.traps.length = 0; if (h.axeAir) { h.axeAir = false; if (B.alive) hSetWeapon('axe'); } h.waves.length = 0; h.lines.length = 0; h.cage = null; for (const o of h.orbs) { o.on = false; o.m.visible = false; } for (const q of h.lances) { q.on = false; q.m.visible = false; } for (const g of h.ghosts) if (g.on && g.st !== 'fade') { g.st = 'fade'; g.t = 0; } }
 function huntReset() { const B = boss, h = B.h; hInit(); huntClear(); for (const s of h.stuck) hShotGone(s); h.stuck.length = 0; for (const p of h.props) scene.remove(p); h.props.length = 0; packReset(); for (const g of h.ghosts) { g.on = false; g.W.show(false); } for (const q of h.spikes) { q.on = false; q.m.visible = false; }
@@ -2115,7 +2115,7 @@ function blackRainAtk(dt, d, toP) { // it rains black, everywhere, and the rain 
   v.z.forEach((z, i) => { z.a += rnd(-1, 1) * dt; z.x += Math.sin(z.a) * 1.5 * dt; z.z += Math.cos(z.a) * 1.5 * dt; if (Math.hypot(z.x, z.z) > ARENA_R - 5) z.a = Math.atan2(-z.x, -z.z);
     const g = S[i]; g.visible = k > 0.01; g.position.set(z.x, 0, z.z); g.scale.set(3.3, 1, 3.3); g.children[0].material.opacity = 0.5 * k; g.children[1].material.opacity = 0.055 * k; if (Math.hypot(P.pos.x - z.x, P.pos.z - z.z) < 3.2) safe = true; });
   if (B.at > 0.5 && B.at < T1) for (let i = 0; i < 40 * Q.parts * k; i++) { const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * 15, x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r; if (v.z.some(q => Math.hypot(x - q.x, z - q.z) < 3.1)) continue; { const y0 = rnd(4, 9); for (let q = 0; q < 3; q++) smoke.spawn(x, y0 + q * 0.22, z, 0.6, -22, 0, 0.42, 0.085 - q * 0.02, 0.004, 0.005, 0.014, 1, 0, 0, 1); } if (i % 9 === 0 && world.ripple) world.ripple(x, z, 0.5); }
-  if (on && !safe && P.state !== 'dead' && !G.god) { P.hp -= 17 * PH[B.phase].dmg * dt; v.fl -= dt; if (v.fl <= 0) { v.fl = 0.7; G.flash = 0.18; grade.uniforms.uFlash.value.set(0.25, 0.1, 0.5, 0); ctext('黑雨侵蝕', 'bad'); } if (P.hp <= 0) killPlayer(); }
+  if (on && !safe && P.state !== 'dead' && !G.god) { P.hp -= 25.5 * PH[B.phase].dmg * dt; v.fl -= dt; if (v.fl <= 0) { v.fl = 0.7; G.flash = 0.18; grade.uniforms.uFlash.value.set(0.25, 0.1, 0.5, 0); ctext('黑雨侵蝕', 'bad'); } if (P.hp <= 0) killPlayer(); }
   if (B.at > T1 + 0.9) { for (const g of S) g.visible = false; world.dim = 1; return true; }
 }
 // =====================================================================
