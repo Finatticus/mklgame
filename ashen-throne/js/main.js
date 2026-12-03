@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.65　2026-12-03';
+const VERSION = 'v1.66　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -806,7 +806,7 @@ function bossLogic(dt) {
       const sw = a.sw, act = a.action, tc = act.time, w = sw.wins, first = w[0][0], last = w[w.length - 1][1], sp = def.speed * ph.speed;
       let wi = -1; for (let i = 0; i < w.length; i++) if (tc >= w[i][0] && tc <= w[i][1]) wi = i;
       if (a.hold > 0 && tc > first - 0.2 && tc < first - 0.03) { a.hold -= dt; act.timeScale = 0.03; }
-      else { let want = tc < first - 0.06 ? Math.min(sp * Math.min(1, def.wind * 1.4), first / 0.4) : sp; const ni = w.findIndex(x => x[0] > tc); if (ni > 0 && wi < 0) want = Math.min(want, (w[ni][0] - w[ni - 1][1]) / 0.36); /* between two cuts of a combination there is always time to see the second coming */ a.want = want; act.timeScale += (want - act.timeScale) * Math.min(1, 14 * dt); }
+      else { let want = tc < first - 0.06 ? Math.min(sp * Math.min(1, def.wind * 1.4), first / 0.85) : sp; const ni = w.findIndex(x => x[0] > tc); if (ni > 0 && wi < 0) want = Math.min(want, (w[ni][0] - w[ni - 1][1]) / 0.45); /* between two cuts of a combination there is always time to see the second coming */ a.want = want; act.timeScale += (want - act.timeScale) * (want < act.timeScale && tc < first - 0.06 ? 1 : Math.min(1, 14 * dt)); }
       { const nx = w.find(x => x[0] > tc), lead = nx ? (nx[0] - tc) / Math.max(a.want || sp, 0.05) + (a.hold > 0 && tc < first ? a.hold : 0) : 9; B.windup = wi >= 0 ? 1 : clamp(1 - lead / 0.9, 0, 1);
         if (nx && wi < 0 && lead < 0.45 && a.glint !== nx && !def.proj) { a.glint = nx; tell(lead, def.unb); } }
       if (wi < 0 && tc < last) {
@@ -1163,7 +1163,7 @@ function warn() { // unblockable attack coming: his eyes and blade flare red, re
   fire.spawn(h.x, h.y, h.z, 0, 0, 0, 0.22, 1.5, 4, 0.2, 0.12, 0.85); G.fl.color.setRGB(1, 0.12, 0.06); G.fl.position.copy(h); G.fl.intensity = 70;
 }
 // what the player reads under the boss bar; the second value marks moves that cannot be blocked
-const MOVE = { combo: ['連　斬', 0], overhead: ['斷罪重劈', 0], thrust: ['突　刺', 0], sweep: ['迴身橫掃', 0], punch: ['重　拳', 0], heavy: ['亂　舞', 0], wave: ['劍　氣', 0], leap: ['躍　擊', 1], blink: ['影　襲', 0], nova: ['深淵爆發', 1], rain: ['地　裂', 1], volley: ['劍陣齊射', 0], cage: ['劍　牢', 1], cross: ['迴旋雙刃', 0], charge: ['衝　撞', 0], gust: ['風　壓', 0], breath: ['焚　息', 1], aerial: ['空　襲', 1], tide: ['黑　潮', 1], maelstrom: ['渦　流', 1], feint: ['遲　斬', 0], plough: ['拖劍犁地', 0], strafe: ['低空掠襲', 1], jumpcut: ['躍空斬', 0], brawl: ['拳劍連打', 0], chop: ['劈砸連環', 0], poke3: ['點水三刺', 0], vault: ['撐竿躍斬', 0], spin: ['月輪旋舞', 0], flank: ['影步連斬', 0], pass: ['穿身斬', 0], retreat: ['退步斬', 0], whirlwind: ['疾風連斬', 0], quick: ['迅　斬', 0], backhand: ['反手斬', 0], twin: ['雙連斬', 0], stepcut: ['踏前斬', 0], crush: ['重二連', 0], dthrust: ['遲　刺', 0], triwave: ['烈焰三連斬', 0], whirl: ['火翼旋風', 1], firewall: ['火牆分場', 1], clones: ['影分身', 0], chain: ['連續瞬斬', 0], mirror: ['鏡月步', 0], bell: ['鐘聲震波', 1], beam: ['指針光束', 1], lances: ['十字聖槍', 1], tsunami: ['潮汐巨浪', 1], blackrain: ['黑　雨', 1] };
+const MOVE = { combo: ['連　斬', 0], overhead: ['斷罪重劈', 0], thrust: ['突　刺', 0], sweep: ['迴身橫掃', 0], punch: ['重　拳', 0], heavy: ['亂　舞', 0], wave: ['劍　氣', 0], leap: ['躍　擊', 1], blink: ['影　襲', 0], nova: ['深淵爆發', 1], rain: ['地　裂', 1], volley: ['劍陣齊射', 0], cage: ['劍　牢', 1], cross: ['迴旋雙刃', 0], charge: ['衝　撞', 0], gust: ['風　壓', 0], breath: ['焚　息', 1], aerial: ['空　襲', 1], tide: ['黑　潮', 1], maelstrom: ['渦　流', 1], feint: ['遲　斬', 0], plough: ['拖劍犁地', 0], strafe: ['低空掠襲', 1], jumpcut: ['躍空斬', 0], brawl: ['拳劍連打', 0], chop: ['劈砸連環', 0], poke3: ['點水三刺', 0], vault: ['撐竿躍斬', 0], spin: ['月弧連斬', 0], flank: ['影步連斬', 0], pass: ['穿身斬', 0], retreat: ['退步斬', 0], whirlwind: ['疾風連斬', 0], quick: ['迅　斬', 0], backhand: ['反手斬', 0], twin: ['雙連斬', 0], stepcut: ['踏前斬', 0], crush: ['重二連', 0], dthrust: ['遲　刺', 0], triwave: ['烈焰三連斬', 0], whirl: ['火翼旋風', 1], firewall: ['火牆分場', 1], clones: ['影分身', 0], chain: ['連續瞬斬', 0], mirror: ['鏡月步', 0], bell: ['鐘聲震波', 1], beam: ['指針光束', 1], lances: ['十字聖槍', 1], tsunami: ['潮汐巨浪', 1], blackrain: ['黑　雨', 1] };
 function swordFx(pos, k = 1) { const c = boss.glowC; fire.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.3, 0.3 * k, c[0], c[1], c[2], 0.6, 0, 0, -0.6); }
 // One wing beat, the way a large flier does it: a long powered down-stroke with the wing fully spread and the tips
 // trailing upward, then a quicker up-stroke with the wing half folded and the tips trailing down.  s = 0..1 through the beat.
@@ -1355,13 +1355,13 @@ function runString(dt, d, toP, steps) {
   const go = (to, T) => { const r = Math.hypot(to.x, to.z); if (r > ARENA_R - 1) to.multiplyScalar((ARENA_R - 1) / r); to.y = 0; v.mv = { from: B.pos.clone().setY(0), to, t: 0, T }; };
   if (v.ph === 0) { v.ph = 1; v.t = 0; a.hit = false; a.wi = -1; v.mv = null; v.gl = false; v.thr = false; a.fist = !!st.fist; v.hp = null; B.pos.y = 0;
     if (st.move) { go(st.move(), st.mt || 0.22); dustBurst(B.pos, 12, 3.5); sfx.whoosh(0.7, 200, 900, 0.22); if (world.ripple) world.ripple(B.pos.x, B.pos.z, 1.4); }
-    if (st.clip) { a.sw = B.A.swing[st.clip]; a.action = play(B.A, st.clip, { fade: st.fade == null ? 0.1 : st.fade, speed: st.sp * (st.wind || 1) }); }
+    if (st.clip) { v.nc = (v.nc || 0) + 1; a.sw = B.A.swing[st.clip]; a.action = play(B.A, st.clip, { fade: st.fade == null ? 0.1 : st.fade, speed: st.sp * (st.wind || 1) }); }
     if (st.hop) { const back = fwdOf(Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z), new V3()); v.hp = { from: B.pos.clone().setY(0), to: back.multiplyScalar(2.7).add(P.pos).setY(0) }; dustBurst(B.pos, 16, 4); sfx.whoosh(0.8, 120, 600, 0.5); } } // off the ground and down on top of you
   v.t += dt;
   if (v.mv) { const m = v.mv; m.t += dt; const k = Math.min(1, m.t / m.T), e = k * (2 - k); B.pos.lerpVectors(m.from, m.to, e); if (k >= 1) v.mv = null; else if (Math.random() < 0.6) dustBurst(B.pos, 2, 1.5); }
   if (!st.clip) { B.yaw = turn(B.yaw, toP, 14 * dt); if (!v.mv) { v.i++; v.ph = 0; } return; }
   const act = a.action, tc = act.time, w = a.sw.wins[0], inW = tc >= w[0] && tc <= w[1], sp = st.sp * PH[B.phase].speed;
-  act.timeScale = tc < w[0] - 0.04 ? Math.min(sp * (st.wind || 1), w[0] / 0.4) : sp;
+  act.timeScale = tc < w[0] - 0.04 ? Math.min(sp * (st.wind || 1), w[0] / (v.nc === 1 ? 0.85 : 0.5)) : sp;
   const lead = (w[0] - tc) / Math.max(act.timeScale, 0.05); B.windup = inW ? 1 : clamp(1 - lead / 0.7, 0, 1);
   if (!v.gl && lead < 0.42) { v.gl = true; tell(lead); }
   if (!inW && tc < w[0] && !v.thr) B.yaw = turn(B.yaw, toP, (st.turn == null ? 9 : st.turn) * dt);
@@ -1390,15 +1390,9 @@ function retreatAtk(dt, d, toP) { // he gives ground - a long step back out of y
 // -- the Saint's own: reach and turning.  The point of the glaive, the whole length of it going round, the shaft planted to vault on.
 function poke3Atk(dt, d, toP) { return runString(dt, d, toP, [{ clip: 'Sword_Dash', sp: 1.25, wind: 0.5, fade: 0.25, lunge: 7, tail: 0.02 }, { clip: 'Sword_Dash', sp: 1.5, lunge: 7, tail: 0.02 }, { clip: 'Sword_Dash', sp: 1.7, lunge: 9, tail: 0.14 }]); }
 function vaultAtk(dt, d, toP) { return runString(dt, d, toP, [{ clip: 'Sword_Regular_B', sp: 0.9, wind: 0.35, fade: 0.2, hop: 3.8 }, { clip: 'Sword_Regular_A', sp: 1.25, lunge: 4 }, { clip: 'Sword_Dash', sp: 1.25, wind: 0.9, lunge: 8, tail: 0.15 }]); }
-function spinAtk(dt, d, toP) { // the glaive held out at arm's length and she turns under it, twice round, three times in her last form, walking it into you
-  const B = boss, P = player, v = B.av, sw = B.A.swing.Sword_Regular_B;
-  if (!v.s) { v.s = 1; v.a = 0; v.hitA = -9; v.act = play(B.A, 'Sword_Regular_B', { fade: 0.25, speed: 0.001, start: (sw.wins[0][0] + sw.wins[0][1]) / 2 }); v.dirS = Math.random() < 0.5 ? 1 : -1; sfx.whoosh(0.7, 100, 500, 0.5); v.av0 = B.av; }
-  v.spin = true; v.act.timeScale = 0.001;
-  if (B.at < 0.5) { B.yaw = turn(B.yaw, toP, 6 * dt); B.windup = B.at / 0.5; if (!v.gl && B.at > 0.08) { v.gl = true; tell(0.5 - B.at); } return; }
-  const turns = B.phase === 3 ? 3 : 2, w = 13 + 2 * B.phase, da = w * dt; v.a += da; B.yaw += da * v.dirS; B.trailOn = true; B.windup = 1; if (d > 2.6) bMove(toP, 4.6, dt);
-  if (Math.floor(v.a / Math.PI) !== Math.floor((v.a - da) / Math.PI)) { sfx.smp(['swing_01', 'swing_02', 'swing_03'], 0.9, 0.8); sfx.whoosh(0.4, 200, 900, 0.2); if (world.ripple) world.ripple(B.pos.x, B.pos.z, 1.5); }
-  if (d < 4.7 && P.y < 1.0 && v.a - v.hitA > 2.6 && Math.abs(angDiff(B.yaw, toP)) < 0.55) { v.hitA = v.a; hurtPlayer((B.atk.def.dmg || 20) * PH[B.phase].dmg, B.pos, { melee: true, point: tmp.copy(P.pos).setY(1.3).clone() }); }
-  if (v.a > turns * Math.PI * 2) { B.trailOn = false; if (!v.end) { v.end = B.at; play(B.A, 'Idle_Loop', { loop: true, fade: 0.25 }); } if (B.at - v.end > 0.25) return true; }
+function spinAtk(dt, d, toP) { // the long turning cut is gone: now it is the arc of the glaive once across, once back, and in her last form the point after them - three plain beats
+  const v = boss.av; if (!v.steps) { v.steps = [{ clip: 'Sword_Regular_C', sp: 0.9, wind: 0.5, fade: 0.25, lunge: 5, tail: 0.1 }, { clip: 'Sword_Regular_B', sp: 0.95, lunge: 5, tail: boss.phase === 3 ? 0.06 : 0.16 }]; if (boss.phase === 3) v.steps.push({ clip: 'Sword_Dash', sp: 1.05, wind: 0.9, lunge: 8, tail: 0.16 }); }
+  return runString(dt, d, toP, v.steps);
 }
 function whirlwindAtk(dt, d, toP) { // cut after cut, each quicker than the last, walking you backwards; the last one is brought down with both hands
   const v = boss.av; if (!v.steps) { v.steps = []; const n = 3 + boss.phase; for (let i = 0; i < n; i++) v.steps.push({ clip: i % 2 ? 'Sword_Regular_B' : 'Sword_Regular_A', sp: 0.95 + 0.14 * i, wind: i ? 1 : 0.45, fade: i ? 0.08 : 0.3, lunge: 6, tail: 0.03 }); v.steps.push({ clip: 'Sword_Attack', sp: 1.15, wind: 0.8, lunge: 8, tail: 0.2, after: slamFx }); }
