@@ -31,7 +31,7 @@ const QUAL = {
 };
 let Q = QUAL.high;
 const G = { started: false, time: 0, hitstop: 0, slowT: 0, slowF: 1, lock: true, trauma: 0, noLock: location.hash.includes('nolock'), flash: 0, desat: 0, fade: 0 };
-const VERSION = 'v1.61　2026-12-02';
+const VERSION = 'v1.62　2026-12-03';
 { const h = document.querySelector('#start h1'); if (h && h.textContent.includes('王')) { // the test switch: tap the 王 of the title three times and it catches fire - while it burns the hero cannot be worn down
     h.innerHTML = h.textContent.replace('王', '<span id="gk">王</span>'); const k = h.querySelector('#gk'), st = document.createElement('style'); let n = 0, t0 = 0;
     st.textContent = '#gk{transition:color .6s}#gk.burn{color:#ffb24a;animation:gkb .9s infinite alternate}@keyframes gkb{0%{text-shadow:0 0 6px #ff7a18,0 -6px 14px #ff4d00,2px -14px 26px #c21a00}100%{text-shadow:0 0 10px #ffc34a,-2px -10px 20px #ff6a00,0 -22px 38px #e02a00}}'; document.head.appendChild(st);
@@ -47,7 +47,7 @@ if (G.touch) {
   document.querySelectorAll('#qual button').forEach(x => x.classList.toggle('sel', x.dataset.q === 'mid'));
   document.querySelector('#victory .vagain').textContent = '點擊畫面　再戰一次'; $('skip').textContent = '點此略過'; $('prompt').textContent = '攻擊鍵　處決';
 }
-window.G = G; G.noCine = location.hash.includes('nocine'); G.get = () => ({ bombs, projectiles, hazards, input, assets, player, boss, cam, world, scene, PATK, BATK, play, startBossAtk, hurtBoss, hurtPlayer });
+window.G = G; G.noCine = location.hash.includes('nocine'); G.get = () => ({ renderer, composer, bombs, projectiles, hazards, input, assets, player, boss, cam, world, scene, PATK, BATK, play, startBossAtk, hurtBoss, hurtPlayer });
 const sfx = new Sfx();
 const input = { keys: {}, block: false, buf: null, mx: 0, my: 0 };
 G.input = input;
@@ -157,7 +157,8 @@ function init() {
     return {}; }; // every danger zone is ringed with real flame
   rings.clear = () => { G.smolder.length = 0; vfx.clear(); };
   buildPlayer(); { const keep = [assets.ptex.mn, assets.ptex.ma]; if (G.moon) { assets.ptex.mn = assets.fine.gn; assets.ptex.ma = assets.fine.ga; } buildBoss(); assets.ptex.mn = keep[0]; assets.ptex.ma = keep[1]; } buildSoul();
-  try { renderer.compile(scene, camera); } catch (e) { } // build every shader now, behind the start screen, instead of stalling the first seconds of play
+  { const k = G.keep = new THREE.Group(); k.visible = false; scene.add(k); // one of each short-lived effect, never drawn and never thrown away: so its shader is built now and is never dropped and rebuilt in the middle of a fight
+    k.add(new THREE.Mesh(rings.ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })), new THREE.Mesh(G.debrisGeo, new THREE.MeshBasicMaterial({ color: 0xffffff })), crescent()); }
   if (boss.q) boss.q.gown.lite = G.touch;
   if (G.moon) { // the cathedral keeps each material's own reflectance (black glass, gold and porcelain mirror the interior; stone and cloth barely do)
     const sk = assets.silk, q = boss.q, dress = (m, ru, rv) => { const r = sk.r.clone(); r.repeat.set(ru, rv); r.needsUpdate = true; m.roughnessMap = r; m.roughness = 0.85; m.needsUpdate = true; };
@@ -170,6 +171,7 @@ function init() {
     q.parts.head.traverse(o => { if (o.material && o.material.sheen === 1) { const n = assets.fine.weave.clone(); n.repeat.set(7, 8); n.needsUpdate = true; o.material.normalMap = n; o.material.normalScale.set(1.0, 1.0); dress(o.material, 5, 6); } });
     scene.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial) m.envMapIntensity = Math.min(1.5, (m.envMapIntensity == null ? 1 : m.envMapIntensity) * 0.55); });
   } else scene.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = 0.55; });
+  try { syncLights(); renderer.setRenderTarget(composer.renderTarget1); renderer.compile(scene, camera); try { dissolveStart(); renderer.compile(scene, camera); } catch (e) { } dissolveEnd(); renderer.setRenderTarget(null); } catch (e) { } // (after every material has its final maps) build every shader now, behind the start screen, instead of stalling the first seconds of play
   resetFight();
   bindInput();
   $('start').style.opacity = 0; setTimeout(() => $('start').remove(), 1000);
@@ -704,7 +706,7 @@ function buildBoss() {
   const riftGlow = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), rift = new THREE.Group(), riftLight = new THREE.PointLight(0xffffff, 0, 9, 2);
   { const sh = new THREE.Shape(), Rp = [[0, 0.3], [0.03, 0.21], [0.012, 0.13], [0.055, 0.03], [0.018, -0.07], [0.042, -0.17], [0, -0.31]], Lp = [[-0.04, -0.19], [-0.014, -0.09], [-0.05, 0.0], [-0.016, 0.1], [-0.034, 0.2]];
     sh.moveTo(Rp[0][0], Rp[0][1]); for (const q of Rp.slice(1)) sh.lineTo(q[0], q[1]); for (const q of Lp) sh.lineTo(q[0], q[1]); sh.lineTo(Rp[0][0], Rp[0][1]);
-    rift.add(new THREE.Mesh(new THREE.ShapeGeometry(sh), riftGlow)); riftLight.position.z = 0.15; rift.add(riftLight);
+    rift.add(new THREE.Mesh(new THREE.ShapeGeometry(sh), riftGlow)); riftLight.position.z = 0.15; anchorLight(riftLight, rift);
     for (let i = 0; i < 6; i++) { const sd = new THREE.Mesh(new THREE.TetrahedronGeometry(rnd(0.025, 0.05)), plate); sd.userData = { a: i * 1.05, r: rnd(0.14, 0.24), y: rnd(-0.22, 0.22), s: rnd(0.6, 1.4) }; rift.add(sd); } // shards of plate hanging in the air around the split
     pieceU(A, 'Spine2', rift, 0, 0.09, 0.205); rift.userData.base = rift.scale.x; rift.scale.setScalar(0.0001); }
 
@@ -724,7 +726,7 @@ function buildBoss() {
   const bladeGlow = new THREE.MeshBasicMaterial({ color: 0xffffff });
   attachSword(A, moonB ? makeGlaive(steelMat(0xe4e2dc, 0.16, 1, { metalness: 1, envMapIntensity: 1.6 }), steelMat(0xd2a84e, 0.26, 1, { envMapIntensity: 1.7 }), bladeGlow) : makeSword(1.3, 0.13, steelMat(0x2a2a30, 0.35, 1), trim, bladeGlow), moonB ? A.scale * 0.8 : A.scale);
   if (moonB) { const sg = A.sword.group; sg.position.addScaledVector(new V3(0, 1, 0).applyQuaternion(sg.quaternion), -0.62 * sg.scale.x); A.swordPos.copy(sg.position); } // gripped a third of the way up, like a staff: the weight of the head is balanced by the length below the hand
-  const light = new THREE.PointLight(0xffffff, 14, 16, 2); light.position.y = moonB ? 1.9 : 0.8; A.sword.group.add(light);
+  const light = new THREE.PointLight(0xffffff, 14, 16, 2); light.position.y = moonB ? 1.9 : 0.8; anchorLight(light, A.sword.group);
   parts.forEach((p, i) => { const a = i * 2.4 + 0.7, d = (3.2 + i * 0.9) * A.unit / A.scale * 2.4; p.userData.home = p.position.clone(); p.userData.hq = p.quaternion.clone(); p.userData.off = new V3(Math.sin(a) * d, -0.35 * d, Math.cos(a) * d * 0.8 + d * 0.5); p.userData.ax = new V3(Math.sin(a * 1.7), 0.4, Math.cos(a * 1.3)).normalize(); p.userData.spin = 5 + i * 1.3; });
   for (const n of Object.values(BATK)) if (n.clip) analyze(A, n.clip);
   for (const n of ['Sword_Attack', 'Sword_Regular_A', 'Sword_Regular_B', 'Sword_Regular_C', 'Sword_Dash', 'Punch_Jab', 'Punch_Cross', 'Melee_Hook', 'TreeChopping_Loop']) analyze(A, n);
@@ -969,7 +971,7 @@ function bossLogic(dt) {
       else fire.spawn(bx, chest.y + oy, bz, rnd(-0.5, 0.5), rnd(0.2, 1.4), rnd(-0.5, 0.5), rnd(0.5, 1.1), rnd(0.05, 0.1), gc[0] * 2, gc[1] * 2, gc[2] * 2, 1, -0.2, 0.4); }
     // ---- the split breastplate
     B.rift.scale.setScalar(Math.max(0.0001, B.rift.userData.base * m.rift)); B.rift.visible = m.rift > 0.003 && !B.q;
-    if (B.rift.visible) { const fl = 0.8 + 0.2 * Math.sin(G.time * 13) * Math.sin(G.time * 7.7); B.riftGlow.color.setRGB(gc[0] * 1.5 * fl * dead, gc[1] * 1.5 * fl * dead, gc[2] * 1.5 * fl * dead); B.riftLight.color.setRGB(gc[0], gc[1], gc[2]); B.riftLight.intensity = 12 * m.rift * fl * dead;
+    if (B.rift.visible && !(G.soul && G.soul.on)) { const fl = 0.8 + 0.2 * Math.sin(G.time * 13) * Math.sin(G.time * 7.7); B.riftGlow.color.setRGB(gc[0] * 1.5 * fl * dead, gc[1] * 1.5 * fl * dead, gc[2] * 1.5 * fl * dead); B.riftLight.color.setRGB(gc[0], gc[1], gc[2]); B.riftLight.intensity = 12 * m.rift * fl * dead;
       B.rift.children.forEach(c => { const d = c.userData; if (d && d.r) { const a = d.a + G.time * 0.6 * d.s; c.position.set(Math.sin(a) * d.r, d.y + Math.sin(G.time * 1.3 + d.a) * 0.03, 0.06 + Math.abs(Math.cos(a)) * 0.07); c.rotation.set(G.time * d.s, a, 0); } }); }
     // ---- he leaves the floor
     { const grounded = ['dead', 'down', 'stun'].includes(B.state), bob = (cyc.lift * 0.5 + 0.1) * flyK * (0.28 + 0.3 * B.flyS); // the body rides up on the down-stroke and sags on the recovery
@@ -1190,7 +1192,7 @@ function updateBombs(dt) {
       else aoe(b.target, 2.7, 13, { fireFx: true, quiet: true }); }
   }
 }
-function clearBombs() { for (const b of bombs) { b.ctl.dead = true; scene.remove(b.m); } bombs.length = 0; }
+function clearBombs() { for (const b of bombs) { b.ctl.dead = true; scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); } bombs.length = 0; }
 function throwSword(g) { // send one of the circling swords straight at the player
   const B = boss, P = player, ud = g.userData; if (ud.s < 0.5 || ud.free) return false;
   const p0 = g.getWorldPosition(new V3()), aim = P.pos.clone(); aim.y = 0.2; const dir = aim.sub(p0).normalize(), T = Math.max(0.15, (p0.y - 0.3) / Math.max(0.05, -dir.y) / 30);
@@ -1703,7 +1705,7 @@ function blinkAtk(dt) {
     startBossAtk(BATK.blinkSlash); return false;
   }
 }
-function clearHazards() { hazards.length = 0; clearBombs(); if (G.smolder) G.smolder.length = 0; for (const p of projectiles) scene.remove(p.m); projectiles.length = 0; rings.clear(); if (G.walls) { for (const w of G.walls) w.ctl.dead = true; G.walls.length = 0; } if (G.tide) G.tide.clear(); }
+function clearHazards() { hazards.length = 0; clearBombs(); if (G.smolder) G.smolder.length = 0; for (const p of projectiles) { scene.remove(p.m); p.m.material.dispose(); p.m.geometry.dispose(); } projectiles.length = 0; rings.clear(); if (G.walls) { for (const w of G.walls) w.ctl.dead = true; G.walls.length = 0; } if (G.tide) G.tide.clear(); }
 function updateHazards(dt) {
   const P = player, c = boss.glowC; updateBombs(dt); updateWalls(dt); vfx.water = !!(boss.q && boss.phase === 3);
   for (let i = G.smolder.length - 1; i >= 0; i--) { // ground heating up before it erupts: glow creeping outward, sparks jumping, smoke
@@ -1943,14 +1945,17 @@ function buildSoul() {
   const mesh = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff })); core.material.color.setRGB(1.6, 0.35, 3.4);
   const shell = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), new THREE.MeshBasicMaterial({ color: 0x05000a, transparent: true, opacity: 0.75 }));
   const eyes = [-1, 1].map(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); e.material.color.setRGB(5, 1.2, 1.2); e.position.set(s * 0.13, 0.06, 0.36); return e; });
-  const light = new THREE.PointLight(0x9a3cff, 0, 22, 2); mesh.add(shell, core, light, ...eyes); mesh.visible = false; scene.add(mesh);
+  const light = boss.riftLight; mesh.add(shell, core, ...eyes); /* the soul borrows the light of the wound: one lamp fewer, and no shader is rebuilt when it appears */ mesh.visible = false; scene.add(mesh);
   G.soul = { mesh, light, eyes, pos: new V3(), prev: new V3(), on: false, t: 0, keys: null };
 }
+function anchorLight(light, parent) { const a = new THREE.Object3D(); a.position.copy(light.position); parent.add(a); light.position.set(0, -50, 0); light.userData.anchor = a; light.userData.d0 = light.distance; scene.add(light); (G.alights || (G.alights = [])).push(light); }
+function syncLights() { if (!G.alights) return; for (const L of G.alights) { const so = G.soul && G.soul.on && L === G.soul.light, a = so ? G.soul.mesh : L.userData.anchor; let vis = true; for (let p = a; p; p = p.parent) if (!p.visible) { vis = false; break; }
+    if (!vis) { L.intensity = 0; continue; } a.getWorldPosition(L.position); L.distance = so ? 22 : L.userData.d0; } }
 function updateSoul(dt) {
   const S = G.soul; if (!S || !S.on) return; S.t += dt; S.prev.copy(S.pos); path(S.keys, S.t, S.pos);
   const wob = S.t < 3 ? 0.18 : 0.05; S.pos.x += Math.sin(S.t * 9) * wob * dt * 6; S.pos.y += Math.sin(S.t * 7.3) * wob * dt * 6;
   S.mesh.position.copy(S.pos); S.mesh.lookAt(S.t < 3.2 ? tmp.copy(player.pos).setY(1.6) : tmp.copy(S.pos).add(tmp2.subVectors(S.pos, S.prev)));
-  const pulse = 0.8 + 0.2 * Math.sin(S.t * 14); S.light.intensity = 70 * pulse; S.mesh.scale.setScalar((S.t < 0.6 ? S.t / 0.6 : 1) * (1 + 0.12 * Math.sin(S.t * 11))); for (const e of S.eyes) e.visible = S.t > 1.2 && S.t < 3.6;
+  const pulse = 0.8 + 0.2 * Math.sin(S.t * 14); S.light.color.setHex(0x9a3cff); S.light.intensity = 70 * pulse; S.mesh.scale.setScalar((S.t < 0.6 ? S.t / 0.6 : 1) * (1 + 0.12 * Math.sin(S.t * 11))); for (const e of S.eyes) e.visible = S.t > 1.2 && S.t < 3.6;
   const vx = (S.pos.x - S.prev.x) / Math.max(dt, 1e-4), vy = (S.pos.y - S.prev.y) / Math.max(dt, 1e-4), vz = (S.pos.z - S.prev.z) / Math.max(dt, 1e-4);
   for (let i = 0; i < 10 * Q.parts; i++) { const u = Math.random(); smoke.spawn(S.prev.x + (S.pos.x - S.prev.x) * u + rnd(-0.15, 0.15), S.prev.y + (S.pos.y - S.prev.y) * u + rnd(-0.15, 0.15), S.prev.z + (S.pos.z - S.prev.z) * u + rnd(-0.15, 0.15), -vx * 0.08 + rnd(-0.4, 0.4), -vy * 0.08 + rnd(-0.2, 0.5), -vz * 0.08 + rnd(-0.4, 0.4), rnd(0.9, 1.9), rnd(0.35, 0.8), 0.03, 0.0, 0.06, 0.55, 0, 0.6, 1.5);
     if (i % 2 === 0) fire.spawn(S.pos.x + rnd(-0.25, 0.25), S.pos.y + rnd(-0.25, 0.25), S.pos.z + rnd(-0.25, 0.25), rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), rnd(0.4, 1), rnd(0.05, 0.1), 1.4, 0.3, 3, 1, 0, 0.8); }
@@ -2123,6 +2128,8 @@ function frame(now) {
     if (fps < 50 && G.pr > 0.55) { G.up = 0; G.low = (G.low || 0) + 1; if (G.low >= 2 || fps < 32) { G.low = 0; G.pr = Math.max(0.55, G.pr - (fps < 32 ? 0.2 : 0.1)); resize(); } }
     else if (fps > 58 && G.pr < Q.pr) { G.low = 0; G.up = (G.up || 0) + 1; if (G.up >= 8 && !G.cine) { G.pr = Math.min(Q.pr, G.pr + 0.05); G.up = 0; resize(); } }
     else { G.up = 0; G.low = 0; }
+    // already at the lowest sharpness and still slow (a hot phone, late in a long fight): thin the sparks and redraw the shadows every other frame - once, for the rest of the session
+    if (!G.lite && fps < 42 && G.pr <= 0.56) { G.liteN = (G.liteN || 0) + 1; if (G.liteN >= 3) { G.lite = true; Q.parts *= 0.6; renderer.shadowMap.autoUpdate = false; } } else if (fps >= 42) G.liteN = 0;
   }
 }
 G.step = (n = 1, dt = 1 / 60, nr = false) => { G.manual = true; for (let i = 0; i < n; i++) { G.fakeNow = (G.fakeNow || 0) + dt * 1000; tick(dt, G.fakeNow, nr || i < n - 1); } };
@@ -2152,5 +2159,5 @@ function tick(dtR, now, skipRender) {
   u.uVig.value = 0.95 + (1 - P.hp / P.maxHp) * 0.5; u.uCA.value = 0.003 + G.trauma * 0.02;
   G.fade = Math.min(1, G.fade + (G.manual ? dtR : Math.max(dtR, G.rawDt || 0)) * 0.6); u.uFade.value = G.fade;
   if (G.debugCam) { const c = G.debugCam; camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); }
-  if (!skipRender) composer.render();
+  syncLights(); if (G.lite) renderer.shadowMap.needsUpdate = ((G.fc = (G.fc || 0) + 1) & 1) === 0; if (!skipRender) composer.render();
 }
