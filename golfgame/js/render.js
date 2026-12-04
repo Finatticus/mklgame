@@ -373,7 +373,13 @@ export class World {
     //   手機（觸控螢幕）草叢減半
     const gN = this.q.grass * (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 0.5 : 1);
     this.camera.layers.enable(1);
-    this.nearGrass = this.realOn && gN ? [new NearGrass(this, hole, g, Math.round(gN)), new NearGrass(this, hole, g, Math.round(gN * 0.7), { radius: 6.5, short: true })] : null;
+    //   內圈精細（長草 12 公尺、短草 6.5 公尺），外圈簡化（長草到 32 公尺、短草到 15 公尺），整片看過去都是立體的草
+    this.nearGrass = this.realOn && gN ? [
+      new NearGrass(this, hole, g, Math.round(gN)),
+      new NearGrass(this, hole, g, Math.round(gN * 0.7), { radius: 6.5, short: true }),
+      new NearGrass(this, hole, g, Math.round(gN), { radius: 32, inner: 12, blades: 5, wide: 1.9 }),
+      new NearGrass(this, hole, g, Math.round(gN * 0.6), { radius: 15, inner: 6.5, short: true, blades: 3, wide: 1.8 }),
+    ] : null;
     this.buildLandmarks(hole, g);
     this.buildFalls(hole, g);
     this.buildOsmScene(hole, g);

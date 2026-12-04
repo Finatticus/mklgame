@@ -316,10 +316,12 @@ export class NearGrass {
   constructor(world, hole, g, count, opts = {}) {
     const radius = opts.radius || 12;
     this.world = world; this.hole = hole; this.R = radius; this.count = count; this.short = !!opts.short;
+    // opts.inner：外圈用（鏡頭附近這麼多公尺內留給精細的內圈）；外圈的一叢片數少、草葉寬，遠看一樣是一整片
+    this.inner = opts.inner || 0;
     const pos = [], hgt = [], idx = [];
     let base = 0;
     // 長草一叢 12 片、散得開、往外彎（像真的長草被風吹、被自己重量壓彎）；短草一叢 6 片、細、直
-    const NB = opts.short ? 6 : 12;
+    const NB = opts.blades || (opts.short ? 6 : 12), WM = opts.wide || 1;
     for (let b = 0; b < NB; b++) {
       const a = b / NB * Math.PI * 2 + Math.random() * 0.8, off = opts.short ? 0.015 + Math.random() * 0.05 : 0.02 + Math.random() * 0.11;
       const ox = Math.cos(a) * off, oz = Math.sin(a) * off, fa = a + Math.PI / 2 + (Math.random() - 0.5);
@@ -328,7 +330,7 @@ export class NearGrass {
       const hs = 0.6 + Math.random() * 0.4;
       const segs = [0, 0.35, 0.7, 1];
       segs.forEach((h, k) => {
-        const w = (opts.short ? 0.0032 : 0.0042) * (1 - h * 0.9);
+        const w = (opts.short ? 0.0032 : 0.0042) * WM * (1 - h * 0.9);
         const lx = ox + lean * h * h * 0.25, lz = oz + lean2 * h * h * 0.25;
         if (k < 3) { pos.push(lx - fx * w, h * hs, lz - fz * w, lx + fx * w, h * hs, lz + fz * w); hgt.push(h, h); }
         else { pos.push(lx, h * hs, lz); hgt.push(h); }
@@ -396,6 +398,7 @@ export class NearGrass {
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       // 球的周圍留一小圈，球陷在草裡也看得到
       if (ball && (x - ball.x) * (x - ball.x) + (z - ball.z) * (z - ball.z) < 0.09) continue;
+      if (this.inner && (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2 < (this.inner * 0.6) ** 2) continue;
       const sf = hole.surfaceUV(x, -z);
       let h = 0;
       // 球道 1~2 公分、果嶺邊 2~3.5 公分、長草 7~13 公分、深草 13~25 公分
