@@ -464,24 +464,24 @@ export function playRoar(strength = 0.6) { if (enabled && ac() && crowdLv()) { i
 // ---------- 環境音：每個球場主題一組（循環的底 + 不定時的單發聲音）----------
 //   beds：循環音與音量（wind 會再乘上這一洞的風速）；shots：[名字…]、間隔秒數、音量
 const SCENES = {
-  def: { beds: { birds: 0.5, wind: 0.5 }, shots: ['bird1', 'bird2', 'bird3'], every: [7, 16], vol: 0.3 },
-  tropical: { beds: { sea: 0.45, birds: 0.3, wind: 0.3 }, shots: ['gulls', 'bird2'], every: [9, 20], vol: 0.35 },
-  cliffs: { beds: { sea: 0.6, wind: 0.6 }, shots: ['gulls'], every: [8, 18], vol: 0.45 },
-  alpine: { beds: { wind: 0.6, birds: 0.22 }, shots: ['hawk', 'bird3'], every: [14, 30], vol: 0.25 },
+  def: { beds: { birds: 0.26, wind: 0.5 }, shots: ['bird1', 'bird2', 'bird3'], every: [22, 50], vol: 0.22 },
+  tropical: { beds: { sea: 0.45, birds: 0.16, wind: 0.3 }, shots: ['gulls', 'bird2'], every: [24, 50], vol: 0.28 },
+  cliffs: { beds: { sea: 0.6, wind: 0.6 }, shots: ['gulls'], every: [22, 48], vol: 0.35 },
+  alpine: { beds: { wind: 0.6, birds: 0.12 }, shots: ['hawk', 'bird3'], every: [30, 60], vol: 0.2 },
   dunes: { beds: { desert: 0.7, wind: 0.25 }, shots: ['hawk'], every: [25, 50], vol: 0.18 },
   salt: { beds: { desert: 0.7, wind: 0.3 } }, egypt: { beds: { desert: 0.75, wind: 0.2 }, shots: ['hawk'], every: [25, 50], vol: 0.18 },
   mars: { beds: { desert: 0.55, space: 0.12 } }, moon: { beds: { space: 0.16 } }, void: { beds: { space: 0.35 }, shots: ['magic', 'spark3'], every: [12, 26], vol: 0.2 },
   lava: { beds: { lava: 0.6 } }, frost: { beds: { blizzard: 0.5 } },
   crystal: { beds: { space: 0.12 }, shots: ['drip', 'drip', 'chime'], every: [3, 9], vol: 0.3 },
   haunt: { beds: { night: 0.45, wind: 0.3 }, shots: ['owl', 'haunt'], every: [12, 26], vol: 0.3 },
-  jungle: { beds: { jungle: 0.8, birds: 0.25 }, shots: ['bird1', 'bird3'], every: [8, 18], vol: 0.3 }, dino: { beds: { jungle: 0.85, wind: 0.2 } },
+  jungle: { beds: { jungle: 0.8, birds: 0.14 }, shots: ['bird1', 'bird3'], every: [22, 48], vol: 0.22 }, dino: { beds: { jungle: 0.85, wind: 0.2 } },
   swamp: { beds: { swamp: 0.8, night: 0.3 } },
-  mushroom: { beds: { night: 0.4, birds: 0.2 }, shots: ['spark3', 'chime', 'owl'], every: [10, 22], vol: 0.2 },
+  mushroom: { beds: { night: 0.4, birds: 0.1 }, shots: ['spark3', 'chime', 'owl'], every: [10, 22], vol: 0.2 },
   neon: { beds: { neon: 0.28 } }, reef: { beds: { underwater: 0.7 } },
   storm: { beds: { rain: 0.7, wind: 0.6 }, shots: ['thunder1', 'thunder2'], every: [10, 24], vol: 0.6 },
-  sky: { beds: { skywind: 0.4 }, shots: ['chime', 'bird2'], every: [10, 22], vol: 0.18 },
-  candy: { beds: { birds: 0.4 }, shots: ['chime', 'spark2'], every: [12, 26], vol: 0.15 }, toy: { beds: { birds: 0.35 }, shots: ['chime', 'spark2'], every: [12, 26], vol: 0.15 },
-  honey: { beds: { birds: 0.5, wind: 0.3 }, shots: ['bird1', 'bird2'], every: [8, 18], vol: 0.3 },
+  sky: { beds: { skywind: 0.4 }, shots: ['chime', 'bird2'], every: [20, 44], vol: 0.18 },
+  candy: { beds: { birds: 0.2 }, shots: ['chime', 'spark2'], every: [12, 26], vol: 0.15 }, toy: { beds: { birds: 0.18 }, shots: ['chime', 'spark2'], every: [12, 26], vol: 0.15 },
+  honey: { beds: { birds: 0.26, wind: 0.3 }, shots: ['bird1', 'bird2'], every: [22, 50], vol: 0.22 },
   clock: { beds: { wind: 0.35 }, shots: ['chime'], every: [14, 30], vol: 0.2 },
 };
 const XF = 2;      // 循環接頭的交叉淡入淡出秒數
@@ -513,7 +513,7 @@ function sceneApply() {
   if (!c || !w) return;
   loadBank();
   const sc = SCENES[w.theme] || SCENES.def, wk = 0.25 + Math.min(22, w.mph) / 16, want = {};
-  for (const k in sc.beds) want[k] = sc.beds[k] * (k === 'wind' || k === 'skywind' ? wk : 1) * 0.7;
+  for (const k in sc.beds) want[k] = sc.beds[k] * (k === 'wind' || k === 'skywind' ? wk : 1) * 0.5;
   for (const k in scene.beds) if (!(k in want)) { bedStop(scene.beds[k]); delete scene.beds[k]; }
   for (const k in want) { if (scene.beds[k]) scene.beds[k].g.gain.setTargetAtTime(want[k], c.currentTime, 1.5); else scene.beds[k] = bedStart(k, want[k]); }
   clearTimeout(scene.timer); scene.timer = null;
@@ -529,7 +529,7 @@ export function stopAmbience() { scene.want = null; sceneStop(); stopCrowdAmb();
 // ---------- 背景音樂：輕柔的吉他 / 鋼琴，音量小、一首播完停幾秒再換下一首 ----------
 const TRACKS = ['sunset', 'vapor', 'august'];
 const music = { on: true, vol: 0.5, el: null, gain: null, i: Math.floor(Math.random() * 2), started: false, gap: null };
-function musicVol() { const v = music.on ? music.vol * music.vol * 1.3 : 0; if (music.gain) music.gain.gain.setTargetAtTime(v, ctx.currentTime, 0.3); else if (music.el) music.el.volume = Math.min(1, v); }
+function musicVol() { const v = music.on ? music.vol * music.vol * 1.05 : 0; if (music.gain) music.gain.gain.setTargetAtTime(v, ctx.currentTime, 0.3); else if (music.el) music.el.volume = Math.min(1, v); }
 function musicPlay() {
   if (!music.on || !ctx || document.hidden) return;
   if (!music.el) {
