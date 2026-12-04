@@ -15,7 +15,7 @@ import { Net, MAX_PLAYERS } from './net.js';
 import { ProceduralGolfer } from './character.js';
 import { MixamoGolfer } from './mixamo.js';
 import { escapeHtml, fmtToPar } from './util.js';
-import { setSound, unlockAudio } from './audio.js';
+import { setSound, unlockAudio, setMusic } from './audio.js';
 import { stampSvg, stampTier, STAMP_TIERS } from './stamps.js';
 import { ACH, ACH_CATS, TIER_NAME, SKINS, SLOT_NAME, LOOK_KEY, PASSPORT, stampDone, prog, chal, progressOf, medalHtml, checkChallenge, skinUnlocked, skinById, equippedSkins, achById, checkCounters, skinDesc, starBalance, buySkin, FX_NAME, fxIsOff, stampCount, nineCount, backfillStamps } from './progress.js';
 import { LEVELS, levelById, THEME_NAME, CHAPTERS, chapterOf } from './challenge.js';
@@ -145,6 +145,8 @@ function openSettings() {
   $('set-cache-clear').onclick = clearAssetCache;
   $('set-quality').value = getSetting('quality', 'high');
   $('set-sound').checked = getSetting('sound', true);
+  $('set-music').checked = getSetting('music', true) !== false;
+  $('set-musicvol').value = getSetting('musicVol', 0.5);
   $('set-real').checked = getSetting('real', false) === true;
   $('set-tut').classList.toggle('hidden', !session.user);      // 重看新手教學要先登入
   // 版本號（version.js）：確認手機上跑的是不是最新版
@@ -159,16 +161,21 @@ function initSettings() {
     setSetting('sound', $('set-sound').checked);
     setSetting('real', $('set-real').checked);      // 超真實畫面：下一次載入球洞時套用（render.js 的 loadHole 會讀）
     setSound($('set-sound').checked);
+    setSetting('music', $('set-music').checked); setSetting('musicVol', +$('set-musicvol').value);
+    setMusic($('set-music').checked, +$('set-musicvol').value);
     $('dlg-settings').classList.remove('open');
     updateModeBadge();
     if (needReload) alert('畫質會在重新開啟遊戲後套用');
   };
-  $('set-cancel').onclick = () => $('dlg-settings').classList.remove('open');
+  $('set-cancel').onclick = () => { setMusic(getSetting('music', true) !== false, getSetting('musicVol', 0.5)); $('dlg-settings').classList.remove('open'); };
+  // 音樂開關與音量：拉的時候馬上聽得到，按取消會還原
+  $('set-music').onchange = $('set-musicvol').oninput = () => setMusic($('set-music').checked, +$('set-musicvol').value);
   // 遊戲說明書（README）：在遊戲裡全螢幕打開
   $('set-readme').onclick = () => { $('dlg-settings').classList.remove('open'); const f = $('rd-frame'); if (!f.src) f.src = 'README.html'; $('dlg-readme').classList.add('open'); };
   // 重看新手教學（要先登入；在遊戲中按的話先回大廳）
   $('set-tut').onclick = () => { $('dlg-settings').classList.remove('open'); if (document.body.dataset.screen !== 'scr-lobby') enterLobby(); runTutorial(); };
   setSound(getSetting('sound', true));
+  setMusic(getSetting('music', true) !== false, getSetting('musicVol', 0.5));
   applyFontSize(getSetting('fs', 1));
   applyPuttCam(getSetting('puttCam', true) !== false);
   $('btn-lobby-set').onclick = openSettings;

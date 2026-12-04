@@ -48,7 +48,7 @@ footer { text-align:center; color:var(--muted); font-size:12px; padding:50px 0 6
 <body>
 <header><div class="wrap">
   <div class="wm">DIXEN GOLF</div>
-  <p>說明文件 · 第一版（修訂 114）· 2026-12-04<br>上半部：遊玩方式與內容　下半部：程式邏輯、物理公式與機率</p>
+  <p>說明文件 · 第一版（修訂 115）· 2026-12-04<br>上半部：遊玩方式與內容　下半部：程式邏輯、物理公式與機率</p>
 </div></header>
 
 <nav class="toc"><div class="wrap">
@@ -340,6 +340,50 @@ footer { text-align:center; color:var(--muted); font-size:12px; padding:50px 0 6
   <li><b>測試</b>：用模擬的試算表跑實際的 <code>Code.gs</code>：搬家（自己的 3 場搬過來、別人的留在原頁）、更新、新增、刪除實際下場、存 8 場遊戲回合、存 10 萬字的生涯統計再讀回來，位置和內容都正確，左邊的遊戲回合沒有被動到。</li>
   <li><b>GAS 要重新部署</b>；畫面端沒有改。</li>
 </ul>
+<h3>音效全面換成真實錄音、環境音、背景音樂（修訂 115，版本 v117）</h3>
+<p>以前的聲音全部是程式合成的，聽起來不像真的。這一版改用真實錄音：</p>
+<ul>
+  <li><b>擊球</b>：開球木桿、球道木桿、鐵桿、挖起桿 / 寶刀、推桿各有自己的錄音，每種 2～3 個版本隨機輪替、音高微調，不會每一桿都一模一樣；力道小的時候比較小聲也比較悶。</li>
+  <li><b>落地</b>：球道（悶的一聲）、長草（加上草的沙沙聲）、果嶺（短而紮實）、沙坑（噗一聲加沙粒散開）、荒地 / 硬地（清脆的彈跳）各不相同，彈得越輕越小聲。打到樹是樹葉聲，有時候加一聲打到樹幹；落水是真的水花聲；進洞是球掉進洞杯的聲音。</li>
+  <li><b>環境音</b>：每一洞開始就有。一般球場是鳥叫加風聲（風聲大小跟著這一洞的風速），不時有幾聲鳥叫；海邊球場有海浪和海鷗、山地有風和老鷹、沙漠是乾燥的風。</li>
+  <li><b>奇幻球場</b>：每個主題有自己的環境音——風暴球場下雨打雷、熔岩是岩漿翻滾、冰原是暴風雪、珊瑚礁在水底、叢林與恐龍谷是雨林、沼澤是蛙鳴蟲叫、鬼屋是夜晚加貓頭鷹和怪聲、水晶洞是滴水聲與鈴聲、月球與虛空是低沉的嗡嗡聲、霓虹是電流聲。光環、金球、引魂燈、星門這些魔法機關換成真的魔法音效錄音；雷雲是真的雷聲。</li>
+  <li><b>背景音樂</b>：三首輕柔的曲子（吉他、鋼琴、空靈氛圍）輪流播，一首播完停幾秒換下一首，音量很小。設定裡可以關掉或調音量。</li>
+  <li><b>設定</b>：「音效與環境音」和「背景音樂」分開開關。音檔在第一次碰螢幕之後才下載（一局大約 3 MB：音效 1.4 MB、一兩個環境音各 0.2 MB、一首音樂 1.3 MB），下載後存在手機裡；還沒下載完或離線時，用原本的合成音頂著。切到別的分頁或螢幕關掉時聲音會暫停。</li>
+</ul>
+<p>遊戲裡目前沒有下雨的天氣，所以雨聲只在奇幻的風暴球場聽得到。彈跳菇、彈跳床、大砲這類卡通感的機關，以及上果嶺的鈴聲、生涯模式的心跳與頒獎配樂，仍然是合成音。</p>
+<h4>音效與音樂的來源與授權</h4>
+<p>音效與環境音全部來自 <b>Mixkit</b>（mixkit.co）的免費音效，依 Mixkit Sound Effects Free License 使用（可用在遊戲裡、可修改；不可單獨轉售音檔）。每段都經過剪輯、淡入淡出、調整音量，短音效合成一條 <code>assets/audio/sfx.wav</code> 與 <code>fx.mp3</code>。背景音樂來自 <b>OpenGameArt</b>（opengameart.org），都是 CC0（公眾領域）。</p>
+<table>
+  <tr><th>用途</th><th>來源（Mixkit 音效編號）</th></tr>
+  <tr><td>開球木桿 / 球道木桿擊球</td><td>2126、2119、2118、2124</td></tr>
+  <tr><td>鐵桿擊球</td><td>2123、2105、2127</td></tr>
+  <tr><td>挖起桿 / 寶刀擊球</td><td>2125、2120</td></tr>
+  <tr><td>推桿</td><td>2073、2070</td></tr>
+  <tr><td>草地 / 果嶺落地</td><td>2083、2089</td></tr>
+  <tr><td>長草的沙沙聲</td><td>1920、1922</td></tr>
+  <tr><td>沙坑</td><td>2498、1494</td></tr>
+  <tr><td>硬地彈跳</td><td>2075、2077</td></tr>
+  <tr><td>樹葉 / 樹幹</td><td>751、2430、2182</td></tr>
+  <tr><td>落水</td><td>1311、1198</td></tr>
+  <tr><td>熔岩</td><td>2447（落入）、2440（環境）</td></tr>
+  <tr><td>進洞 / 擦過洞口</td><td>3088、1124</td></tr>
+  <tr><td>魔法機關、鈴聲</td><td>2350、871、3109、1497、1498、2014</td></tr>
+  <tr><td>鳥叫、老鷹、海鷗、貓頭鷹</td><td>1239（環境）、17、23、67、1277、1188、2466</td></tr>
+  <tr><td>風</td><td>1267、2658（高空）、2495（沙漠）、1153（暴風雪）</td></tr>
+  <tr><td>雨、雷</td><td>2394、2405、2395</td></tr>
+  <tr><td>海浪、水底</td><td>1196、1205</td></tr>
+  <tr><td>雨林、沼澤、夜晚蟲鳴</td><td>2434、1241、1789</td></tr>
+  <tr><td>太空嗡嗡聲、電流聲、滴水、怪聲</td><td>1177、2135、3179、1157</td></tr>
+  <tr><td>掌聲、歡呼</td><td>518、478</td></tr>
+</table>
+<table>
+  <tr><th>音樂檔</th><th>曲名與作者（OpenGameArt）</th><th>授權</th></tr>
+  <tr><td><code>music-sunset.mp3</code></td><td>Sunset Plains — Yoiyami</td><td>CC0</td></tr>
+  <tr><td><code>music-vapor.mp3</code></td><td>Calm Piano 1 (Vaporware) — The Cynic Project / cynicmusic</td><td>CC0</td></tr>
+  <tr><td><code>music-august.mp3</code></td><td>Another August — The Cynic Project / cynicmusic</td><td>CC0</td></tr>
+</table>
+<p>原始檔沒有放進遊戲，剪輯用的程式是 <code>.claude/audio-build.py</code>（哪一段、從第幾秒剪都寫在裡面）。</p>
+
 <h3>超真實畫面開放給全部球場、真實球場地圖整理（修訂 114，版本 v116）</h3>
 <ul>
   <li><b>設定的開關</b>：設定 →「超真實畫面（全部球場）」。<b>預設關閉</b>，所有球場（包含東方）都是原本的一般畫面；打開後從下一洞開始，台灣 / 國外 / 奇幻 / 非真實球場全部換成東方球場那一套寫實畫面（照片草皮、3D 草、真實的樹、柔和陰影、水面倒影）。比較耗電，第一次打開要多下載約 6 MB 的素材。設定存在這台裝置上（<code>getSetting('real')</code>，<code>isRealCourse</code>）。</li>
@@ -1141,7 +1185,7 @@ footer { text-align:center; color:var(--muted); font-size:12px; padding:50px 0 6
   <li>風：樹冠在頂點著色器裡依風向位移（幅度 = 風速 × 擺動 × 高度，每棵樹相位不同）；鏡頭前方 26m 範圍內最多 140 條風紋，數量、速度、透明度隨風速增加。</li>
   <li><b>流暢度保護</b>：① 連續約 2 秒低於約 30fps 時自動降一級解析度（最多三級，最後再縮小陰影），只降不升；② 換洞時釋放上一洞的地形貼圖與網格；③ 球桿模型只在換桿時重建並釋放舊的（之前每次瞄準都會多建一份，越玩越卡）；④ 每幀不建立大量暫時物件，避免手機垃圾回收造成停頓；⑤ 預估計算不在上桿時進行。實測：上桿時每幀約 2 毫秒；200 次瞄準 + 4 次換洞後顯示記憶體不再增加。</li>
   <li>視窗被隱藏或手機切到背景時畫面大小會變成 0，這時不更新鏡頭比例；鏡頭數值若出現 NaN 會立刻重設，避免畫面卡住。</li>
-  <li>音效：WebAudio 即時合成（擊球、落地、樹葉、落水、進洞），不需要音效檔。</li>
+  <li>音效：真實錄音（<code>assets/audio/</code>，短音效合成一條、用 WebAudio 播放並隨機變化音高與音量），環境音循環用交叉淡入淡出接頭，音樂串流播放；音檔還沒下載時用 WebAudio 即時合成。</li>
   <li>畫質設定（高/中/低）調整解析度倍率、陰影大小、地形網格密度、樹木數量。</li>
   <li>橫向寬螢幕時水平視角限制在約 72°（直向 62° 垂直視角），避免畫面邊緣的人物和樹被拉寬；鏡頭距離會依視角自動調整。每幀檢查畫面大小，手機轉向也會即時修正比例。</li>
 </ul>
@@ -1216,7 +1260,7 @@ footer { text-align:center; color:var(--muted); font-size:12px; padding:50px 0 6
   <tr><td><code>.claude/convert-characters.html</code></td><td>角色轉檔工具（FBX → 壓縮 GLB，本機用，不用上傳）</td></tr>
   <tr><td><code>js/hud.js</code> / <code>js/input.js</code></td><td>畫面資訊 / 揮桿手勢</td></tr>
   <tr><td><code>js/net.js</code> / <code>js/api.js</code></td><td>雙人連線 / GAS 呼叫與本機模式</td></tr>
-  <tr><td><code>js/audio.js</code></td><td>合成音效</td></tr>
+  <tr><td><code>js/audio.js</code></td><td>音效、環境音、背景音樂（真實錄音 + 合成備用）</td></tr>
   <tr><td><code>js/progress.js</code></td><td>成就、球場護照、皮膚、達成動畫、進度存檔</td></tr>
   <tr><td><code>js/challenge.js</code></td><td>挑戰模式第 1~100 關、章節與星星判定</td></tr>
   <tr><td><code>js/challenge-gen.js</code></td><td>產生挑戰第 101~300 關（10 章 × 20 關）</td></tr>

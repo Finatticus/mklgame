@@ -330,6 +330,7 @@ export class Game {
       mph = this.level.wind.mph;
     }
     this.wind = [Math.sin(dir) * mph * MPH, -Math.cos(dir) * mph * MPH];
+    sfx.setAmbience(this.course.theme, mph);      // 環境音：這座球場的主題（鳥、海浪、雨…）+ 這一洞的風速
     // 生涯模式：兒童梯 / 年齡梯台（沿洞線指定碼數）
     const cTee = this.cfg.career && this.cfg.career.teeYds ? this.cfg.career.teeYds[idx] : 0;
     const tee = cTee ? this.hole.teeAt(cTee) : this.hole.teePos(this.cfg.tee);
@@ -1081,7 +1082,7 @@ export class Game {
       while (f.events.length && f.events[0].t <= f.t) {
         const e = f.events.shift();
         if (e.type === 'bounce') {
-          const sk = e.surf === SURF.SAND ? 'sand' : e.surf === SURF.GREEN || e.surf === SURF.FRINGE ? 'green' : e.surf === SURF.WASTE ? 'hard' : 'grass';
+          const sk = e.surf === SURF.SAND ? 'sand' : e.surf === SURF.GREEN || e.surf === SURF.FRINGE ? 'green' : e.surf === SURF.WASTE ? 'hard' : e.surf === SURF.ROUGH || e.surf === SURF.DEEP ? 'rough' : 'grass';
           sfx.playThud(Math.min(1, e.speed / 15), sk); f.landed = true;
         }
         else if (e.type === 'tree') sfx.playLeaves();
@@ -1619,6 +1620,7 @@ export class Game {
     // 實景預覽的介面收起來
     this.setFree(false); this.free = null; this.freeFirst = true; $('pv-bar').classList.add('hidden');
     this.running = false;
+    sfx.stopAmbience();
     this.world.setSkinFx(null, null, null);
     this.ready = false;
     this.input.enabled = false;

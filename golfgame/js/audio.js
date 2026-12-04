@@ -1,23 +1,72 @@
-// 音效：全部用 WebAudio 即時合成，不需要音效檔
-//   每個聲音都是「真實聲音的組成」拼出來的：撞擊的瞬間（短促的濾波雜訊 + 快速衰減的共鳴）、材質的共鳴頻率、尾音
+// 音效（v117 起）：真實錄音為主，WebAudio 合成當備用
+//   assets/audio/sfx.wav  擊球、落地、進洞這類「撞擊」短音效（一條 WAV，map.json 記每段的位置；WAV 才不會有 MP3 的時間偏移）
+//   assets/audio/fx.mp3   魔法、鳥叫、雷聲、掌聲等單發音效
+//   assets/audio/amb-*.mp3 環境音循環（風、鳥、海浪、雨…，每個球場主題一組），接頭用交叉淡入淡出
+//   assets/audio/music-*.mp3 背景音樂（串流播放，不整首解碼，手機記憶體才撐得住）
+//   音檔只在開了音效 / 音樂、而且玩家第一次碰螢幕之後才下載；還沒下載完或下載失敗時，用下面的合成音頂著
+//   素材來源與授權寫在 README「音效與音樂」
 let ctx = null;
 let enabled = true;
-let master = null, verb = null;
+let master = null, verb = null, verbIn = null, ambBus = null;
+const BASE = new URL('../assets/audio/', import.meta.url).href;
 
 function ac() {
   if (!ctx) {
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
-    // 總音量 + 一點點空間殘響（戶外，很短），讓聲音不會乾巴巴的
+    // 總音量 + 一點點空間殘響（戶外，很短）
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
     verb = ctx.createConvolver(); verb.buffer = impulse(ctx, 0.9, 3.2);
     const wet = ctx.createGain(); wet.gain.value = 0.16; verb.connect(wet); wet.connect(master);
+    verbIn = ctx.createGain(); verbIn.gain.value = 0.45; verbIn.connect(verb);      // 錄音本身已經有空間感，殘響少送一點
+    ambBus = ctx.createGain(); ambBus.gain.value = 1; ambBus.connect(master);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
   return ctx;
 }
 
-export const setSound = v => { enabled = v; };
-export const unlockAudio = () => ac();
+export const setSound = v => {
+  enabled = v;
+  if (!v) sceneStop(); else if (ctx) { loadBank(); if (scene.want) sceneApply(); }
+};
+// 玩家第一次碰螢幕：開聲音、開始下載音檔、放音樂
+export const unlockAudio = () => { const c = ac(); if (c) { if (enabled) { loadBank(); if (scene.want && !Object.keys(scene.beds).length) sceneApply(); } musicKick(); } return c; };
+
+// ---------- 音檔 ----------
+let bank = null, bankP = null;
+const decode = (c, ab) => new Promise((ok, no) => { const p = c.decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); });
+const fetchBuf = (c, f) => fetch(BASE + f).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).then(ab => decode(c, ab));
+function loadBank() {
+  if (bankP || !ctx) return bankP;
+  const c = ctx;
+  bankP = Promise.all([fetch(BASE + 'map.json').then(r => r.json()), fetchBuf(c, 'sfx.wav'), fetchBuf(c, 'fx.mp3').catch(() => null)])
+    .then(([map, sfx, fx]) => { bank = { map, sfx, fx }; })
+    .catch(() => { bankP = null; });      // 下載失敗（離線）：下次再試，這段時間用合成音
+  return bankP;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const lastPick = {};
+function pick(key, arr) {      // 隨機挑一個，不連續重複
+  let i = Math.floor(Math.random() * arr.length);
+  if (arr.length > 1 && i === lastPick[key]) i = (i + 1) % arr.length;
+  lastPick[key] = i; return arr[i];
+}
+// 播一段錄音；回傳 false = 音檔還沒好（呼叫的人改用合成音）
+//   o: gain 音量、rate 速度（音高）、lp 低通（輕輕打的時候聲音比較悶）、delay 延後秒數、pan 左右、bus 接到哪、dry 不送殘響
+function smp(name, o = {}) {
+  const c = ctx;
+  if (!c || !bank) return false;
+  let sp = bank.map.sfx[name], buf = bank.sfx;
+  if (!sp) { sp = bank.map.fx[name]; buf = bank.fx; }
+  if (!sp || !buf) return false;
+  const s = c.createBufferSource(); s.buffer = buf; s.playbackRate.value = o.rate || 1;
+  const g = c.createGain(); g.gain.value = o.gain == null ? 1 : o.gain;
+  let node = s;
+  if (o.lp) { const f = filt(c, 'lowpass', o.lp, 0.5); node.connect(f); node = f; }
+  if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; node.connect(p); node = p; }
+  node.connect(g); g.connect(o.bus || master); if (!o.dry) g.connect(verbIn);
+  s.start(c.currentTime + (o.delay || 0), sp[0], sp[1]);
+  return true;
+}
 
 // 殘響用的衝激響應：指數衰減的雜訊
 function impulse(c, dur, decay) {
@@ -64,7 +113,7 @@ function tone(c, t, wave, f0, f1, a, peak, dec) {
   return o;
 }
 
-export function playHit(kind = 'iron', strength = 1) {
+function synHit(kind = 'iron', strength = 1) {
   const c = enabled && ac();
   if (!c) return;
   const t = c.currentTime;
@@ -81,7 +130,7 @@ export function playHit(kind = 'iron', strength = 1) {
 }
 
 // 球進洞：球掉進塑膠洞杯，「咚—喀喀」撞兩三下、越撞越快越小聲
-export function playCup() {
+function synCup() {
   const c = enabled && ac();
   if (!c) return;
   const t0 = c.currentTime + 0.02;
@@ -105,7 +154,7 @@ export function playNiceOn() {
 }
 
 // 擦過洞口：球擦到杯緣的一聲短「叮」
-export function playLip() {
+function synLip() {
   const c = enabled && ac();
   if (!c) return;
   const t = c.currentTime;
@@ -114,7 +163,7 @@ export function playLip() {
 }
 
 // 掉進水裡：「噗通」— 球砸進水面的低沉一聲（咚）+ 水被挖開又闔上的往上滑音（通）+ 濺起的水花，最後幾個氣泡
-export function playSplash() {
+function synSplash() {
   const c = enabled && ac();
   if (!c) return;
   const t = c.currentTime;
@@ -131,7 +180,7 @@ export function playSplash() {
 }
 
 // 掉進熔岩：「嘶—」的蒸發聲
-export function playSizzle() {
+function synSizzle() {
   const c = enabled && ac();
   if (!c) return;
   const t = c.currentTime;
@@ -150,7 +199,7 @@ export function playFall() {
 }
 
 // 落地：落在草地上的悶聲；沙坑是「噗沙」、果嶺比較清脆、路面是硬的「喀」
-export function playThud(strength = 0.5, surf = 'grass') {
+function synThud(strength = 0.5, surf = 'grass') {
   const c = enabled && ac();
   if (!c) return;
   const t = c.currentTime, s = Math.min(1, strength);
@@ -171,7 +220,7 @@ export function playThud(strength = 0.5, surf = 'grass') {
 }
 
 // 打到樹：樹葉沙沙聲（偶爾打到樹幹的「叩」）
-export function playLeaves() {
+function synLeaves() {
   const c = enabled && ac();
   if (!c) return;
   const t = c.currentTime;
@@ -181,7 +230,7 @@ export function playLeaves() {
 }
 
 // 奇幻機關：每一種各有自己的聲音
-export function playSpecial(kind) {
+function synSpecial(kind) {
   const c = enabled && ac();
   if (!c) return;
   const t = c.currentTime;
@@ -226,7 +275,7 @@ export function playSpecial(kind) {
 }
 
 // 老鷹 / 信天翁慶祝：觀眾歡呼（濾波雜訊慢慢升起再退）+ 上行和弦鐘聲
-export function playCheer() {
+function synCheer() {
   const c = enabled && ac();
   if (!c) return;
   const t = c.currentTime;
@@ -246,7 +295,7 @@ export function playCheer() {
 }
 
 // ---------- 生涯模式的比賽氣氛（v93）：環境音（風、鳥）、觀眾的嘈雜聲與反應、心跳、頒獎配樂 ----------
-//   全部即時合成；主遊戲不會呼叫，所以單人 / 連線回合的聲音不變
+//   觀眾的底噪、惋惜聲、心跳、頒獎配樂是即時合成；掌聲與歡呼有錄音就用錄音
 let amb = null;
 function loopNoise(c, type, freq, q, gain) {
   const n = noise(c), f = filt(c, type, freq, q), g = c.createGain();
@@ -257,7 +306,7 @@ function loopNoise(c, type, freq, q, gain) {
 }
 // crowd：0 = 沒有觀眾（訓練）、1 = 地方賽、2 = 巡迴賽、3 = 大賽
 export function startAmbience(o = {}) {
-  stopAmbience();
+  stopCrowdAmb();
   const c = enabled && ac();
   if (!c) return;
   const lv = o.crowd || 0;
@@ -267,7 +316,7 @@ export function startAmbience(o = {}) {
   // 鳥叫：每隔幾秒一串短短的上下滑音
   amb.timers.push(setInterval(() => { if (amb && Math.random() < 0.55) chirp(c); }, 2600));
 }
-export function stopAmbience() {
+function stopCrowdAmb() {
   if (!amb) return;
   const c = ctx;
   for (const t of amb.timers) clearInterval(t);
@@ -302,14 +351,14 @@ export function setPressureSound(lvl) {
 }
 const crowdLv = () => (amb ? amb.lv : 1);
 // 掌聲：strength 0~1（觀眾越多越熱烈）
-export function playApplause(strength = 0.5) {
+function synApplause(strength = 0.5) {
   const c = enabled && ac();
   if (!c || !crowdLv()) return;
   const t = c.currentTime, n = Math.round(12 + strength * 30 * crowdLv()), dur = 1.4 + strength * 1.6;
   for (let i = 0; i < n; i++) { const tt = t + Math.random() * dur * Math.random(); burst(c, tt, 'bandpass', 1500 + Math.random() * 1800, 1.4, 0.001, (0.03 + Math.random() * 0.04) * (0.6 + strength * 0.6), 0.03); }
 }
 // 歡呼（抓鳥、救 Par 的長推）：人聲雜訊升起再退 + 掌聲
-export function playRoar(strength = 0.6) {
+function synRoar(strength = 0.6) {
   const c = enabled && ac();
   if (!c || !crowdLv()) return;
   const t = c.currentTime, k = strength * (0.4 + crowdLv() * 0.25);
@@ -318,7 +367,7 @@ export function playRoar(strength = 0.6) {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((0.11 / (i + 1) + 0.03) * k, t + 0.35 + i * 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8 + strength * 1.5);
     n.connect(f); f.connect(g); g.connect(master); g.connect(verb); startN(n, t, 3.6);
   });
-  playApplause(strength);
+  synApplause(strength);
 }
 // 惋惜聲（差一點進、掉水）：「喔——」往下掉的人聲
 export function playGroan() {
@@ -356,3 +405,156 @@ export function playFanfare() {
   });
   setTimeout(() => playApplause(0.9), 300);
 }
+
+// ================= 真實錄音版（v117）=================
+const HITS = {
+  driver: ['hit_driver1', 'hit_driver2', 'hit_driver3'], wood: ['hit_wood1', 'hit_wood2'], iron: ['hit_iron1', 'hit_iron2', 'hit_iron3'],
+  wedge: ['hit_wedge1', 'hit_wedge2'], chipper: ['hit_wedge2', 'hit_wedge1'], putter: ['hit_putt1', 'hit_putt2'],
+};
+// 擊球：每種球桿有自己的錄音（開球木桿的金屬殼聲、鐵桿的清脆聲、挖起桿帶草皮、推桿輕輕一聲），每次隨機換一個、音高微調，
+//   力道小的時候比較小聲也比較悶
+export function playHit(kind = 'iron', strength = 1) {
+  const c = enabled && ac();
+  if (!c) return;
+  const s = Math.max(0.2, Math.min(1, strength)), set = HITS[kind] || HITS.iron, putt = kind === 'putter';
+  const ok = smp(pick('hit' + kind, set), { gain: putt ? 0.3 + 0.5 * s : 0.4 + 0.6 * s, rate: rnd(0.97, 1.03) * (kind === 'chipper' ? 1.06 : 1), lp: s < 0.85 ? 2200 + s * s * 14000 : 0 });
+  if (!ok) synHit(kind === 'wood' ? 'driver' : kind, strength);
+}
+// 落地：草地（悶的一聲）、長草（再加草的沙沙聲）、果嶺（短而紮實）、沙坑（噗 + 沙粒散開）、硬地 / 荒地（清脆的彈跳）
+const LAND = { grass: ['land_grass1', 'land_grass2', 'land_grass3'], rough: ['land_grass2', 'land_grass3', 'land_grass1'], green: ['land_green1', 'land_green2'], sand: ['land_sand1'], hard: ['land_hard1', 'land_hard2', 'land_hard3'] };
+export function playThud(strength = 0.5, surf = 'grass') {
+  const c = enabled && ac();
+  if (!c) return;
+  const s = Math.max(0.04, Math.min(1, strength)), g = 0.12 + 0.88 * Math.sqrt(s);
+  const ok = smp(pick('land' + surf, LAND[surf] || LAND.grass), { gain: g * (surf === 'hard' ? 0.9 : surf === 'green' ? 0.5 : 0.55), rate: rnd(0.94, 1.06) * (surf === 'sand' ? 0.92 : 1), lp: surf === 'hard' ? 0 : 900 + s * 9000 });
+  if (!ok) return synThud(strength, surf === 'rough' ? 'grass' : surf);
+  if (surf === 'rough') smp(pick('rustle', ['rustle1', 'rustle2']), { gain: 0.25 + 0.55 * s, rate: rnd(0.9, 1.1) });
+  if (surf === 'sand') smp('sand_hiss', { gain: 0.15 + 0.5 * s, rate: rnd(0.9, 1.05), delay: 0.01 });
+}
+export function playLeaves() {
+  const c = enabled && ac();
+  if (!c) return;
+  if (!smp(pick('leaves', ['leaves1', 'leaves2']), { gain: 0.8, rate: rnd(0.92, 1.08) })) return synLeaves();
+  if (Math.random() < 0.45) smp('trunk', { gain: 0.8, rate: rnd(0.9, 1.1) });      // 有時候打到樹幹
+}
+export function playSplash() { if (enabled && ac() && !smp(pick('splash', ['splash1', 'splash2']), { gain: 0.9, rate: rnd(0.95, 1.05) })) synSplash(); }
+export function playSizzle() { if (enabled && ac() && !smp('sizzle', { gain: 0.9 })) synSizzle(); }
+export function playCup() { if (enabled && ac() && !smp('cup', { gain: 0.9, rate: rnd(0.97, 1.03) })) synCup(); }
+export function playLip() { if (enabled && ac() && !smp('lip', { gain: 0.9, rate: rnd(0.95, 1.05) })) synLip(); }
+// 奇幻機關：魔法類用真的鈴聲 / 魔法音效錄音，彈跳、噴發這些卡通感的機關維持合成音
+export function playSpecial(kind) {
+  const c = enabled && ac();
+  if (!c) return;
+  const real = { ring: ['spark2', 0.6], orb: ['spark1', 0.55], wisp: ['spark3', 0.7], portal: ['portal', 0.75], cloud: ['thunder1', 0.9], wall: ['chime', 0.35] }[kind];
+  if (real && smp(real[0], { gain: real[1], rate: kind === 'wall' ? 1.5 : rnd(0.96, 1.04) })) { if (kind === 'wall' || kind === 'cloud') synSpecial(kind); return; }
+  synSpecial(kind);
+}
+// 老鷹 / 信天翁：真的掌聲與歡呼 + 上行和弦鐘聲
+export function playCheer() {
+  const c = enabled && ac();
+  if (!c) return;
+  if (!smp('applause', { gain: 0.7 })) return synCheer();
+  smp('crowd_roar', { gain: 0.35 });
+  const t = c.currentTime;
+  [523, 659, 784, 1047].forEach((hz, i) => tone(c, t + i * 0.12, 'triangle', hz, null, 0.005, 0.12, 0.9));
+}
+export function playApplause(strength = 0.5) { if (enabled && ac() && crowdLv() && !smp('applause', { gain: 0.25 + strength * 0.5 })) synApplause(strength); }
+export function playRoar(strength = 0.6) { if (enabled && ac() && crowdLv()) { if (smp('crowd_roar', { gain: 0.3 + strength * 0.5 })) playApplause(strength); else synRoar(strength); } }
+
+// ---------- 環境音：每個球場主題一組（循環的底 + 不定時的單發聲音）----------
+//   beds：循環音與音量（wind 會再乘上這一洞的風速）；shots：[名字…]、間隔秒數、音量
+const SCENES = {
+  def: { beds: { birds: 0.5, wind: 0.5 }, shots: ['bird1', 'bird2', 'bird3'], every: [7, 16], vol: 0.3 },
+  tropical: { beds: { sea: 0.45, birds: 0.3, wind: 0.3 }, shots: ['gulls', 'bird2'], every: [9, 20], vol: 0.35 },
+  cliffs: { beds: { sea: 0.6, wind: 0.6 }, shots: ['gulls'], every: [8, 18], vol: 0.45 },
+  alpine: { beds: { wind: 0.6, birds: 0.22 }, shots: ['hawk', 'bird3'], every: [14, 30], vol: 0.25 },
+  dunes: { beds: { desert: 0.7, wind: 0.25 }, shots: ['hawk'], every: [25, 50], vol: 0.18 },
+  salt: { beds: { desert: 0.7, wind: 0.3 } }, egypt: { beds: { desert: 0.75, wind: 0.2 }, shots: ['hawk'], every: [25, 50], vol: 0.18 },
+  mars: { beds: { desert: 0.55, space: 0.12 } }, moon: { beds: { space: 0.16 } }, void: { beds: { space: 0.35 }, shots: ['magic', 'spark3'], every: [12, 26], vol: 0.2 },
+  lava: { beds: { lava: 0.6 } }, frost: { beds: { blizzard: 0.5 } },
+  crystal: { beds: { space: 0.12 }, shots: ['drip', 'drip', 'chime'], every: [3, 9], vol: 0.3 },
+  haunt: { beds: { night: 0.45, wind: 0.3 }, shots: ['owl', 'haunt'], every: [12, 26], vol: 0.3 },
+  jungle: { beds: { jungle: 0.8, birds: 0.25 }, shots: ['bird1', 'bird3'], every: [8, 18], vol: 0.3 }, dino: { beds: { jungle: 0.85, wind: 0.2 } },
+  swamp: { beds: { swamp: 0.8, night: 0.3 } },
+  mushroom: { beds: { night: 0.4, birds: 0.2 }, shots: ['spark3', 'chime', 'owl'], every: [10, 22], vol: 0.2 },
+  neon: { beds: { neon: 0.28 } }, reef: { beds: { underwater: 0.7 } },
+  storm: { beds: { rain: 0.7, wind: 0.6 }, shots: ['thunder1', 'thunder2'], every: [10, 24], vol: 0.6 },
+  sky: { beds: { skywind: 0.4 }, shots: ['chime', 'bird2'], every: [10, 22], vol: 0.18 },
+  candy: { beds: { birds: 0.4 }, shots: ['chime', 'spark2'], every: [12, 26], vol: 0.15 }, toy: { beds: { birds: 0.35 }, shots: ['chime', 'spark2'], every: [12, 26], vol: 0.15 },
+  honey: { beds: { birds: 0.5, wind: 0.3 }, shots: ['bird1', 'bird2'], every: [8, 18], vol: 0.3 },
+  clock: { beds: { wind: 0.35 }, shots: ['chime'], every: [14, 30], vol: 0.2 },
+};
+const XF = 2;      // 循環接頭的交叉淡入淡出秒數
+const curveIn = new Float32Array(33).map((_, i) => Math.sin(i / 32 * Math.PI / 2)), curveOut = new Float32Array(33).map((_, i) => Math.cos(i / 32 * Math.PI / 2));
+const bedBufs = {};
+const loadBed = name => bedBufs[name] || (bedBufs[name] = fetchBuf(ctx, `amb-${name}.mp3`).catch(() => { delete bedBufs[name]; return null; }));
+const scene = { want: null, beds: {}, timer: null };
+function bedStart(name, gain) {
+  const c = ctx, b = { g: c.createGain(), alive: true, timer: null };
+  b.g.gain.value = 0.0001; b.g.connect(ambBus); b.g.gain.setTargetAtTime(gain, c.currentTime, 1.2);
+  loadBed(name).then(buf => {
+    if (!buf || !b.alive) return;
+    const dur = buf.duration, xf = Math.min(XF, dur / 4);
+    const sched = t => {
+      if (!b.alive) return;
+      const s = c.createBufferSource(), e = c.createGain(); s.buffer = buf; s.connect(e); e.connect(b.g);
+      e.gain.setValueAtTime(0, t); e.gain.setValueCurveAtTime(curveIn, t, xf); e.gain.setValueCurveAtTime(curveOut, t + dur - xf, xf - 0.01);
+      s.start(t); s.stop(t + dur + 0.05);
+      b.timer = setTimeout(() => sched(t + dur - xf), Math.max(50, (t + dur - xf - c.currentTime - 1.5) * 1000));
+    };
+    sched(c.currentTime + 0.05);
+  });
+  return b;
+}
+function bedStop(b) { b.alive = false; clearTimeout(b.timer); try { b.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); setTimeout(() => b.g.disconnect(), 2500); } catch (e) { /* 已經停了 */ } }
+function sceneStop() { for (const k in scene.beds) bedStop(scene.beds[k]); scene.beds = {}; clearTimeout(scene.timer); scene.timer = null; }
+function sceneApply() {
+  const c = enabled && ac(), w = scene.want;
+  if (!c || !w) return;
+  loadBank();
+  const sc = SCENES[w.theme] || SCENES.def, wk = 0.25 + Math.min(22, w.mph) / 16, want = {};
+  for (const k in sc.beds) want[k] = sc.beds[k] * (k === 'wind' || k === 'skywind' ? wk : 1) * 0.7;
+  for (const k in scene.beds) if (!(k in want)) { bedStop(scene.beds[k]); delete scene.beds[k]; }
+  for (const k in want) { if (scene.beds[k]) scene.beds[k].g.gain.setTargetAtTime(want[k], c.currentTime, 1.5); else scene.beds[k] = bedStart(k, want[k]); }
+  clearTimeout(scene.timer); scene.timer = null;
+  if (sc.shots) {
+    const next = () => { scene.timer = setTimeout(() => { if (enabled && !document.hidden && scene.want === w) smp(pick('shot', sc.shots), { gain: sc.vol * rnd(0.6, 1), rate: rnd(0.95, 1.05), pan: rnd(-0.7, 0.7), bus: ambBus }); next(); }, rnd(sc.every[0], sc.every[1]) * 1000); };
+    next();
+  }
+}
+// 每一洞開始時呼叫：theme = 球場主題（沒有就是一般球場：鳥叫 + 風）、mph = 這一洞的風速
+export function setAmbience(theme, mph = 5) { scene.want = { theme, mph }; if (ctx) sceneApply(); }
+export function stopAmbience() { scene.want = null; sceneStop(); stopCrowdAmb(); }
+
+// ---------- 背景音樂：輕柔的吉他 / 鋼琴，音量小、一首播完停幾秒再換下一首 ----------
+const TRACKS = ['sunset', 'vapor', 'august'];
+const music = { on: true, vol: 0.5, el: null, gain: null, i: Math.floor(Math.random() * 2), started: false, gap: null };
+function musicVol() { const v = music.on ? music.vol * music.vol * 1.3 : 0; if (music.gain) music.gain.gain.setTargetAtTime(v, ctx.currentTime, 0.3); else if (music.el) music.el.volume = Math.min(1, v); }
+function musicPlay() {
+  if (!music.on || !ctx || document.hidden) return;
+  if (!music.el) {
+    const el = music.el = new Audio(); el.preload = 'auto';
+    try { const src = ctx.createMediaElementSource(el); music.gain = ctx.createGain(); music.gain.gain.value = 0; src.connect(music.gain); music.gain.connect(ctx.destination); } catch (e) { music.gain = null; }
+    el.addEventListener('ended', () => { music.i = (music.i + 1) % TRACKS.length; clearTimeout(music.gap); music.gap = setTimeout(() => { el.src = BASE + `music-${TRACKS[music.i]}.mp3`; musicPlay(); }, 5000); });
+    el.addEventListener('error', () => { music.started = false; });
+    el.src = BASE + `music-${TRACKS[music.i]}.mp3`;
+  }
+  musicVol();
+  const p = music.el.play(); if (p && p.catch) p.catch(() => { music.started = false; });
+  music.started = true;
+}
+function musicKick() { if (music.on && !music.started) musicPlay(); }
+// 設定：on = 要不要音樂、vol = 0~1
+export function setMusic(on, vol) {
+  music.on = !!on; if (vol != null) music.vol = Math.max(0, Math.min(1, +vol));
+  if (!music.on) { clearTimeout(music.gap); if (music.el) music.el.pause(); music.started = false; musicVol(); }
+  else if (ctx) { if (music.started) musicVol(); else musicPlay(); }
+}
+// 切到別的分頁 / 螢幕關掉：全部暫停；回來再繼續
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  if (document.hidden) { if (music.el) music.el.pause(); music.started = false; ctx.suspend(); }
+  else { ctx.resume(); if (music.on) musicPlay(); }
+});
+// 自動登入的玩家沒有按過登入鈕：第一次碰螢幕時開聲音（瀏覽器規定要有操作才能出聲）
+addEventListener('pointerdown', () => unlockAudio(), { passive: true });
