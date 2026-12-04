@@ -9,7 +9,7 @@ let ctx = null;
 let enabled = true;
 let master = null, verb = null, verbIn = null, ambBus = null;
 const BASE = new URL('../assets/audio/', import.meta.url).href;
-const REV = '?r=3';      // 音檔在手機裡是永久快取（sw.js 的 assets 快取）：sfx.wav / fx.mp3 / map.json 內容有改就把這個數字加 1，才會重新下載
+const REV = '?r=4';      // 音檔在手機裡是永久快取（sw.js 的 assets 快取）：sfx.wav / fx.mp3 / map.json 內容有改就把這個數字加 1，才會重新下載
 
 function ac() {
   if (!ctx) {
@@ -53,6 +53,7 @@ function pick(key, arr) {      // 隨機挑一個，不連續重複
 }
 // 播一段錄音；回傳 false = 音檔還沒好（呼叫的人改用合成音）
 //   o: gain 音量、rate 速度（音高）、lp 低通（輕輕打的時候聲音比較悶）、delay 延後秒數、pan 左右、bus 接到哪、dry 不送殘響
+//      dist 離鏡頭幾公尺：越遠越小聲、越悶（空氣吸掉高頻），而且晚一點才到（聲音每秒走 340 公尺）
 function smp(name, o = {}) {
   const c = ctx;
   if (!c || !bank) return false;
@@ -62,6 +63,8 @@ function smp(name, o = {}) {
   const s = c.createBufferSource(); s.buffer = buf; s.playbackRate.value = o.rate || 1;
   const g = c.createGain(); g.gain.value = o.gain == null ? 1 : o.gain;
   let node = s;
+  const d = o.dist > 0 ? o.dist : 0;
+  if (d > 6) { g.gain.value *= Math.max(0.1, 1 / (1 + (d - 6) / 45)); const far = 17000 / (1 + d / 50); o = { ...o, lp: o.lp ? Math.min(o.lp, far) : d > 15 ? far : 0, delay: (o.delay || 0) + Math.min(0.6, d / 340) }; }
   if (o.lp) { const f = filt(c, 'lowpass', o.lp, 0.5); node.connect(f); node = f; }
   if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; node.connect(p); node = p; }
   node.connect(g); g.connect(o.bus || master); if (!o.dry) g.connect(verbIn);
@@ -414,33 +417,62 @@ const HITS = {
 };
 // 擊球：每種球桿有自己的錄音（開球木桿的金屬殼聲、鐵桿的清脆聲、挖起桿帶草皮、推桿輕輕一聲），每次隨機換一個、音高微調，
 //   力道小的時候比較小聲也比較悶
-export function playHit(kind = 'iron', strength = 1) {
+export function playHit(kind = 'iron', strength = 1, ctx = {}) {
   const c = enabled && ac();
   if (!c) return;
   const s = Math.max(0.2, Math.min(1, strength)), set = HITS[kind] || HITS.iron, putt = kind === 'putter';
-  const ok = smp(pick('hit' + kind, set), { gain: putt ? 0.3 + 0.5 * s : 0.4 + 0.6 * s, rate: rnd(0.97, 1.03) * (kind === 'chipper' ? 1.06 : 1), lp: s < 0.85 ? 2200 + s * s * 14000 : 0 });
-  if (!ok) synHit(kind === 'wood' ? 'driver' : kind, strength);
+  const name = pick('hit' + kind, set), rate = rnd(0.97, 1.03) * (kind === 'chipper' ? 1.06 : 1), lp = s < 0.85 ? 2200 + s * s * 14000 : 0;
+  let gain = putt ? 0.3 + 0.5 * s : 0.4 + 0.6 * s;
+  if (putt) { if (!smp(name, { gain, rate, lp })) synHit(kind, strength); return; }
+  // 沙坑：桿頭先打進沙裡，擊球聲被沙蓋住，主要是「噗」一聲和噴出去的沙
+  if (ctx.lie === 'sand') {
+    if (!smp(name, { gain: gain * 0.4, rate: rate * 0.94, lp: 2600 })) return synHit(kind, strength);
+    smp('land_sand1', { gain: 0.45 + 0.45 * s, rate: rnd(1.02, 1.12) }); smp('sand_hiss', { gain: 0.45 + 0.5 * s, rate: rnd(0.92, 1.05), delay: 0.01 });
+    return;
+  }
+  // 打偏甜蜜點（mis 大約 0～0.06；0.03 以上算明顯失誤）：打厚 = 先打到地，聲音悶、多一聲草皮的悶響；打薄 = 打到球的上半，聲音尖而短
+  const bad = ctx.mis > 0.03, fat = bad && ctx.lie !== 'tee' && Math.floor(ctx.mis * 1e5) % 2 === 0, thin = bad && !fat;
+  const ok = smp(name, { gain: gain * (fat ? 0.55 : thin ? 0.8 : 1), rate: rate * (thin ? 1.14 : fat ? 0.95 : 1), lp: fat ? 3200 : lp });
+  if (!ok) return synHit(kind === 'wood' ? 'driver' : kind, strength);
+  if (fat) smp(pick('landgrass', LAND.grass), { gain: 0.45 + 0.3 * s, rate: rnd(0.9, 1) });
+  if (thin) smp(pick('landhard', LAND.hard), { gain: 0.22, rate: rnd(1.1, 1.25) });
+  if (ctx.lie === 'rough') smp(pick('rustle', ['rustle1', 'rustle2']), { gain: 0.3 + 0.4 * s, rate: rnd(0.9, 1.1) });      // 長草：桿頭掃過草的聲音
+}
+// 揮桿的破風聲：lead = 幾秒後擊球（讓「咻」最大聲的地方剛好落在擊球前一瞬間）
+export function playWhoosh(lead = 0.25, strength = 1) {
+  if (enabled && ac()) smp('whoosh', { gain: 0.18 + 0.4 * strength * strength, rate: rnd(0.95, 1.08) * (0.85 + 0.25 * strength), delay: Math.max(0, lead - 0.09), dry: true });
+}
+// 球在地上滾：很輕的沙沙聲，跟著球速變大變小（speed = 公尺 / 秒；0 = 停）。合成的濾波雜訊，球停了就沒聲音
+let roll = null;
+export function setRoll(speed = 0, surf = 'grass', dist = 0) {
+  if (!speed && !roll) return;
+  const c = enabled && ctx;
+  if (!c) { if (roll && ctx) roll.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); return; }
+  if (!roll) { if (speed <= 0) return; const n = noise(c), f = filt(c, 'bandpass', 800, 0.7), g = c.createGain(); g.gain.value = 0; n.connect(f); f.connect(g); g.connect(master); n.start(); roll = { f, g }; }
+  const v = Math.min(1, speed / 7), k = surf === 'green' ? 0.6 : surf === 'rough' ? 1.5 : surf === 'sand' ? 1.3 : surf === 'hard' ? 1.2 : 1;
+  roll.g.gain.setTargetAtTime(speed > 0.15 ? 0.05 * v * k / (1 + dist / 12) : 0, c.currentTime, 0.06);
+  roll.f.frequency.setTargetAtTime((surf === 'rough' ? 2200 : surf === 'green' ? 600 : 900) + speed * 140, c.currentTime, 0.08);
 }
 // 落地：草地（悶的一聲）、長草（再加草的沙沙聲）、果嶺（短而紮實）、沙坑（噗 + 沙粒散開）、硬地 / 荒地（清脆的彈跳）
 const LAND = { grass: ['land_grass1', 'land_grass2', 'land_grass3'], rough: ['land_grass2', 'land_grass3', 'land_grass1'], green: ['land_green1', 'land_green2'], sand: ['land_sand1'], hard: ['land_hard1', 'land_hard2', 'land_hard3'] };
-export function playThud(strength = 0.5, surf = 'grass') {
+export function playThud(strength = 0.5, surf = 'grass', dist = 0) {
   const c = enabled && ac();
   if (!c) return;
   const s = Math.max(0.04, Math.min(1, strength)), g = 0.12 + 0.88 * Math.sqrt(s);
-  const ok = smp(pick('land' + surf, LAND[surf] || LAND.grass), { gain: g * (surf === 'hard' ? 0.9 : surf === 'green' ? 0.5 : 0.55), rate: rnd(0.94, 1.06) * (surf === 'sand' ? 0.92 : 1), lp: surf === 'hard' ? 0 : 900 + s * 9000 });
+  const ok = smp(pick('land' + surf, LAND[surf] || LAND.grass), { gain: g * (surf === 'hard' ? 0.9 : surf === 'green' ? 0.5 : 0.55), rate: rnd(0.94, 1.06) * (surf === 'sand' ? 0.92 : 1), lp: surf === 'hard' ? 0 : 900 + s * 9000, dist });
   if (!ok) return synThud(strength, surf === 'rough' ? 'grass' : surf);
-  if (surf === 'rough') smp(pick('rustle', ['rustle1', 'rustle2']), { gain: 0.25 + 0.55 * s, rate: rnd(0.9, 1.1) });
-  if (surf === 'sand') smp('sand_hiss', { gain: 0.15 + 0.5 * s, rate: rnd(0.9, 1.05), delay: 0.01 });
+  if (surf === 'rough') smp(pick('rustle', ['rustle1', 'rustle2']), { gain: 0.25 + 0.55 * s, rate: rnd(0.9, 1.1), dist });
+  if (surf === 'sand') smp('sand_hiss', { gain: 0.15 + 0.5 * s, rate: rnd(0.9, 1.05), delay: 0.01, dist });
 }
-export function playLeaves() {
+export function playLeaves(dist = 0) {
   const c = enabled && ac();
   if (!c) return;
-  if (!smp(pick('leaves', ['leaves1', 'leaves2']), { gain: 0.8, rate: rnd(0.92, 1.08) })) return synLeaves();
-  if (Math.random() < 0.45) smp('trunk', { gain: 0.8, rate: rnd(0.9, 1.1) });      // 有時候打到樹幹
+  if (!smp(pick('leaves', ['leaves1', 'leaves2']), { gain: 0.8, rate: rnd(0.92, 1.08), dist })) return synLeaves();
+  if (Math.random() < 0.45) smp('trunk', { gain: 0.8, rate: rnd(0.9, 1.1), dist });      // 有時候打到樹幹
 }
-export function playSplash() { if (enabled && ac() && !smp(pick('splash', ['splash1', 'splash2']), { gain: 0.9, rate: rnd(0.95, 1.05) })) synSplash(); }
+export function playSplash(dist = 0) { if (enabled && ac() && !smp(pick('splash', ['splash1', 'splash2']), { gain: 0.9, rate: rnd(0.95, 1.05), dist })) synSplash(); }
 export function playSizzle() { if (enabled && ac() && !smp('sizzle', { gain: 0.9 })) synSizzle(); }
-export function playCup() { if (enabled && ac() && !smp('cup', { gain: 0.6, rate: rnd(0.97, 1.03) })) synCup(); }
+export function playCup(dist = 0) { if (enabled && ac() && !smp('cup', { gain: 0.6, rate: rnd(0.97, 1.03), dist: dist * 0.5 })) synCup(); }
 export function playLip() { if (enabled && ac() && !smp('lip', { gain: 0.9, rate: rnd(0.95, 1.05) })) synLip(); }
 // 奇幻機關：魔法類用真的鈴聲 / 魔法音效錄音，彈跳、噴發這些卡通感的機關維持合成音
 export function playSpecial(kind) {
@@ -514,17 +546,18 @@ function sceneApply() {
   if (!c || !w) return;
   loadBank();
   const sc = SCENES[w.theme] || SCENES.def, wk = 0.25 + Math.min(22, w.mph) / 16, want = {};
-  for (const k in sc.beds) want[k] = sc.beds[k] * (k === 'wind' || k === 'skywind' ? wk : 1) * 0.5;
+  for (const k in sc.beds) want[k] = sc.beds[k] * (k === 'wind' || k === 'skywind' ? wk : 1) * 0.5 * (w.rain && k === 'birds' ? 0.2 : 1);
+  if (w.rain) want.rain = 0.62 * 0.5;      // 下雨：加一層雨聲，鳥幾乎不叫
   for (const k in scene.beds) if (!(k in want)) { bedStop(scene.beds[k]); delete scene.beds[k]; }
   for (const k in want) { if (scene.beds[k]) scene.beds[k].g.gain.setTargetAtTime(want[k], c.currentTime, 1.5); else scene.beds[k] = bedStart(k, want[k]); }
   clearTimeout(scene.timer); scene.timer = null;
-  if (sc.shots) {
+  if (sc.shots && !w.rain) {
     const next = () => { scene.timer = setTimeout(() => { if (enabled && !document.hidden && scene.want === w) smp(pick('shot', sc.shots), { gain: sc.vol * rnd(0.6, 1), rate: rnd(0.95, 1.05), pan: rnd(-0.7, 0.7), bus: ambBus }); next(); }, rnd(sc.every[0], sc.every[1]) * 1000); };
     next();
   }
 }
 // 每一洞開始時呼叫：theme = 球場主題（沒有就是一般球場：鳥叫 + 風）、mph = 這一洞的風速
-export function setAmbience(theme, mph = 5) { scene.want = { theme, mph }; if (ctx) sceneApply(); }
+export function setAmbience(theme, mph = 5, rain = false) { scene.want = { theme, mph, rain: !!rain }; if (ctx) sceneApply(); }
 export function stopAmbience() { scene.want = null; sceneStop(); stopCrowdAmb(); }
 
 // ---------- 背景音樂：輕柔的吉他 / 鋼琴，音量小、一首播完停幾秒再換下一首 ----------

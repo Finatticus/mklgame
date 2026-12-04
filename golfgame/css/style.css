@@ -1595,3 +1595,6 @@ button.cg-ch { width: 100%; border: 0; text-align: left; cursor: pointer; border
 .rec-more { display: block; width: 100%; margin-top: 12px; }
 .set-musicvol { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
 .set-musicvol input { flex: 1; accent-color: var(--brass); }
+
+/* 下雨：畫面灰一點、暗一點 */
+body.rainy #gl { filter: saturate(.78) brightness(.97); }

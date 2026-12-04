@@ -111,6 +111,11 @@ export class Game {
     this.isHost = isHost;
     const base = courseById(cfg.courseId);
     this.course = { ...base, stimp: Number(cfg.stimp) > 0 ? Number(cfg.stimp) : base.stimp };
+    // 天氣（v123）：回合設定選「下雨」，或選「隨機」時大約每 6 場有 1 場下雨（由種子決定，連線兩邊一樣）。奇幻球場、挑戰關卡、練習場不下雨
+    //   下雨：果嶺慢 1 呎（Stimp −1）、地面變軟（落地後滾得短、彈得低）
+    this.rain = base.group !== 'fantasy' && base.group !== 'range' && !cfg.challenge && !cfg.preview && !cfg.practice
+      && (cfg.weather === 'rain' || (cfg.weather === 'random' && makeRng((cfg.seed || 0) + 7919)() < 0.17));
+    if (this.rain) { this.course.stimp = Math.max(5, this.course.stimp - 1); this.course.firm = (base.firm || 1) * 0.82; }
     this.level = cfg.challenge ? levelById(cfg.challenge) : null;        // 挑戰模式的關卡
     // 生涯模式可以指定要打哪幾洞（精華 9 洞、關鍵時刻、延長賽）
     this.holeList = Array.isArray(cfg.holeIdx) && cfg.holeIdx.length ? cfg.holeIdx.slice() : cfg.practice || this.level || cfg.holePractice ? [cfg.startHole || 0] : cfg.holes === 'front' ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : cfg.holes === 'back' ? [9, 10, 11, 12, 13, 14, 15, 16, 17] : [...Array(18).keys()];
@@ -314,7 +319,9 @@ export class Game {
       mph = this.level.wind.mph;
     }
     this.wind = [Math.sin(dir) * mph * MPH, -Math.cos(dir) * mph * MPH];
-    sfx.setAmbience(this.course.theme, mph);      // 環境音：這座球場的主題（鳥、海浪、雨…）+ 這一洞的風速
+    sfx.setAmbience(this.course.theme, mph, this.rain);
+    this.world.setRain(this.rain ? 1 : 0);
+    if (this.rain && k === 0) setTimeout(() => this.hud.toast('<small>今天下雨</small><b>果嶺變慢、球落地後滾得短</b>', 3600), 2600);      // 環境音：這座球場的主題（鳥、海浪、雨…）+ 這一洞的風速
     const tee = this.hole.teePos(this.cfg.tee);
     this.teeBall = tee;
     for (const p of this.players) {
@@ -998,8 +1005,15 @@ export class Game {
     $('btn-mulligan').classList.add('hidden');
     this.hud.hideLieWarn();
     const startFlight = () => {
-      sfx.playHit(club.icon, clamp(msg.input.power, 0.3, 1));
+      const lie0 = this.shotCtx.lie, mis = (msg.launch && msg.launch.mis) || 0, pw0 = clamp(msg.input.power, 0.3, 1);
+      const lieK = lie0 === SURF.SAND ? 'sand' : lie0 === SURF.ROUGH || lie0 === SURF.DEEP ? 'rough' : lie0 === SURF.TEE ? 'tee' : 'grass';
+      sfx.playHit(club.icon, pw0, { lie: lieK, mis });
       const f = msg.res.frames;
+      // 擊球瞬間噴起來的東西：沙坑是一大片沙；鐵桿、挖起桿從草地打會削起草屑（木桿掃過去、梯台上有球座，不會）
+      if (!club.putter) {
+        if (lieK === 'sand') this.world.turfBurst(f[0][1], f[0][2], f[0][3], 'sand', this.aim, 0.6 + pw0 * 0.8);
+        else if (lieK === 'rough' || (lieK === 'grass' && (club.icon === 'iron' || club.icon === 'wedge'))) this.world.turfBurst(f[0][1], f[0][2], f[0][3], 'turf', this.aim, (club.chipper ? 0.3 : 0.5) + pw0 * 0.6 + (mis > 0.03 ? 0.5 : 0));
+      }
       this.flight = { msg, frames: f, t: 0, i: 0, speed: 1, events: msg.res.events.slice(), start: new THREE.Vector3(f[0][1], f[0][2], f[0][3]), putt: !!club.putter, short: msg.res.total < 45, landed: false, endHold: 0 };
       // 長推桿特寫：8 碼以上的推桿，進洞、差 1 碼以內或擦過洞口時，球快到洞口就切到洞旁的低角度慢動作（選單可以關掉）
       const chipCine = !club.putter && (this.shotCtx.dist || 0) <= 80 * YD && (this.shotCtx.dist || 0) >= 4 * YD;      // 切桿、短打、寶刀：差點進或切進也要特寫
@@ -1026,6 +1040,11 @@ export class Game {
     p.golfer.setBackswing(msg.input.power, msg.input.power);
     this.swingAnim = true;
     p.golfer.swing(() => { this.swingAnim = false; startFlight(); });
+    // 揮桿的破風聲：算好幾秒後擊球，讓聲音最大的地方落在擊球前
+    if (!club.putter) {
+      const g = p.golfer, sw = g.swinging, lead = g.anim && g.anim.down ? g.anim.down : sw && g.calib && g.calib[sw.k] && g.actions ? g.calib[sw.k].impact - g.actions[sw.k].time : 0.25;
+      sfx.playWhoosh(clamp(lead, 0, 1.5), clamp(msg.input.power, 0.3, 1) * (club.chipper ? 0.4 : 1));
+    }
   }
 
   update(dt) {
@@ -1053,21 +1072,26 @@ export class Game {
         }
       }
       if (!f.putt) this.world.pushTracer(x, y, z);
+      const cp = this.world.camera.position, camD = Math.hypot(cp.x - x, cp.y - y, cp.z - z);      // 球離鏡頭多遠：遠的聲音小、悶、晚到
       while (f.events.length && f.events[0].t <= f.t) {
         const e = f.events.shift();
         if (e.type === 'bounce') {
           const sk = e.surf === SURF.SAND ? 'sand' : e.surf === SURF.GREEN || e.surf === SURF.FRINGE ? 'green' : e.surf === SURF.WASTE ? 'hard' : e.surf === SURF.ROUGH || e.surf === SURF.DEEP ? 'rough' : 'grass';
-          sfx.playThud(Math.min(1, e.speed / 15), sk); f.landed = true;
+          sfx.playThud(Math.min(1, e.speed / 15), sk, camD);
+          // 落地痕跡：沙坑砸出一個坑、噴一點沙；果嶺上第一次落地留一個球痕
+          if (sk === 'sand' && e.speed > 1.5) { this.world.addMark(x, z, 'sand', Math.min(1, e.speed / 12)); this.world.turfBurst(x, y, z, 'sand', null, Math.min(0.8, e.speed / 14)); }
+          else if (sk === 'green' && !f.landed && e.speed > 5) this.world.addMark(x, z, 'pitch', Math.min(1, e.speed / 16));
+          f.landed = true;
         }
-        else if (e.type === 'tree') sfx.playLeaves();
+        else if (e.type === 'tree') sfx.playLeaves(camD);
         else if (e.type === 'lip') sfx.playLip();
         else if (e.type === 'splash') {
           // 水：噗通；熔岩：嘶；峽谷 / 虛空：往下掉的風聲
           if (f.msg.res.result === 'chasm') sfx.playFall();
           else if (this.course.theme === 'lava') sfx.playSizzle();
-          else sfx.playSplash();
+          else { sfx.playSplash(camD); this.world.turfBurst(x, this.hole.height(x, z), z, 'water', null, 1); }
         }
-        else if (e.type === 'cup') { sfx.playCup(); const [px, pz] = this.hole.pin; this.world.cupBurst(px, this.hole.height(px, pz), pz); }
+        else if (e.type === 'cup') { sfx.playCup(camD); const [px, pz] = this.hole.pin; this.world.cupBurst(px, this.hole.height(px, pz), pz); }
         else if (e.type === 'orb') {
           this.orbGot.add(e.idx);
           this.world.collectOrb(e.idx);
@@ -1088,11 +1112,16 @@ export class Game {
         }
       }
       f.vel = new THREE.Vector3(b[1] - a[1], b[2] - a[2], b[3] - a[3]).divideScalar((b[0] - a[0]) || 1);
+      // 球在地上滾的聲音
+      const rolling = (f.landed || f.putt) && f.t < fr[fr.length - 1][0] && y - this.hole.height(x, z) < 0.08;
+      if (rolling) { const sf = this.hole.surface(x, z); sfx.setRoll(f.vel.length(), sf === SURF.GREEN || sf === SURF.FRINGE ? 'green' : sf === SURF.ROUGH || sf === SURF.DEEP ? 'rough' : sf === SURF.SAND ? 'sand' : sf === SURF.WASTE ? 'hard' : 'grass', camD); }
+      else sfx.setRoll(0);
       if (f.t >= fr[fr.length - 1][0]) {
         f.endHold += dt;
         if (f.endHold > (f.msg.res.result === 'holed' ? 1.4 : 1.0)) this.finishShot();
       }
     }
+    if (!f) sfx.setRoll(0);
     this.updateCamera(dt);
     this.updateTags();
     this.world.frame(dt, this.wind);
@@ -1539,6 +1568,7 @@ export class Game {
     this.setFree(false); this.free = null; this.freeFirst = true; $('pv-bar').classList.add('hidden');
     this.running = false;
     sfx.stopAmbience();
+    this.world.setRain(0);
     this.world.setSkinFx(null, null, null);
     this.ready = false;
     this.input.enabled = false;
