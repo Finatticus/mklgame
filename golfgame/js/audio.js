@@ -9,7 +9,7 @@ let ctx = null;
 let enabled = true;
 let master = null, verb = null, verbIn = null, ambBus = null;
 const BASE = new URL('../assets/audio/', import.meta.url).href;
-const REV = '?r=2';      // 音檔在手機裡是永久快取（sw.js 的 assets 快取）：sfx.wav / fx.mp3 / map.json 內容有改就把這個數字加 1，才會重新下載
+const REV = '?r=3';      // 音檔在手機裡是永久快取（sw.js 的 assets 快取）：sfx.wav / fx.mp3 / map.json 內容有改就把這個數字加 1，才會重新下載
 
 function ac() {
   if (!ctx) {
@@ -410,7 +410,7 @@ export function playFanfare() {
 // ================= 真實錄音版（v117）=================
 const HITS = {
   driver: ['hit_driver1', 'hit_driver2', 'hit_driver3'], wood: ['hit_wood1', 'hit_wood2'], iron: ['hit_iron1', 'hit_iron2', 'hit_iron3'],
-  wedge: ['hit_wedge1', 'hit_wedge2'], chipper: ['hit_wedge2', 'hit_wedge1'], putter: ['hit_putt1', 'hit_putt2'],
+  wedge: ['hit_wedge1', 'hit_wedge2'], chipper: ['hit_wedge2', 'hit_wedge1'], putter: ['hit_putt1', 'hit_putt2', 'hit_putt3'],
 };
 // 擊球：每種球桿有自己的錄音（開球木桿的金屬殼聲、鐵桿的清脆聲、挖起桿帶草皮、推桿輕輕一聲），每次隨機換一個、音高微調，
 //   力道小的時候比較小聲也比較悶
