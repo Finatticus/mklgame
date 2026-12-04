@@ -9,9 +9,6 @@ export const CONFIG = {
 };
 
 export const ADMIN_USER = 'Michael';
-// 生涯模式開放名單（分大小寫）；null = 所有人（v107 正式開放）。要改回限定帳號時改成陣列，伺服器 Career/gas/Career.gs 的 CAREER_ACCESS 要一起改
-export const CAREER_USERS = null;
-export const careerAllowed = user => !!user && (CAREER_USERS === null || CAREER_USERS.includes(user));
 
 // ===== 角色 =====
 // classic = 程式內建角色（可換顏色）；其他 = Mixamo 寫實角色（assets/character/<資料夾>/model.glb，由轉檔工具從 model.fbx 壓縮而來）

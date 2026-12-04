@@ -9,7 +9,6 @@
 //   xc    球道中段橫越障礙（溪流 / 峽谷）       sl/sr 整洞左/右側是海
 //   b0~b4 沙坑多寡                             up/dn 果嶺比發球台高/低（UP/DN 落差更大）
 //   tr    兩側樹林特別密、球道窄                 ww 兩側大片荒地
-import { CREATIVE_COURSES } from './courses-creative.js';
 
 export const TEE_SETS = [
   { id: 'black', name: '黑梯', color: '#1c1c1c', ratio: 1.0 },
@@ -24,23 +23,11 @@ export const COURSE_GROUPS = [
   { id: 'abroad', name: '國外球場' },
   { id: 'fantasy', name: '奇幻球場' },
   { id: 'custom', name: '自製球場' },
-  { id: 'creative', name: '非真實球場' },
 ];
 
 export const COURSES = [
   {
-    id: 'heron', name: '鷺灣海岸', en: 'Heron Bay Links', style: 'links', group: 'creative', tier: 'orig', orig: true, sub: 'coast',
-    desc: '臨海林克斯球場。幾乎沒有樹，海風大且常轉向；球道硬、落地後滾很遠；深壺型沙坑掉進去常常只能往旁邊救。',
-    stimp: 7, firm: 1.25, altitude: 8, temp: 17, wind: [6, 15], fairwayW: 44, roughW: 22, corridor: 92, trees: 0.04,
-    holes: [
-      [4, 452, -25, 'b3 sl J', 6], [4, 432, -18, 'b3 up S', 7], [4, 425, -22, 'sl b3', 9], [3, 210, 8, 'b4', 11], [4, 360, -45, 'b2 dn E', 17],
-      [5, 575, 30, 'b4 sr D', 5], [3, 185, 0, 'b3 sl', 15], [5, 495, -30, 'b4 xc up D', 8], [4, 445, 25, 'b3 xc J', 1],
-      [4, 398, 35, 'b2 up E', 13], [4, 440, -40, 'b3 E', 2], [5, 540, -35, 'b4 xc S', 4], [3, 212, -6, 'b3 sl', 16], [5, 560, -30, 'sl b4 S', 3],
-      [4, 410, 45, 'b3 sr E', 10], [3, 165, 0, 'b3 sr', 18], [4, 378, 30, 'b2 dn S', 14], [4, 404, 28, 'b2 sr J', 12],
-    ],
-  },
-  {
-    id: 'maple', name: '楓林谷', en: 'Maple Valley', style: 'parkland', group: 'creative', tier: 'orig', orig: true, sub: 'mountain',
+    id: 'maple', name: '楓林練習場', en: 'Maple Range', style: 'parkland', group: 'range',      // 只當練習場的場地，不在球場清單、排行、護照裡
     desc: '林間公園型球場。球道兩側高大樹林，多處水池，果嶺起伏較多，考驗開球準度與推桿判讀。',
     stimp: 7, firm: 0.92, altitude: 220, temp: 22, wind: [2, 9], fairwayW: 32, roughW: 18, corridor: 70, trees: 1.0,
     holes: [
@@ -48,84 +35,6 @@ export const COURSES = [
       [4, 440, 25, 'b3 tr UP E', 4], [4, 412, -50, 'b3 wr E', 5], [4, 389, 0, 'b2 wc up', 13], [5, 556, 30, 'b3 xc D', 9],
       [4, 418, -40, 'b2 tr J', 8], [4, 402, 30, 'b2 tr E', 7], [5, 538, -35, 'b3 wl S', 3], [3, 205, -8, 'b3 dn', 16], [4, 372, -45, 'b2 wl J', 14],
       [3, 168, 0, 'b2 IG', 18], [5, 520, -35, 'b3 wc D', 6], [3, 176, 0, 'b3 wc', 15], [4, 365, 45, 'b2 dn J', 11],
-    ],
-  },
-  {
-    id: 'canyon', name: '赤岩峽谷', en: 'Red Rock Canyon', style: 'canyon', group: 'creative', tier: 'orig', orig: true, sub: 'desert',
-    desc: '高海拔沙漠球場，空氣稀薄，球多飛約 6%。多洞必須飛越峽谷，球道外是荒地與岩石，果嶺最硬最快。',
-    stimp: 7.5, firm: 1.15, altitude: 1600, temp: 29, wind: [3, 12], fairwayW: 34, roughW: 10, corridor: 78, trees: 0.25,
-    holes: [
-      [4, 400, -50, 'b3 ww E', 12], [5, 590, 35, 'b3 xc ww S', 3], [4, 395, 45, 'b2 wr dn E', 17], [4, 470, -20, 'b3 ww UP J', 7], [3, 190, -10, 'b2 wc', 18],
-      [4, 455, 25, 'b3 ww up S', 1], [5, 575, -35, 'b3 wr S', 4], [4, 330, -45, 'b2 xc E', 8], [3, 215, 0, 'b3 wc DN', 16],
-      [4, 420, 35, 'b2 wl S', 10], [3, 205, 0, 'b2 wc DN', 15], [4, 380, 20, 'b2 xc nw', 2], [5, 610, -30, 'b3 xc D', 5], [4, 440, -30, 'b2 ww E', 9],
-      [3, 230, 8, 'b3 wc', 13], [5, 540, 30, 'b3 wl up D', 6], [4, 385, 40, 'b2 ww dn J', 14], [4, 410, -40, 'b2 wl J', 11],
-    ],
-  },
-  // ---------- 海邊 / 山地 / 沙漠的寫實主題球場（theme 只改外觀與地形，物理照舊）----------
-  {
-    id: 'palmcove', name: '棕櫚灣', en: 'Palm Cove Resort', style: 'parkland', theme: 'tropical', group: 'creative', tier: 'orig', orig: true, sub: 'coast',
-    desc: '熱帶島嶼的度假球場：綠松石色的海、白色沙灘與沙坑、成排的棕櫚樹。好幾洞沿著海岸線，還有建在潟湖中央的孤島果嶺。海風穩定、球道柔軟。',
-    stimp: 7, firm: 1.0, altitude: 5, temp: 31, wind: [5, 14], fairwayW: 36, roughW: 18, corridor: 80, trees: 0.5,
-    holes: [
-      [4, 370, -45, 'b1 wr J', 14], [4, 345, 35, 'b2 IG J', 16], [4, 360, -25, 'b1 sr dn', 13], [5, 565, 35, 'b2 sr D', 6], [4, 435, -30, 'b2 sl wc S', 10],
-      [4, 400, -40, 'b2 sl S', 8], [3, 180, -8, 'b2 sr', 12], [4, 430, -50, 'b2 wr E', 1], [5, 530, -30, 'b2 wl xc S', 2],
-      [4, 410, 45, 'b2 wl J', 7], [3, 150, 0, 'b2 sl IG', 18], [4, 380, 0, 'b2 wc up', 17], [5, 540, -35, 'b2 sl S', 3], [3, 205, 10, 'b3 sl', 11],
-      [5, 555, 30, 'b2 sr D', 5], [3, 165, 0, 'b2 IG', 15], [4, 420, 25, 'b3 sl E', 4], [4, 390, 30, 'b2 sr E', 9],
-    ],
-  },
-  {
-    id: 'cliffs', name: '霧岬斷崖', en: 'Mistral Cliffs', style: 'links', theme: 'cliffs', group: 'creative', tier: 'orig', orig: true, sub: 'coast',
-    desc: '建在海崖上的球場：球道離海面十幾公尺高，崖下就是浪花，陰天的海風又強又冷。好幾洞要從崖頂飛越海灣（掉下去照峽谷規則罰 1 桿），三桿洞常常是整段跨海。',
-    stimp: 7.5, firm: 1.1, altitude: 40, temp: 15, wind: [7, 16], fairwayW: 34, roughW: 14, corridor: 80, trees: 0.25,
-    holes: [
-      [5, 540, -40, 'b3 sl S', 2], [4, 410, -30, 'b2 sl E', 9], [4, 430, 25, 'b2 xc', 1], [3, 175, 0, 'b2 xc sr', 15], [4, 420, -25, 'b2 xc sl', 12],
-      [4, 445, 20, 'b3 up S', 17], [5, 565, 30, 'b2 sr D', 6], [4, 425, -20, 'b3 xc sr S', 16], [4, 390, -45, 'b2 sl J', 7],
-      [5, 555, 35, 'b3 sr S', 3], [3, 215, -10, 'b2 xc sl', 11], [4, 400, 35, 'b2 sr J', 8], [5, 580, -30, 'b2 sl D xc', 5], [3, 195, 0, 'b3 sl xc', 14],
-      [4, 370, 40, 'b3 sr E', 13], [3, 160, 0, 'b2 xc sr', 18], [4, 385, 50, 'b2 sr E', 4], [4, 455, -30, 'b3 sl J', 10],
-    ],
-  },
-  {
-    id: 'alpine', name: '雪峰松嶺', en: 'Summit Pines', style: 'alpine', theme: 'alpine', group: 'creative', tier: 'orig', orig: true, sub: 'mountain',
-    desc: '海拔 2100 公尺的高山球場：四周是積雪的山峰與茂密的松林，球道沿著山坡大上大下，冰河湖守在果嶺旁。空氣稀薄、球飛得遠，下坡洞要少算很多距離。',
-    stimp: 8, firm: 1.05, altitude: 2100, temp: 12, wind: [3, 12], fairwayW: 32, roughW: 14, corridor: 72, trees: 1.0,
-    holes: [
-      [4, 425, 25, 'b2 wl S', 10], [4, 390, -50, 'b2 dn E', 17], [3, 175, -6, 'b2 IG', 16], [4, 400, 40, 'b2 tr E', 12], [4, 445, -25, 'b3 UP S', 1],
-      [3, 195, 0, 'b2 wc DN', 15], [5, 590, -30, 'b2 UP D', 6], [4, 455, -20, 'b3 up', 4], [5, 560, 35, 'b2 UP S', 3],
-      [4, 380, -40, 'b1 wl dn', 13], [4, 430, 30, 'b2 UP J', 8], [4, 405, 45, 'b2 tr up J', 7], [5, 545, -35, 'b2 wl DN S', 2], [3, 205, 0, 'b2 wc DN', 14],
-      [4, 420, -30, 'b2 DN E', 9], [5, 575, 30, 'b2 wr D', 5], [3, 225, 10, 'b2 DN', 11], [4, 365, 55, 'b1 dn E nw', 18],
-    ],
-  },
-  {
-    id: 'sakura', name: '櫻川庭苑', en: 'Sakura Gardens', style: 'parkland', theme: 'sakura', group: 'creative', tier: 'orig', orig: true, sub: 'mountain',
-    desc: '日式庭園風格的山谷球場：粉紅的櫻花樹、竹林與修剪過的松樹，錦鯉池與小溪穿過球道，花瓣隨風飄落。球道不長但池塘多、果嶺被水包圍，講究精準。',
-    stimp: 7.5, firm: 0.95, altitude: 300, temp: 18, wind: [1, 8], fairwayW: 34, roughW: 16, corridor: 74, trees: 0.9,
-    holes: [
-      [4, 375, 30, 'b2 wr S', 9], [5, 520, -35, 'b2 xc S', 3], [3, 160, 0, 'b2 wc', 15], [5, 540, 30, 'b2 wl D', 5], [4, 385, -45, 'b2 wl E', 8],
-      [5, 530, 35, 'b2 wr xc S', 2], [4, 400, 25, 'b2 xc J', 10], [3, 175, -10, 'b2 wr', 14], [4, 340, 55, 'b1 dn E', 16],
-      [4, 390, 45, 'b2 tr E', 7], [3, 185, 8, 'b2 wl', 11], [5, 555, -30, 'b2 wl wr D', 6], [4, 410, -40, 'b3 wr S', 1], [4, 365, 0, 'b2 xc up', 17],
-      [4, 420, 40, 'b3 wc S', 4], [3, 150, 0, 'b2 IG', 18], [4, 355, -30, 'b2 IG J', 13], [4, 395, -25, 'b2 tr J', 12],
-    ],
-  },
-  {
-    id: 'oasis', name: '金沙綠洲', en: 'Golden Oasis', style: 'dunes', theme: 'dunes', group: 'creative', tier: 'orig', orig: true, sub: 'desert',
-    desc: '一望無際的金色沙丘中間開出的綠色球道：球道外全是沙漠荒地，棕櫚樹圍繞著綠洲水池，沙丘大波浪起伏、常看不到落點。炎熱乾燥、地面硬。',
-    stimp: 8, firm: 1.2, altitude: 300, temp: 36, wind: [4, 14], fairwayW: 34, roughW: 8, corridor: 76, trees: 0.35,
-    holes: [
-      [4, 445, 25, 'b3 wl J', 8], [3, 190, 0, 'b2 IG', 15], [4, 420, -30, 'b2 E', 9], [4, 405, 0, 'b2 wl wr', 17], [5, 590, 30, 'b3 wr D', 7],
-      [4, 425, 35, 'b3 E', 10], [4, 395, -45, 'b2 wr E', 11], [5, 555, -35, 'b3 wl S', 2], [3, 175, -8, 'b2 wc', 18],
-      [4, 385, 50, 'b2 J nw', 12], [4, 440, 40, 'b3 J up', 1], [4, 430, -25, 'b2 S dn', 5], [5, 580, -30, 'b3 wc D', 6], [4, 455, -20, 'b3 wr up', 4],
-      [3, 200, 0, 'b3 IG', 14], [4, 370, 40, 'b2 S dn', 16], [3, 215, 10, 'b3 wc', 13], [5, 570, 35, 'b3 wl S', 3],
-    ],
-  },
-  {
-    id: 'saltflat', name: '白鹽湖', en: 'White Salt Flats', style: 'salt', theme: 'salt', group: 'creative', tier: 'orig', orig: true, sub: 'desert',
-    desc: '乾涸鹽湖上的球場：地面幾乎全平，球道外是雪白的鹽殼，土耳其藍的鹽水池散落各處，遠方是粉紫色的山脈。沒有遮蔽，風從四面八方吹來，滾得很遠。',
-    stimp: 8.5, firm: 1.25, altitude: 1100, temp: 28, wind: [6, 16], fairwayW: 36, roughW: 8, corridor: 80, trees: 0.15,
-    holes: [
-      [4, 415, 0, 'b2 wc', 17], [5, 585, 30, 'b3 wr S', 3], [4, 400, -35, 'b2 wl wr S', 11], [5, 570, -35, 'b3 wr D', 2], [3, 210, 0, 'b3 IG', 14],
-      [4, 435, 30, 'b3 wr S', 10], [3, 185, -6, 'b2 wl', 18], [4, 465, -20, 'b3 wl J', 4], [3, 225, 8, 'b3 IG', 13],
-      [4, 455, 25, 'b3 wl wr J', 8], [4, 450, 40, 'b3 J', 1], [4, 440, -45, 'b2 E wd', 5], [3, 200, 0, 'b2 wc', 15], [4, 380, 35, 'b2 wr S', 16],
-      [4, 430, -25, 'b2 wl E', 9], [5, 595, -30, 'b3 wc D wd', 6], [4, 395, 45, 'b2 E', 12], [5, 600, 30, 'b3 wl D', 7],
     ],
   },
   {
@@ -3116,8 +3025,6 @@ export const COURSES = [
     ],
   },
 ];
-// 非真實球場（@C）：名稱照真實球場、球洞自創（js/courses-creative.js）
-COURSES.push(...CREATIVE_COURSES);
 
 // 分區球場（例如長庚北 / 中 / 南）：base.holes 先放全部 27 洞，選區後用「代號:前九後九」組成 18 洞（例如 cggc:NM）
 for (const c of COURSES) if (c.nines) c.holes = c.nines.flatMap(n => n.holes);
@@ -3141,7 +3048,7 @@ export function courseById(id) {
   if (combos.has(id)) return combos.get(id);
   const [bid, code = ''] = String(id).split(':');
   const base = COURSES.find(c => c.id === bid);
-  if (!base || !base.nines) return COURSES[0];
+  if (!base || !base.nines) return COURSES.find(c => c.id === 'orient') || COURSES[0];      // 找不到的球場（已經下架的）用預設球場
   const pick = [...code].map(k => base.nines.find(n => n.id === k)).filter(Boolean);
   if (!pick.length) pick.push(base.nines[0]);
   if (pick.length < 2) pick.push(base.nines.find(n => n !== pick[0]));

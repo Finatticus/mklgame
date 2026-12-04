@@ -91,9 +91,6 @@ input, select { font: inherit; }
 /* 生涯模式的入口卡片（開放名單內的帳號才看得到） */
 .thumb.tc { background: linear-gradient(160deg, #2c6b45, #0f3a24); }
 .thumb.tc svg { filter: drop-shadow(0 0 6px rgba(214,187,130,.6)); }
-.career-card { border-color: rgba(169,134,74,.55); box-shadow: 0 8px 20px -14px rgba(14,58,36,.9); }
-.career-card .beta { font: 600 10px/1 "Noto Sans TC", sans-serif; font-style: normal; color: #fff; background: var(--brass); border-radius: 8px; padding: 2px 6px; vertical-align: middle; margin-left: 4px; }
-.badge.career-title { background: #0f5a33; color: #f2ead8; border: 1px solid var(--brass2); cursor: pointer; }
 .mode b { display: block; font: 700 15px/1.25 "Noto Serif TC"; }
 .mode span { display: block; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .mode b + span { margin-top: 1px; }

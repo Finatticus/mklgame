@@ -13,8 +13,6 @@ export const SKINS = [
   { id: 'goldD', slot: 'driver', name: '黃金 Driver', head: 0xd8a830, metal: 1, shaft: 0xe8c860, ach: 'drive330', fx: 'gold' },
   { id: 'frostD', slot: 'driver', name: '冰霜 Driver', head: 0x9fdcff, glow: 0x3aa8ff, shaft: 0xd8f2ff, ach: 'aurora_par', fx: 'frost' },
   { id: 'galaxyD', slot: 'driver', name: '星河 Driver', head: 0x3a1a6a, glow: 0x9a5aff, shaft: 0xb89aff, ach: 'ch_p5', fx: 'galaxy' },
-  // 生涯模式的專屬外觀（career：只有開放名單內的帳號看得到；生涯成就解鎖）
-  { id: 'slamD', slot: 'driver', name: '大滿貫 Driver', head: 0xd4af37, metal: 1, shaft: 0x1d6b3a, glow: 0x8a6a10, ach: 'cm_slam', fx: 'gold', career: true, desc: '生涯模式：四大賽都拿過冠軍' },
   { id: 'std', slot: 'iron', name: '標準鐵桿', std: true },
   { id: 'lavaI', slot: 'iron', name: '熔岩鐵桿', head: 0x2a1410, glow: 0xff5a10, shaft: 0x4a2a20, ach: 'ember_par', fx: 'ember' },
   { id: 'obsidianI', slot: 'iron', name: '黑曜石鐵桿', head: 0x161420, glow: 0x6a4aff, metal: 1, shaft: 0x2a2838, ach: 'ch_p2', fx: 'void' },
@@ -25,7 +23,6 @@ export const SKINS = [
   { id: 'std', slot: 'chipper', name: '標準寶刀', std: true },
   { id: 'std', slot: 'ball', name: '標準白球', std: true },
   { id: 'gold', slot: 'ball', name: '黃金球', color: 0xffd860, glow: 0x8a6010, trail: 0xffd860, ach: 'hio', fx: 'gold' },
-  { id: 'hofBall', slot: 'ball', name: '名人堂球', color: 0xf6f0e1, glow: 0xc9a85c, trail: 0xe7d29a, ach: 'cm_hof', fx: 'gold', career: true, desc: '生涯模式：入選世界高爾夫名人堂' },
   { id: 'firefly', slot: 'ball', name: '螢火球', color: 0xeaffa0, glow: 0xa8ff4a, trail: 0xc8ff6a, ach: 'ring30', fx: 'firefly' },
   { id: 'lava', slot: 'ball', name: '熔岩球', color: 0x3a1a10, glow: 0xff5a10, trail: 0xff7a2a, ach: 'vent25', fx: 'ember' },
   { id: 'frost', slot: 'ball', name: '冰晶球', color: 0xd8f4ff, glow: 0x4ab8ff, trail: 0x8ad8ff, ach: 'wall30', fx: 'frost' },
@@ -116,7 +113,7 @@ export const SKINS = [
 // 成就外觀的介紹
 const ACH_SKIN_DESC = { timeI: '通過挑戰第 400 關，桿頭裡封著一道時空裂縫。', eternityD: '通過挑戰第 500 關的證明，白金桿頭永遠發著金光。', summitP: '傳說之巔全部滿星，站在最高處的推桿。', legendC: '挑戰第 500 關拿到 3 星，傳說中的那把寶刀。', novaB: '挑戰累計 1300 顆星，像超新星一樣爆發光芒的球。', coralB: '珊瑚海底 18 洞標準桿以內的紀念，珊瑚色的球拖著海水藍的尾巴。', pharaohP: '法老神殿 18 洞標準桿以內才拿得到，黃金配青金石。', fossilI: '恐龍谷 18 洞標準桿以內的證明，像從岩層裡挖出來的化石。', crystalC: '水晶洞窟 18 洞標準桿以內，刀身是一整塊紫水晶。', skyD: '天空之城 18 洞一次都沒墜入雲海，桿頭白得像雲。', cosmoB: '20 座奇幻球場全部打出標準桿以內，球裡裝著整個奇幻世界。', jadeC: '用寶刀切進 10 次的證明，青玉色刀身流動著光。', dragonC: '同一場用寶刀切進 3 次才拿得到，赤紅刀身燒著火光。', moonC: '從 30 碼外用寶刀切進，月光一樣冷冽的刀身。', goldD: '純金打造的一號木，只有打出天外飛球的人才拿得到。', frostD: '極光冰境的冰晶鍛造，桿頭透著冷冽的藍光。', galaxyD: '挑戰模式的最高榮譽，桿頭是一整片星河。',
   lavaI: '熔岩之心的火山岩打造，裂縫裡流著岩漿。', obsidianI: '黑曜石磨成的鐵桿，透出紫色的光。', moonP: '在月光下打磨的推桿。', lavaP: '被噴發口洗禮過的推桿，桿頭還在發燙。',
-  sakuraP: '櫻川庭苑的櫻花木製成。', gold: '一桿進洞的紀念。', firefly: '螢火蟲聚成的光球。', lava: '還在冒著熱氣的熔岩球。', frost: '冰鏡牆的碎片凝成的冰晶球。', spore: '蘑菇幻境的孢子球。',
+  sakuraP: '櫻花木製成。', gold: '一桿進洞的紀念。', firefly: '螢火蟲聚成的光球。', lava: '還在冒著熱氣的熔岩球。', frost: '冰鏡牆的碎片凝成的冰晶球。', spore: '蘑菇幻境的孢子球。',
   portal: '吸進星門的漩渦。', star: '星光凝成的球。', rainbow: '環遊世界的證明，彈道會變換七彩顏色，飛行時灑出彩色火花。',
   phoenixD: '打出信天翁的人才拿得到，桿頭像浴火的鳳凰。', emeraldD: '整場每一洞都標準桿上果嶺的獎賞，翡翠色的桿頭泛著綠光。', nebulaD: '通過挑戰第 300 關的紀念，桿頭裡是一團粉紫色的星雲。',
   platinumI: '打滿 200 場的老將專屬，白金色的鍛造鐵桿。', meteorI: '150 碼外直接打進洞的證明，桿頭像燒紅的隕石。', masterI: '18 洞低於標準桿 5 桿的名人才配得上，墨綠配金色。',
@@ -236,7 +233,7 @@ export const ACH = [
   { id: 'void_clean', cat: 'fx', tier: 'gold', glyph: '浮', name: '不墜虛空', desc: '星環浮島打完 18 洞，一次都沒掉進虛空', pts: 2 },
   { id: 'ember_par', cat: 'fx', tier: 'legend', glyph: '炎', name: '熔岩征服者', desc: '熔岩之心 18 洞打出標準桿以內' },
   { id: 'aurora_par', cat: 'fx', tier: 'legend', glyph: '極', name: '極光之王', desc: '極光冰境 18 洞打出標準桿以內' },
-  { id: 'sakura_no3', cat: 'fx', tier: 'legend', glyph: '櫻', name: '櫻下靜心', desc: '櫻川庭苑打完 18 洞沒有三推' },
+  { id: 'sakura_no3', cat: 'fx', tier: 'legend', glyph: '櫻', name: '櫻下靜心', desc: '任一座奇幻球場打完 18 洞沒有三推' },
   { id: 'honey1', cat: 'fx', tier: 'bronze', glyph: '蜜', name: '甜蜜陷阱', desc: '第一次被蜂蜜池黏住', cnt: 'honey', n: 1 },
   { id: 'gear1', cat: 'fx', tier: 'bronze', glyph: '輪', name: '齒輪轉轉', desc: '第一次被轉向齒輪甩出去', cnt: 'gear', n: 1 },
   { id: 'wisp1', cat: 'fx', tier: 'bronze', glyph: '魂', name: '引魂之路', desc: '第一次被引魂燈拉向旗桿', cnt: 'wisp', n: 1 },
@@ -269,11 +266,7 @@ export const ACH = [
   { id: 'stamps20', cat: 'pass', tier: 'gold', glyph: '程', name: '萬里行', desc: '集滿 20 個球場的章', cnt: 'stamps', n: 20, pts: 2 },
   { id: 'stamps_fx', cat: 'pass', tier: 'gold', glyph: '幻', name: '奇幻旅人', desc: '集滿所有奇幻球場的章', pts: 2 },
   { id: 'stamp_max', cat: 'pass', tier: 'gold', glyph: '印', name: '老主顧', desc: '同一座球場的章升到最高等級（打滿 10 場）', pts: 1 },
-  { id: 'stamps_world', cat: 'pass', tier: 'legend', glyph: '界', name: '環遊世界', desc: '集滿所有球場的章（不含非真實球場）' },
-  // 非真實球場（@C）的章另外算，不影響上面的護照成就
-  { id: 'stampsC10', cat: 'pass', tier: 'silver', glyph: '仿', name: '平行世界', desc: '集滿 10 座非真實球場（@C）的章', cnt: 'stampsC', n: 10 },
-  { id: 'stampsC40', cat: 'pass', tier: 'gold', glyph: '擬', name: '另一個地球', desc: '集滿 40 座非真實球場（@C）的章', cnt: 'stampsC', n: 40, pts: 1 },
-  { id: 'stampsC80', cat: 'pass', tier: 'legend', glyph: '創', name: '造物者的巡禮', desc: '集滿全部 80 座非真實球場（@C）的章', cnt: 'stampsC', n: 80, pts: 2 },
+  { id: 'stamps_world', cat: 'pass', tier: 'legend', glyph: '界', name: '環遊世界', desc: '集滿所有球場的章' },
 
   // 挑戰模式（300 關：前 100 關每章 10 關、之後每章 20 關，共 20 章）
   { id: 'ch_star1', cat: 'chal', tier: 'bronze', glyph: '星', name: '第一顆星', desc: '在挑戰模式拿到第一顆星', cnt: 'chalStars', n: 1 },
@@ -349,8 +342,7 @@ export const TIER_NAME = { bronze: '銅', silver: '銀', gold: '金', legend: '�
 export const achById = id => ACH.find(a => a.id === id);
 
 // 球場護照：每座一般球場（分區球場算同一座）
-const isC = x => x.group === 'creative' && !x.orig;      // @C 球場（原創的九座雖然分類在非真實球場，章與成就照一般球場算）
-export const PASSPORT = COURSES.map(c => ({ id: c.id, orig: c.orig, sub: c.sub, name: c.name, oldName: c.oldName, en: c.en, group: c.group, tier: c.tier, treeKind: c.treeKind, theme: c.theme, style: c.style, nines: c.nines ? c.nines.map(n => ({ id: n.id, name: n.name })) : null }));
+export const PASSPORT = COURSES.filter(c => c.group !== 'range').map(c => ({ id: c.id, orig: c.orig, sub: c.sub, name: c.name, oldName: c.oldName, en: c.en, group: c.group, tier: c.tier, treeKind: c.treeKind, theme: c.theme, style: c.style, nines: c.nines ? c.nines.map(n => ({ id: n.id, name: n.name })) : null }));
 // 分區球場某一區打完幾次（舊資料只有第一次的日期，算 1 次）
 export const nineCount = (x, k) => (x && x.nineN && Number(x.nineN[k])) || (x && x.nines && x.nines[k] ? 1 : 0);
 // 印章的輪數（決定墨印 / 銅印 / 銀章 / 金章）：一般球場 = 18 洞打完幾次；分區球場 = 每一區都打完算一輪，取打最少的那一區
@@ -425,14 +417,13 @@ export function checkChallenge(levels) {
 
 export function checkCounters() {
   const c = prog().cnt;
-  c.stamps = PASSPORT.filter(x => !isC(x) && stampDone(x.id)).length;
-  c.stampsC = PASSPORT.filter(x => isC(x) && stampDone(x.id)).length;
+  c.stamps = PASSPORT.filter(x => stampDone(x.id)).length;
   c.chalStars = chal().total;
   for (const a of ACH) if (a.cnt && (Number(c[a.cnt]) || 0) >= a.n) unlock(a.id);
   const has = stampDone;
   if (PASSPORT.filter(x => x.group === 'taiwan').every(x => has(x.id))) unlock('stamps_tw');
   if (PASSPORT.filter(x => x.group === 'fantasy').every(x => has(x.id))) unlock('stamps_fx');
-  if (PASSPORT.filter(x => !isC(x)).every(x => has(x.id))) unlock('stamps_world');
+  if (PASSPORT.every(x => has(x.id))) unlock('stamps_world');
   if (PASSPORT.some(x => stampCount(x.id) >= 10)) unlock('stamp_max');
   if (FX_KINDS.every(k => (Number(c[k]) || 0) >= 1)) unlock('fx_all');
   save();

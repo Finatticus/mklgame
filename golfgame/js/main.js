@@ -1,10 +1,8 @@
 // 介面流程：登入/註冊 → 大廳 → 單人 / 建立遊戲間 / 加入遊戲間 / 練習場；角色素質、紀錄、管理員
 import * as THREE from 'three';
 import { session, call, isLocalMode, peek, refresh, refreshWith, setCache, prefetch } from './api.js';
-import { getSetting, setSetting, ADMIN_USER, CHARACTERS, characterDef, ANIM_BASE, careerAllowed } from './config.js';
+import { getSetting, setSetting, ADMIN_USER, CHARACTERS, characterDef, ANIM_BASE } from './config.js';
 import { STATS, STAT_DETAIL, BASE, MAX, costFor, spentFor, normalizeStats, DEFAULT_LOOK, LOOK_OPTIONS, START_RESPECS, levelOf } from './stats.js';
-import { CREATIVE_TIERS } from './courses-creative.js';
-import { loadDreamsFromStorage } from './dream.js';
 import { COURSES, COURSE_GROUPS, TEE_SETS, courseYards, teeYards, courseById, loadCourseMaps, nineCombo, holeLabel, teeKey, teeList } from './courses.js';
 import { World } from './render.js';
 import { Hud } from './hud.js';
@@ -26,7 +24,7 @@ const ROUND_PAGE = 50;      // 回合紀錄一次讀幾場
 import { startTutorial, tutorialSeen } from './tutorial.js';
 
 const $ = id => document.getElementById(id);
-const screens = ['scr-login', 'scr-register', 'scr-lobby', 'scr-chal', 'scr-shop', 'scr-setup', 'scr-room', 'scr-join', 'scr-char', 'scr-rank', 'scr-records', 'scr-real', 'scr-admin', 'scr-editor', 'scr-edcanvas', 'scr-game', 'scr-career'];
+const screens = ['scr-login', 'scr-register', 'scr-lobby', 'scr-chal', 'scr-shop', 'scr-setup', 'scr-room', 'scr-join', 'scr-char', 'scr-rank', 'scr-records', 'scr-real', 'scr-admin', 'scr-editor', 'scr-edcanvas', 'scr-game'];
 function show(id) {
   screens.forEach(s => $(s).classList.toggle('active', s === id));
   document.body.dataset.screen = id;
@@ -198,16 +196,9 @@ async function refreshMyBest() {
 // 登入後在背景先把排行、回合紀錄、實際下場讀好，點進去就有資料（每個帳號每次開啟 APP 讀一次，之後點進去時再背景更新）
 const prefetched = new Set();
 function enterLobby() {
-  if (careerAllowed(session.user)) loadDreamsFromStorage(session.user);      // 生涯設計的夢想球場加進球場清單
   const h = new Date().getHours();
   $('lb-greet').textContent = h < 11 ? 'GOOD MORNING' : h < 18 ? 'GOOD AFTERNOON' : 'GOOD EVENING';
-  const cTitle = careerAllowed(session.user) ? getSetting('careerTitle.' + session.user, null) : null;      // 生涯稱號（生涯模式存的摘要）
-  $('lb-name').innerHTML = escapeHtml(session.user) + `<span class="lv-tag">Lv.${levelOf(session.profile.stats)}</span>` + (session.isAdmin ? '<span class="badge">管理員</span>' : '') + (cTitle ? `<button class="badge career-title" id="lb-ctitle">${escapeHtml(cTitle)}</button>` : '');
-  if (cTitle) $('lb-ctitle').onclick = () => openCareer('card');
-  // 生涯模式：只有開放名單內的帳號看得到入口（其他人不會下載任何生涯的程式）
-  $('mode-career').classList.toggle('hidden', !careerAllowed(session.user));
-  $('rc-tab-career').classList.toggle('hidden', !careerAllowed(session.user));
-  if (careerAllowed(session.user)) { const sub = getSetting('careerSub.' + session.user, null); $('mode-career-sub').textContent = sub || '從 8 歲的第一次揮桿，到奧古斯塔的綠夾克'; }
+  $('lb-name').innerHTML = escapeHtml(session.user) + `<span class="lv-tag">Lv.${levelOf(session.profile.stats)}</span>` + (session.isAdmin ? '<span class="badge">管理員</span>' : '');
   document.querySelectorAll('.admin-only').forEach(e => e.classList.toggle('hidden', !session.isAdmin));
   const p = session.profile;
   const lbStats = best => ($('lb-stats').innerHTML = `能力點 <b>${p.points}</b>　回合數 <b>${p.rounds}</b>　最佳 18 洞（黑梯）<b>${best ?? '—'}</b>　挑戰星數 <b>${chal().total}</b>`);
@@ -258,34 +249,12 @@ function checkResume() {
   $('dlg-resume').classList.add('open');
 }
 
-// 生涯模式：按下卡片時才動態載入 Career/ 的程式（名單外的帳號不會下載）
-let careerMod = null;
-async function loadCareerMod() {
-  if (!careerAllowed(session.user)) throw new Error('生涯模式尚未開放');
-  if (!careerMod) careerMod = await import('../Career/js/boot.js');
-  return careerMod;
-}
-const careerCtx = () => ({
-  session, call, show, getSetting, setSetting, enterLobby, ensureWorld,
-  startGame: (cfg, players, resume = null) => startGame(cfg, players, null, true, resume),
-  game: () => game, world: () => world, hud: () => hud, ui,
-});
-async function openCareer(view) {
-  try {
-    ui.loading(true, '載入生涯模式…');
-    const m = await loadCareerMod();
-    ui.loading(false);
-    await m.openCareer(careerCtx(), view);
-  } catch (e) { ui.loading(false); console.error(e); alert('生涯模式載入失敗：' + e.message); }
-}
-
 function initLobby() {
   $('mode-single').onclick = () => openSetup('single');
   $('mode-host').onclick = () => openSetup('host');
   $('mode-join').onclick = () => { $('jn-code').value = ''; msg('jn-msg', ''); $('jn-wait').classList.add('hidden'); $('jn-form').classList.remove('hidden'); show('scr-join'); };
   $('mode-practice').onclick = () => openSetup('practice');
   $('mode-chal').onclick = openChallenge;
-  $('mode-career').onclick = () => openCareer();
   $('cg-back').onclick = enterLobby;
   initReal({ show, back: () => { rcTab = 'real'; openRecords(); } });
   $('cg-shop').onclick = openShop;
@@ -313,14 +282,14 @@ function openSetup(kind) {
   document.querySelectorAll('.only-round').forEach(e => e.classList.toggle('hidden', kind === 'practice'));
   document.querySelectorAll('.only-practice').forEach(e => e.classList.toggle('hidden', kind !== 'practice'));
   document.querySelectorAll('.only-round-or-host').forEach(e => e.classList.toggle('hidden', kind === 'practice'));
-  // 練習場固定用楓林谷；單一球道練習用自己選的球場；回到回合設定時換回原本選的球場
+  // 練習場固定用內建的練習場地（courses.js 的 maple，不在球場清單裡）；單一球道練習用自己選的球場；回到回合設定時換回原本選的球場
   if (kind === 'practice') { if (!setup.inPractice) setup.roundCourse = setup.courseId; setup.inPractice = true; setPracticeKind(setup.pkind); }
   else if (setup.inPractice) { setup.inPractice = false; setup.courseId = setup.roundCourse || 'orient'; setup.stimp = null; }
   renderSetup();
   show('scr-setup');
 }
 
-// 練習方式：練習場（楓林谷，三種練習）/ 單一球道（任選球場的某一洞，打到進洞為止）
+// 練習方式：練習場（三種練習）/ 單一球道（任選球場的某一洞，打到進洞為止）
 function setPracticeKind(k) {
   if (setup.pkind === 'hole' && setup.inPractice) setup.hpCourse = setup.courseId;
   setup.pkind = k;
@@ -477,19 +446,15 @@ function holeFeatures(course, spec) {
 
 // 球場選單：上方切換一般球場（台灣、海邊、山地、沙漠）/ 奇幻球場，再依群組列出；之後新增球場會自動出現在對應群組
 function openCoursePicker(kind) {
-  if (session.user && careerAllowed(session.user)) loadDreamsFromStorage(session.user);      // 生涯設計的夢想球場（剛設計完的也要出現）
-  if (!kind) { const g0 = courseById(setup.courseId).group; kind = g0 === 'fantasy' ? 'fantasy' : g0 === 'custom' ? 'custom' : g0 === 'creative' ? 'creative' : 'real'; }       // 打開時停在目前球場那一類
+  if (!kind) { const g0 = courseById(setup.courseId).group; kind = g0 === 'fantasy' ? 'fantasy' : g0 === 'custom' ? 'custom' : 'real'; }       // 打開時停在目前球場那一類
   $('cp-kind').querySelectorAll('button').forEach(b => {
     b.classList.toggle('on', b.dataset.k === kind);
     b.onclick = () => { openCoursePicker(b.dataset.k); $('cp-list').scrollTop = 0; };
   });
-  const only = { custom: 'custom', fantasy: 'fantasy', creative: 'creative' }[kind];
-  $('cp-list').innerHTML = COURSE_GROUPS.filter(g => only ? g.id === only : !['custom', 'fantasy', 'creative'].includes(g.id)).flatMap(g =>
-    // 非真實球場很多：依生涯用到的層級分成小群組
-    g.id === 'creative' ? CREATIVE_TIERS.map(t => ({ ...g, name: t.name, tier: t.id, first: t.id === CREATIVE_TIERS[0].id })) : [g]).map(g => {
-    const list = g.id === 'custom' ? customCourses() : COURSES.filter(c => c.group === g.id && (!g.tier || c.tier === g.tier));
+  const only = { custom: 'custom', fantasy: 'fantasy' }[kind];
+  $('cp-list').innerHTML = COURSE_GROUPS.filter(g => only ? g.id === only : !['custom', 'fantasy'].includes(g.id)).map(g => {
+    const list = g.id === 'custom' ? customCourses() : COURSES.filter(c => c.group === g.id);
     const gnote = g.id === 'fantasy' ? '<p class="small cp-note">奇幻球場不列入總桿排行與大廳的最佳 18 洞，每座球場仍有自己的球場排行。</p>'
-      : g.id === 'creative' ? (g.first ? '<p class="small cp-note">非真實球場：名稱照真實球場（後面加 @C），每洞的標準桿與碼數照真實計分卡，洞形依當地特色自創。比照一般球場：計入排行、可以蓋紀念章，另有一組非真實球場的成就。</p>' : '')
       : g.id === 'custom' ? `<p class="small cp-note">管理員自製的球場：不列入排行，也沒有紀念章。第一次打會從伺服器下載，之後存在手機裡。${customStore.loaded ? '' : '（讀取中…）'}</p>` : '';
     return `<h4>${g.name}</h4>${gnote}` + (list.length ? `<div class="cp-group">${list.map(c => {
       const on = c.id === setup.courseId || String(setup.courseId).startsWith(c.id + ':');
@@ -861,10 +826,8 @@ function initGameMenu() {
     $('gm-card').innerHTML = game ? scorecardHtml(game) : '';
     // 挑戰模式：可以直接重新挑戰這一關；離開按鈕改成「放棄挑戰」
     const lv = game && game.level;
-    // 生涯的正式比賽：可以從第一洞重新開始這一輪
-    const cr = game && game.cfg.career && game.careerHooks && game.careerHooks.canRestart && game.careerHooks.canRestart(game);
-    $('gm-retry').classList.toggle('hidden', !lv && !cr);
-    $('gm-retry').textContent = cr ? '重新開始這一輪' : '重新挑戰';
+    $('gm-retry').classList.toggle('hidden', !lv);
+    $('gm-retry').textContent = '重新挑戰';
     $('gm-quit').textContent = game.cfg.preview ? '回編輯器' : lv ? '放棄挑戰' : '離開回合';
     // 真實球場：這一洞的打法建議（依球場官網介紹整理）
     const sp = game && game.hole && game.hole.spec;
@@ -878,7 +841,6 @@ function initGameMenu() {
   };
   $('gm-close').onclick = () => $('dlg-menu').classList.remove('open');
   $('gm-retry').onclick = () => {
-    if (game.cfg.career && game.careerHooks && game.careerHooks.restart) { $('dlg-menu').classList.remove('open'); game.careerHooks.restart(game); return; }
     const lv = game.level;
     if (!lv || !confirm('從第 1 桿重新挑戰這一關？')) return;
     $('dlg-menu').classList.remove('open');
@@ -887,7 +849,6 @@ function initGameMenu() {
   };
   $('gm-quit').onclick = () => {
     if (game.cfg.preview) return ui.exitPreview();
-    if (game.cfg.career && game.careerHooks) { $('dlg-menu').classList.remove('open'); game.careerHooks.quit(game); return; }
     const others = game.net ? game.players.filter(p => !p.local && !p.away) : [];
     const names = others.map(p => p.user).join('、');
     const text = others.length
@@ -972,7 +933,7 @@ let previewPick = null;          // 預覽中的外觀 { slot, id }（還沒裝�
 function gearHtml() {
   return `<h4 class="gear-h">球具與高爾夫球</h4><div class="gear-bal">可用星星 <b class="num">${starBalance()}</b> 顆</div>
     <p class="small gear-tip">點一項可以在上面的預覽看外觀與特效；已擁有的按「裝備」換上。</p>` + Object.keys(GEAR_CAT).map(slot => {
-    const list = SKINS.filter(x => x.slot === slot && (!x.career || careerAllowed(session.user))), cur = skinById(slot, draft.look[LOOK_KEY[slot]]);
+    const list = SKINS.filter(x => x.slot === slot), cur = skinById(slot, draft.look[LOOK_KEY[slot]]);
     const open = gearOpen.has(slot), owned = list.filter(skinUnlocked).length;
     return `<div class="gx ${open ? 'open' : ''}">
       <button class="gx-head" data-gx="${slot}">${gearSwatch(cur)}<span class="gx-t"><b>${GEAR_CAT[slot]}</b><small>裝備中：${escapeHtml(cur.name)}</small></span><span class="gx-cnt num">${owned} / ${list.length}</span><i class="cp-arrow"></i></button>
@@ -1324,8 +1285,7 @@ async function openRecords() {
 
 async function renderRecords() {
   $('rc-tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.rc === rcTab));
-  if (rcTab === 'career') { loadCareerMod().then(m => m.renderCareerRecords(careerCtx(), $('rc-list'))).catch(e => { $('rc-list').innerHTML = `<p class="err">${escapeHtml(e.message)}</p>`; }); return; }
-  if (rcTab === 'ach') { if (careerAllowed(session.user) && !careerMod) { loadCareerMod().then(() => { if (rcTab === 'ach') $('rc-list').innerHTML = achHtml(); }).catch(() => {}); } $('rc-list').innerHTML = achHtml(); return; }
+  if (rcTab === 'ach') { $('rc-list').innerHTML = achHtml(); return; }
   if (rcTab === 'stats') { renderCareer(); return; }
   if (rcTab === 'real') { renderRealTab($('rc-list'), () => rcTab === 'real' && document.body.dataset.screen === 'scr-records'); return; }
   if (rcTab === 'pass') { $('rc-list').innerHTML = passportHtml(); $('rc-list').querySelectorAll('[data-sp]').forEach(b => b.onclick = () => openStamp(b)); return; }
@@ -1420,11 +1380,10 @@ function achHtml() {
 
 // 球場護照：每座球場打完 18 洞蓋一個章
 function passportHtml() {
-  const st = prog().stamps, real = PASSPORT.filter(c => c.group !== 'creative' || c.orig), n = real.filter(c => stampDone(c.id)).length;
-  const cr = PASSPORT.filter(c => c.group === 'creative' && !c.orig), nC = cr.filter(c => stampDone(c.id)).length;
+  const st = prog().stamps, real = PASSPORT, n = real.filter(c => stampDone(c.id)).length;
   const fmtD = d => { const t = new Date(d); return `${t.getFullYear()}.${String(t.getMonth() + 1).padStart(2, '0')}.${String(t.getDate()).padStart(2, '0')}`; };
-  return `<div class="ach-sum"><b class="num">${n}</b> / ${real.length} 個章${cr.length ? `　<span class="small">非真實球場 ${nC} / ${cr.length}</span>` : ''}　<span class="small">一般球場打完 18 洞就蓋章；分區球場要每一區都打完過（打 9 洞也算那一區）</span></div>` + COURSE_GROUPS.flatMap(gr => gr.id === 'creative' ? CREATIVE_TIERS.map(t => ({ ...gr, name: '非真實・' + t.name, tier: t.id })) : [gr]).map(gr => {
-    const list = PASSPORT.filter(c => c.group === gr.id && (!gr.tier || c.tier === gr.tier));
+  return `<div class="ach-sum"><b class="num">${n}</b> / ${real.length} 個章　<span class="small">一般球場打完 18 洞就蓋章；分區球場要每一區都打完過（打 9 洞也算那一區）</span></div>` + COURSE_GROUPS.map(gr => {
+    const list = PASSPORT.filter(c => c.group === gr.id);
     if (!list.length) return '';
     return `<h4 class="ach-cat">${gr.name}<span>${list.filter(c => stampDone(c.id)).length} / ${list.length}</span></h4><div class="stamp-grid">${list.map((c, i) => {
       const x = st[c.id] || {}, done = stampDone(c.id), rot = done ? ((c.id.charCodeAt(0) + c.id.length * 7) % 15) - 7 : 0;
