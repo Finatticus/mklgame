@@ -436,7 +436,17 @@ export function playHit(kind = 'iron', strength = 1, ctx = {}) {
 }
 // 揮桿的破風聲：lead = 幾秒後擊球（讓「咻」最大聲的地方剛好落在擊球前一瞬間）
 export function playWhoosh(lead = 0.25, strength = 1) {
-  if (enabled && ac()) smp('whoosh', { gain: 0.05 + 0.12 * strength * strength, rate: rnd(0.95, 1.08) * (0.85 + 0.25 * strength), delay: Math.max(0, lead - 0.09), dry: true });
+  const c = enabled && ac();
+  if (!c || !bank || !bank.sfx || !bank.map.sfx.whoosh) return;
+  // 自然一點：不是整段錄音直接放，而是由小漸大、音色由悶變亮，最大的地方落在擊球那一瞬間，打完很快收掉
+  const sp = bank.map.sfx.whoosh, k = Math.max(0.2, Math.min(1, strength)), rate = rnd(0.72, 0.82) * (0.9 + 0.15 * k);
+  const len = sp[1] / rate, rise = Math.min(len * 0.8, 0.16 + 0.1 * k), t1 = c.currentTime + Math.max(rise, lead), t0 = t1 - rise;
+  const src = c.createBufferSource(); src.buffer = bank.sfx; src.playbackRate.value = rate;
+  const f = filt(c, 'lowpass', 700, 0.4), g = c.createGain(), peak = 0.035 + 0.11 * k * k;
+  f.frequency.setValueAtTime(700, t0); f.frequency.exponentialRampToValueAtTime(2600 + 2600 * k, t1); f.frequency.exponentialRampToValueAtTime(900, t1 + 0.16);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t1); g.gain.exponentialRampToValueAtTime(0.0001, t1 + 0.14 + 0.06 * k);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t0, sp[0], Math.min(sp[1], (rise + 0.24) * rate));
 }
 // 球在地上滾：很輕的沙沙聲，跟著球速變大變小（speed = 公尺 / 秒；0 = 停）。合成的濾波雜訊，球停了就沒聲音
 let roll = null;

@@ -48,7 +48,7 @@ footer { text-align:center; color:var(--muted); font-size:12px; padding:50px 0 6
 <body>
 <header><div class="wrap">
   <div class="wm">DIXEN GOLF</div>
-  <p>說明文件 · 第一版（修訂 119）· 2026-12-04<br>上半部：遊玩方式與內容　下半部：程式邏輯、物理公式與機率</p>
+  <p>說明文件 · 第一版（修訂 120）· 2026-12-04<br>上半部：遊玩方式與內容　下半部：程式邏輯、物理公式與機率</p>
 </div></header>
 
 <nav class="toc"><div class="wrap">
@@ -340,6 +340,9 @@ footer { text-align:center; color:var(--muted); font-size:12px; padding:50px 0 6
   <li><b>測試</b>：用模擬的試算表跑實際的 <code>Code.gs</code>：搬家（自己的 3 場搬過來、別人的留在原頁）、更新、新增、刪除實際下場、存 8 場遊戲回合、存 10 萬字的生涯統計再讀回來，位置和內容都正確，左邊的遊戲回合沒有被動到。</li>
   <li><b>GAS 要重新部署</b>；畫面端沒有改。</li>
 </ul>
+<h3>破風聲改得自然一點（修訂 120，版本 v126）</h3>
+<p>破風聲不再整段錄音直接播放：音量由小漸大、音色由悶變亮（低通 700 Hz 掃到 2600～5200 Hz），最大的地方落在擊球那一瞬間，之後約 0.15～0.2 秒收掉；播放速度放慢到 0.72～0.82 倍，聲音比較低、比較像空氣聲。不加殘響。Driver 開球仍然不播。</p>
+
 <h3>開球不放破風聲（修訂 119，版本 v125）</h3>
 <p>Driver 開球時不再播破風聲，只留擊球錄音；其他球桿不變。</p>
 
