@@ -426,21 +426,17 @@ export function playHit(kind = 'iron', strength = 1, ctx = {}) {
   if (putt) { if (!smp(name, { gain, rate, lp })) synHit(kind, strength); return; }
   // 沙坑：桿頭先打進沙裡，擊球聲被沙蓋住，主要是「噗」一聲和噴出去的沙
   if (ctx.lie === 'sand') {
-    if (!smp(name, { gain: gain * 0.4, rate: rate * 0.94, lp: 2600 })) return synHit(kind, strength);
-    smp('land_sand1', { gain: 0.45 + 0.45 * s, rate: rnd(1.02, 1.12) }); smp('sand_hiss', { gain: 0.45 + 0.5 * s, rate: rnd(0.92, 1.05), delay: 0.01 });
+    if (!smp(name, { gain: gain * 0.7, rate, lp: 5200 })) return synHit(kind, strength);
+    smp('sand_hiss', { gain: 0.2 + 0.25 * s, rate: rnd(0.92, 1.05), delay: 0.01 });
     return;
   }
-  // 打偏甜蜜點（mis 大約 0～0.06；0.03 以上算明顯失誤）：打厚 = 先打到地，聲音悶、多一聲草皮的悶響；打薄 = 打到球的上半，聲音尖而短
-  const bad = ctx.mis > 0.03, fat = bad && ctx.lie !== 'tee' && Math.floor(ctx.mis * 1e5) % 2 === 0, thin = bad && !fat;
-  const ok = smp(name, { gain: gain * (fat ? 0.55 : thin ? 0.8 : 1), rate: rate * (thin ? 1.14 : fat ? 0.95 : 1), lp: fat ? 3200 : lp });
+  const ok = smp(name, { gain, rate, lp });
   if (!ok) return synHit(kind === 'wood' ? 'driver' : kind, strength);
-  if (fat) smp(pick('landgrass', LAND.grass), { gain: 0.45 + 0.3 * s, rate: rnd(0.9, 1) });
-  if (thin) smp(pick('landhard', LAND.hard), { gain: 0.22, rate: rnd(1.1, 1.25) });
-  if (ctx.lie === 'rough') smp(pick('rustle', ['rustle1', 'rustle2']), { gain: 0.3 + 0.4 * s, rate: rnd(0.9, 1.1) });      // 長草：桿頭掃過草的聲音
+  if (ctx.lie === 'rough') smp(pick('rustle', ['rustle1', 'rustle2']), { gain: 0.12 + 0.16 * s, rate: rnd(0.9, 1.1), delay: 0.02 });      // 長草：桿頭掃過草的聲音
 }
 // 揮桿的破風聲：lead = 幾秒後擊球（讓「咻」最大聲的地方剛好落在擊球前一瞬間）
 export function playWhoosh(lead = 0.25, strength = 1) {
-  if (enabled && ac()) smp('whoosh', { gain: 0.18 + 0.4 * strength * strength, rate: rnd(0.95, 1.08) * (0.85 + 0.25 * strength), delay: Math.max(0, lead - 0.09), dry: true });
+  if (enabled && ac()) smp('whoosh', { gain: 0.05 + 0.12 * strength * strength, rate: rnd(0.95, 1.08) * (0.85 + 0.25 * strength), delay: Math.max(0, lead - 0.09), dry: true });
 }
 // 球在地上滾：很輕的沙沙聲，跟著球速變大變小（speed = 公尺 / 秒；0 = 停）。合成的濾波雜訊，球停了就沒聲音
 let roll = null;
@@ -546,18 +542,17 @@ function sceneApply() {
   if (!c || !w) return;
   loadBank();
   const sc = SCENES[w.theme] || SCENES.def, wk = 0.25 + Math.min(22, w.mph) / 16, want = {};
-  for (const k in sc.beds) want[k] = sc.beds[k] * (k === 'wind' || k === 'skywind' ? wk : 1) * 0.5 * (w.rain && k === 'birds' ? 0.2 : 1);
-  if (w.rain) want.rain = 0.62 * 0.5;      // 下雨：加一層雨聲，鳥幾乎不叫
+  for (const k in sc.beds) want[k] = sc.beds[k] * (k === 'wind' || k === 'skywind' ? wk : 1) * 0.5;
   for (const k in scene.beds) if (!(k in want)) { bedStop(scene.beds[k]); delete scene.beds[k]; }
   for (const k in want) { if (scene.beds[k]) scene.beds[k].g.gain.setTargetAtTime(want[k], c.currentTime, 1.5); else scene.beds[k] = bedStart(k, want[k]); }
   clearTimeout(scene.timer); scene.timer = null;
-  if (sc.shots && !w.rain) {
+  if (sc.shots) {
     const next = () => { scene.timer = setTimeout(() => { if (enabled && !document.hidden && scene.want === w) smp(pick('shot', sc.shots), { gain: sc.vol * rnd(0.6, 1), rate: rnd(0.95, 1.05), pan: rnd(-0.7, 0.7), bus: ambBus }); next(); }, rnd(sc.every[0], sc.every[1]) * 1000); };
     next();
   }
 }
 // 每一洞開始時呼叫：theme = 球場主題（沒有就是一般球場：鳥叫 + 風）、mph = 這一洞的風速
-export function setAmbience(theme, mph = 5, rain = false) { scene.want = { theme, mph, rain: !!rain }; if (ctx) sceneApply(); }
+export function setAmbience(theme, mph = 5) { scene.want = { theme, mph }; if (ctx) sceneApply(); }
 export function stopAmbience() { scene.want = null; sceneStop(); stopCrowdAmb(); }
 
 // ---------- 背景音樂：輕柔的吉他 / 鋼琴，音量小、一首播完停幾秒再換下一首 ----------

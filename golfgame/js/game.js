@@ -113,9 +113,6 @@ export class Game {
     this.course = { ...base, stimp: Number(cfg.stimp) > 0 ? Number(cfg.stimp) : base.stimp };
     // 天氣（v123）：回合設定選「下雨」，或選「隨機」時大約每 6 場有 1 場下雨（由種子決定，連線兩邊一樣）。奇幻球場、挑戰關卡、練習場不下雨
     //   下雨：果嶺慢 1 呎（Stimp −1）、地面變軟（落地後滾得短、彈得低）
-    this.rain = base.group !== 'fantasy' && base.group !== 'range' && !cfg.challenge && !cfg.preview && !cfg.practice
-      && (cfg.weather === 'rain' || (cfg.weather === 'random' && makeRng((cfg.seed || 0) + 7919)() < 0.17));
-    if (this.rain) { this.course.stimp = Math.max(5, this.course.stimp - 1); this.course.firm = (base.firm || 1) * 0.82; }
     this.level = cfg.challenge ? levelById(cfg.challenge) : null;        // 挑戰模式的關卡
     // 生涯模式可以指定要打哪幾洞（精華 9 洞、關鍵時刻、延長賽）
     this.holeList = Array.isArray(cfg.holeIdx) && cfg.holeIdx.length ? cfg.holeIdx.slice() : cfg.practice || this.level || cfg.holePractice ? [cfg.startHole || 0] : cfg.holes === 'front' ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : cfg.holes === 'back' ? [9, 10, 11, 12, 13, 14, 15, 16, 17] : [...Array(18).keys()];
@@ -319,9 +316,8 @@ export class Game {
       mph = this.level.wind.mph;
     }
     this.wind = [Math.sin(dir) * mph * MPH, -Math.cos(dir) * mph * MPH];
-    sfx.setAmbience(this.course.theme, mph, this.rain);
-    this.world.setRain(this.rain ? 1 : 0);
-    if (this.rain && k === 0) setTimeout(() => this.hud.toast('<small>今天下雨</small><b>果嶺變慢、球落地後滾得短</b>', 3600), 2600);      // 環境音：這座球場的主題（鳥、海浪、雨…）+ 這一洞的風速
+    sfx.setAmbience(this.course.theme, mph);
+      // 環境音：這座球場的主題（鳥、海浪、雨…）+ 這一洞的風速
     const tee = this.hole.teePos(this.cfg.tee);
     this.teeBall = tee;
     for (const p of this.players) {
@@ -1007,7 +1003,7 @@ export class Game {
     const startFlight = () => {
       const lie0 = this.shotCtx.lie, mis = (msg.launch && msg.launch.mis) || 0, pw0 = clamp(msg.input.power, 0.3, 1);
       const lieK = lie0 === SURF.SAND ? 'sand' : lie0 === SURF.ROUGH || lie0 === SURF.DEEP ? 'rough' : lie0 === SURF.TEE ? 'tee' : 'grass';
-      sfx.playHit(club.icon, pw0, { lie: lieK, mis });
+      sfx.playHit(club.icon, pw0, { lie: lieK });
       const f = msg.res.frames;
       // 擊球瞬間噴起來的東西：沙坑是一大片沙；鐵桿、挖起桿從草地打會削起草屑（木桿掃過去、梯台上有球座，不會）
       if (!club.putter) {
@@ -1568,7 +1564,6 @@ export class Game {
     this.setFree(false); this.free = null; this.freeFirst = true; $('pv-bar').classList.add('hidden');
     this.running = false;
     sfx.stopAmbience();
-    this.world.setRain(0);
     this.world.setSkinFx(null, null, null);
     this.ready = false;
     this.input.enabled = false;

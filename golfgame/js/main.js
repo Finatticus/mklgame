@@ -273,7 +273,7 @@ function initLobby() {
 }
 
 // ---------------- 回合設定 ----------------
-const setup = { kind: 'single', courseId: 'orient', holes: 'all', tee: 'black', mode: 'stroke', wind: 'course', weather: 'random', stimp: null, gimme: 1, mulligans: 2, startHole: 0, pkind: 'range', hpHole: 0 };
+const setup = { kind: 'single', courseId: 'orient', holes: 'all', tee: 'black', mode: 'stroke', wind: 'course', stimp: null, gimme: 1, mulligans: 2, startHole: 0, pkind: 'range', hpHole: 0 };
 function openSetup(kind) {
   setup.kind = kind;
   $('st-title').textContent = { single: '單人回合', host: '建立遊戲間', practice: '練習場' }[kind];
@@ -370,7 +370,6 @@ function renderSetup() {
   seg('st-tee', 'tee', teeList(c).map(t => [t.id, `${t.name} ${courseYards(c, t.id).toLocaleString()}`]));
   seg('st-mode', 'mode', [['stroke', '比桿賽'], ['match', '比洞賽']]);
   seg('st-wind', 'wind', [['course', '球場預設'], ['calm', '無風'], ['light', '微風'], ['normal', '一般'], ['strong', '強風']]);
-  seg('st-weather', 'weather', [['random', '隨機'], ['sunny', '晴天'], ['rain', '下雨']]);
   // 果嶺速度：數字可調（Stimp 6.0~13.0，每次 0.5），預設為球場標準
   const stimp = setup.stimp ?? c.stimp;
   $('st-greens').innerHTML = `<button data-d="-0.5">−</button><b class="stimp num">${stimp.toFixed(1)}</b><button data-d="0.5">＋</button>` +
@@ -591,7 +590,7 @@ function drawHoleThumb(cv, { hole }) {
 function roundCfg() {
   return {
     courseId: setup.courseId, holes: setup.holes, tee: setup.tee, mode: setup.kind === 'host' ? setup.mode : 'stroke',
-    wind: setup.wind, weather: setup.weather, stimp: setup.stimp ?? courseById(setup.courseId).stimp, gimme: setup.gimme, mulligans: setup.kind === 'practice' ? 0 : setup.mulligans,
+    wind: setup.wind, stimp: setup.stimp ?? courseById(setup.courseId).stimp, gimme: setup.gimme, mulligans: setup.kind === 'practice' ? 0 : setup.mulligans,
     practice: setup.kind === 'practice' && setup.pkind !== 'hole', holePractice: setup.kind === 'practice' && setup.pkind === 'hole',
     startHole: setup.kind === 'practice' && setup.pkind === 'hole' ? setup.hpHole : 7, seed: Math.floor(Math.random() * 2 ** 31),
   };

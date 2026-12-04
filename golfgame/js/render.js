@@ -437,7 +437,7 @@ export class World {
     this.curTheme = theme;
     if (!th) {
       this.scene.background = this.skyDefault.bg; this.scene.environment = this.skyDefault.env;
-      this.sun.color.set(0xfff0d8); this._rainSunK = 1; this.sun.intensity = 2.8;
+      this.sun.color.set(0xfff0d8); this.sun.intensity = 2.8;
       this.hemi.color.set(0xcfe3ff); this.hemi.groundColor.set(0x4a5a32); this.hemi.intensity = 0.35;
       this.renderer.toneMappingExposure = 0.95;
       return;
@@ -452,7 +452,7 @@ export class World {
       pm.dispose();
     }
     this.scene.background = this.skies[theme].bg; this.scene.environment = this.skies[theme].env;
-    this.sun.color.set(th.sun); this._rainSunK = 1; this.sun.intensity = th.sunI;
+    this.sun.color.set(th.sun); this.sun.intensity = th.sunI;
     this.hemi.color.set(th.hemi[0]); this.hemi.groundColor.set(th.hemi[1]); this.hemi.intensity = th.hemi[2];
     this.renderer.toneMappingExposure = th.exposure;
   }
@@ -471,7 +471,7 @@ export class World {
         if (R.sky) this.scene.background = R.sky;
         if (R.env) this.scene.environment = R.env;
         if (R.sun) { this.sunDir.copy(R.sun.dir); this.sun.color.copy(R.sun.color).lerp(new THREE.Color(0xfff4e6), 0.35); }
-        this._rainSunK = 1; this.sun.intensity = 4.2;
+        this.sun.intensity = 4.2;
         this.hemi.color.set(0xd8e6ff); this.hemi.groundColor.set(0x3e4a2a); this.hemi.intensity = 0.08;
         this.renderer.toneMappingExposure = 0.9;
         // 空氣裡的水氣：兩三百公尺外的樹林開始泛藍灰，遠近層次才出得來；主題 / 林克斯 / 峽谷帶一點自己的霧色
@@ -500,9 +500,9 @@ export class World {
       afternoon: { dir: [0.5, 0.62, -0.6], sun: 0xffe7c4, si: 2.7, hemi: 0xcfe0ff, hg: 0x4a5a32, hi: 0.36, exp: 0.95 },
       golden: { dir: [0.8, 0.26, -0.55], sun: 0xffbe82, si: 2.35, hemi: 0xf0d6c0, hg: 0x4e4a30, hi: 0.42, exp: 1.0 },
     }[mode];
-    if (!L) { this.sunDir.set(-0.45, 0.78, 0.35).normalize(); this.sun.color.set(0xfff0d8); this._rainSunK = 1; this.sun.intensity = 2.8; this.hemi.color.set(0xcfe3ff); this.hemi.groundColor.set(0x4a5a32); this.hemi.intensity = 0.35; this.renderer.toneMappingExposure = 0.95; return; }
+    if (!L) { this.sunDir.set(-0.45, 0.78, 0.35).normalize(); this.sun.color.set(0xfff0d8); this.sun.intensity = 2.8; this.hemi.color.set(0xcfe3ff); this.hemi.groundColor.set(0x4a5a32); this.hemi.intensity = 0.35; this.renderer.toneMappingExposure = 0.95; return; }
     this.sunDir.set(...L.dir).normalize();
-    this.sun.color.set(L.sun); this._rainSunK = 1; this.sun.intensity = L.si;
+    this.sun.color.set(L.sun); this.sun.intensity = L.si;
     this.hemi.color.set(L.hemi); this.hemi.groundColor.set(L.hg); this.hemi.intensity = L.hi;
     this.renderer.toneMappingExposure = L.exp;
   }
@@ -972,7 +972,7 @@ export class World {
       default: return;
     }
     fog.near = near; fog.far = far;
-    this._rainSunK = 1; this.sun.intensity = th.sunI * sunK;
+    this.sun.intensity = th.sunI * sunK;
   }
 
   // 機關觸發時，同一種機關一起閃一下
@@ -2314,36 +2314,6 @@ export class World {
     if (ms.length > 14) { const old = ms.shift(); this.holeGroup.remove(old); old.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); }
   }
 
-  // 下雨：鏡頭周圍往下落的雨絲（跟著風斜）+ 陽光變弱。k = 0 關、1 一般的雨
-  setRain(k = 0) { this.rainK = k; if (!k && this.rain) this.rain.visible = false; document.body.classList.toggle('rainy', !!k); }
-  updateRain(dt, windVec) {
-    const k = this.rainK ? 0.78 : 1;
-    if (this._rainSunK !== k) { this.sun.intensity = this.sun.intensity / (this._rainSunK || 1) * k; this._rainSunK = k; }
-    const bi = this.rainK ? 0.62 : 1;      // 天空也壓暗（陰天）
-    if ('backgroundIntensity' in this.scene && this._rainBg !== bi) { this.scene.backgroundIntensity = bi; this._rainBg = bi; }
-    if (!this.rainK) return;
-    const N = 700;
-    if (!this.rain) {
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
-      this.rain = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xdfe8f0, transparent: true, opacity: 0.38, depthWrite: false }));
-      this.rain.frustumCulled = false; this.rain.renderOrder = 6;
-      this.scene.add(this.rain);
-      this.rainDrops = Array.from({ length: N }, () => [(Math.random() - 0.5) * 26, Math.random() * 14 - 4, (Math.random() - 0.5) * 26, 0.8 + Math.random() * 0.5]);
-    }
-    this.rain.visible = true;
-    const wx = windVec ? windVec[0] * 0.7 : 0, wz = windVec ? windVec[1] * 0.7 : 0, vy = -13, inv = 1 / Math.hypot(wx, vy, wz), c = this.camera.position, p = this.rain.geometry.attributes.position.array;
-    for (let i = 0; i < this.rainDrops.length; i++) {
-      const d = this.rainDrops[i];
-      d[0] += wx * dt; d[1] += vy * d[3] * dt; d[2] += wz * dt;
-      if (d[1] < -4) { d[1] += 14; d[0] = (Math.random() - 0.5) * 26; d[2] = (Math.random() - 0.5) * 26; }
-      if (d[0] > 13) d[0] -= 26; else if (d[0] < -13) d[0] += 26;
-      if (d[2] > 13) d[2] -= 26; else if (d[2] < -13) d[2] += 26;
-      const X = c.x + d[0], Y = c.y + d[1], Z = c.z + d[2], L = 0.5 * d[3];
-      p[i * 6] = X; p[i * 6 + 1] = Y; p[i * 6 + 2] = Z; p[i * 6 + 3] = X + wx * inv * L; p[i * 6 + 4] = Y + vy * inv * L; p[i * 6 + 5] = Z + wz * inv * L;
-    }
-    this.rain.geometry.attributes.position.needsUpdate = true;
-  }
 
   // 圓形光點貼圖（中心亮、邊緣漸淡；進洞火花、環境粒子、光暈共用）
   ensureSpark() {
@@ -2508,7 +2478,6 @@ export class World {
     // 落點白點依距離放大，在畫面上大約維持同樣大小
     if (this.target.visible) this.target.scale.setScalar(Math.max(0.3, this.camera.position.distanceTo(this.target.position) * 0.011));
     this.updateBursts(dt);
-    this.updateRain(dt, windVec);
     if (this.windU && windVec) { this.windU.uTime.value = this.time; this.windU.uWind.value.set(windVec[0], windVec[1]); }
     this.updateWindStreaks(dt, windVec);
     if (this.nearGrass) for (const ng of this.nearGrass) ng.update(this.camera, this.time, windVec);
