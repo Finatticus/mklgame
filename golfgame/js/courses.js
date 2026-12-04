@@ -24,15 +24,12 @@ export const COURSE_GROUPS = [
   { id: 'abroad', name: '國外球場' },
   { id: 'fantasy', name: '奇幻球場' },
   { id: 'custom', name: '自製球場' },
-  { id: 'coast', name: '海邊球場' },
-  { id: 'mountain', name: '山地 / 林間球場' },
-  { id: 'desert', name: '沙漠 / 高原球場' },
   { id: 'creative', name: '非真實球場' },
 ];
 
 export const COURSES = [
   {
-    id: 'heron', name: '鷺灣海岸', en: 'Heron Bay Links', style: 'links', group: 'coast',
+    id: 'heron', name: '鷺灣海岸', en: 'Heron Bay Links', style: 'links', group: 'creative', tier: 'orig', orig: true, sub: 'coast',
     desc: '臨海林克斯球場。幾乎沒有樹，海風大且常轉向；球道硬、落地後滾很遠；深壺型沙坑掉進去常常只能往旁邊救。',
     stimp: 7, firm: 1.25, altitude: 8, temp: 17, wind: [6, 15], fairwayW: 44, roughW: 22, corridor: 92, trees: 0.04,
     holes: [
@@ -43,7 +40,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'maple', name: '楓林谷', en: 'Maple Valley', style: 'parkland', group: 'mountain',
+    id: 'maple', name: '楓林谷', en: 'Maple Valley', style: 'parkland', group: 'creative', tier: 'orig', orig: true, sub: 'mountain',
     desc: '林間公園型球場。球道兩側高大樹林，多處水池，果嶺起伏較多，考驗開球準度與推桿判讀。',
     stimp: 7, firm: 0.92, altitude: 220, temp: 22, wind: [2, 9], fairwayW: 32, roughW: 18, corridor: 70, trees: 1.0,
     holes: [
@@ -54,7 +51,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'canyon', name: '赤岩峽谷', en: 'Red Rock Canyon', style: 'canyon', group: 'desert',
+    id: 'canyon', name: '赤岩峽谷', en: 'Red Rock Canyon', style: 'canyon', group: 'creative', tier: 'orig', orig: true, sub: 'desert',
     desc: '高海拔沙漠球場，空氣稀薄，球多飛約 6%。多洞必須飛越峽谷，球道外是荒地與岩石，果嶺最硬最快。',
     stimp: 7.5, firm: 1.15, altitude: 1600, temp: 29, wind: [3, 12], fairwayW: 34, roughW: 10, corridor: 78, trees: 0.25,
     holes: [
@@ -66,7 +63,7 @@ export const COURSES = [
   },
   // ---------- 海邊 / 山地 / 沙漠的寫實主題球場（theme 只改外觀與地形，物理照舊）----------
   {
-    id: 'palmcove', name: '棕櫚灣', en: 'Palm Cove Resort', style: 'parkland', theme: 'tropical', group: 'coast',
+    id: 'palmcove', name: '棕櫚灣', en: 'Palm Cove Resort', style: 'parkland', theme: 'tropical', group: 'creative', tier: 'orig', orig: true, sub: 'coast',
     desc: '熱帶島嶼的度假球場：綠松石色的海、白色沙灘與沙坑、成排的棕櫚樹。好幾洞沿著海岸線，還有建在潟湖中央的孤島果嶺。海風穩定、球道柔軟。',
     stimp: 7, firm: 1.0, altitude: 5, temp: 31, wind: [5, 14], fairwayW: 36, roughW: 18, corridor: 80, trees: 0.5,
     holes: [
@@ -77,7 +74,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'cliffs', name: '霧岬斷崖', en: 'Mistral Cliffs', style: 'links', theme: 'cliffs', group: 'coast',
+    id: 'cliffs', name: '霧岬斷崖', en: 'Mistral Cliffs', style: 'links', theme: 'cliffs', group: 'creative', tier: 'orig', orig: true, sub: 'coast',
     desc: '建在海崖上的球場：球道離海面十幾公尺高，崖下就是浪花，陰天的海風又強又冷。好幾洞要從崖頂飛越海灣（掉下去照峽谷規則罰 1 桿），三桿洞常常是整段跨海。',
     stimp: 7.5, firm: 1.1, altitude: 40, temp: 15, wind: [7, 16], fairwayW: 34, roughW: 14, corridor: 80, trees: 0.25,
     holes: [
@@ -88,7 +85,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'alpine', name: '雪峰松嶺', en: 'Summit Pines', style: 'alpine', theme: 'alpine', group: 'mountain',
+    id: 'alpine', name: '雪峰松嶺', en: 'Summit Pines', style: 'alpine', theme: 'alpine', group: 'creative', tier: 'orig', orig: true, sub: 'mountain',
     desc: '海拔 2100 公尺的高山球場：四周是積雪的山峰與茂密的松林，球道沿著山坡大上大下，冰河湖守在果嶺旁。空氣稀薄、球飛得遠，下坡洞要少算很多距離。',
     stimp: 8, firm: 1.05, altitude: 2100, temp: 12, wind: [3, 12], fairwayW: 32, roughW: 14, corridor: 72, trees: 1.0,
     holes: [
@@ -99,7 +96,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'sakura', name: '櫻川庭苑', en: 'Sakura Gardens', style: 'parkland', theme: 'sakura', group: 'mountain',
+    id: 'sakura', name: '櫻川庭苑', en: 'Sakura Gardens', style: 'parkland', theme: 'sakura', group: 'creative', tier: 'orig', orig: true, sub: 'mountain',
     desc: '日式庭園風格的山谷球場：粉紅的櫻花樹、竹林與修剪過的松樹，錦鯉池與小溪穿過球道，花瓣隨風飄落。球道不長但池塘多、果嶺被水包圍，講究精準。',
     stimp: 7.5, firm: 0.95, altitude: 300, temp: 18, wind: [1, 8], fairwayW: 34, roughW: 16, corridor: 74, trees: 0.9,
     holes: [
@@ -110,7 +107,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'oasis', name: '金沙綠洲', en: 'Golden Oasis', style: 'dunes', theme: 'dunes', group: 'desert',
+    id: 'oasis', name: '金沙綠洲', en: 'Golden Oasis', style: 'dunes', theme: 'dunes', group: 'creative', tier: 'orig', orig: true, sub: 'desert',
     desc: '一望無際的金色沙丘中間開出的綠色球道：球道外全是沙漠荒地，棕櫚樹圍繞著綠洲水池，沙丘大波浪起伏、常看不到落點。炎熱乾燥、地面硬。',
     stimp: 8, firm: 1.2, altitude: 300, temp: 36, wind: [4, 14], fairwayW: 34, roughW: 8, corridor: 76, trees: 0.35,
     holes: [
@@ -121,7 +118,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'saltflat', name: '白鹽湖', en: 'White Salt Flats', style: 'salt', theme: 'salt', group: 'desert',
+    id: 'saltflat', name: '白鹽湖', en: 'White Salt Flats', style: 'salt', theme: 'salt', group: 'creative', tier: 'orig', orig: true, sub: 'desert',
     desc: '乾涸鹽湖上的球場：地面幾乎全平，球道外是雪白的鹽殼，土耳其藍的鹽水池散落各處，遠方是粉紫色的山脈。沒有遮蔽，風從四面八方吹來，滾得很遠。',
     stimp: 8.5, firm: 1.25, altitude: 1100, temp: 28, wind: [6, 16], fairwayW: 36, roughW: 8, corridor: 80, trees: 0.15,
     holes: [

@@ -166,9 +166,9 @@ const SCENE = {
 // 回傳一個印章的 SVG；got = 已蓋章；n = 打完的次數（決定等級）
 export function stampSvg(c, got, rot = 0, n = 1) {
   const tier = got ? stampTier(n) : 0;
-  const ink = got ? STAMP_INK[c.group] || '#8a3a2a' : '#bdb49e';
+  const ink = got ? STAMP_INK[c.sub || c.group] || '#8a3a2a' : '#bdb49e';
   const id = 'st' + PFX + (++uid);
-  const motif = (M[c.id] || (c.group === 'creative' ? () => creativeMotif(c) : () => flag(50, 58, 24)))();
+  const motif = (M[c.id] || (c.group === 'creative' && !c.orig ? () => creativeMotif(c) : () => flag(50, 58, 24)))();
   const en = String(c.en || '').toUpperCase().replace(/GOLF|COUNTRY|CLUB|&|\./g, '').replace(/\s+/g, ' ').trim().slice(0, 26);
   const nm = c.name.replace(/@C$/, ''), name = nm.length > 4 ? nm.slice(0, 4) : nm;
   const ringText = (fill, r = 41) => `<path id="${id}a" d="M60 60 m-${r} 0 a${r} ${r} 0 1 1 ${r * 2} 0" fill="none" stroke="none"/>
@@ -199,7 +199,7 @@ export function stampSvg(c, got, rot = 0, n = 1) {
   }
 
   // ---- 銀章 / 金章：金屬外框、裡面是彩色的實景小畫，圖案是有陰影的剪影 ----
-  const gold = tier === 3, sc = SCENE[c.group] || SCENE.taiwan;
+  const gold = tier === 3, sc = SCENE[c.sub || c.group] || SCENE.taiwan;
   const metal = gold ? ['#fff3b8', '#e0a832', '#8a5a12', '#f6d26a'] : ['#ffffff', '#c9ced4', '#7e868e', '#eef1f4'];
   const textCol = gold ? '#5a3a08' : '#3a4048';
   const rays = gold ? [...Array(16)].map((_, k) => { const a = k / 16 * Math.PI * 2; return `<path d="M${60 + Math.cos(a - 0.09) * 6} ${44 + Math.sin(a - 0.09) * 6} L${60 + Math.cos(a) * 60} ${44 + Math.sin(a) * 60} L${60 + Math.cos(a + 0.09) * 6} ${44 + Math.sin(a + 0.09) * 6}z"/>`; }).join('') : '';

@@ -145,6 +145,7 @@ function openSettings() {
   $('set-cache-clear').onclick = clearAssetCache;
   $('set-quality').value = getSetting('quality', 'high');
   $('set-sound').checked = getSetting('sound', true);
+  $('set-real').checked = getSetting('real', false) === true;
   $('set-tut').classList.toggle('hidden', !session.user);      // 重看新手教學要先登入
   // 版本號（version.js）：確認手機上跑的是不是最新版
   $('set-ver').textContent = `版本 ${self.DIXEN_VERSION || '?'}${self.DIXEN_DATE ? ' · ' + self.DIXEN_DATE : ''}`;
@@ -156,6 +157,7 @@ function initSettings() {
     const needReload = world && q !== getSetting('quality', 'high');
     setSetting('quality', q);
     setSetting('sound', $('set-sound').checked);
+    setSetting('real', $('set-real').checked);      // 超真實畫面：下一次載入球洞時套用（render.js 的 loadHole 會讀）
     setSound($('set-sound').checked);
     $('dlg-settings').classList.remove('open');
     updateModeBadge();
@@ -1411,8 +1413,8 @@ function achHtml() {
 
 // 球場護照：每座球場打完 18 洞蓋一個章
 function passportHtml() {
-  const st = prog().stamps, real = PASSPORT.filter(c => c.group !== 'creative'), n = real.filter(c => stampDone(c.id)).length;
-  const cr = PASSPORT.filter(c => c.group === 'creative'), nC = cr.filter(c => stampDone(c.id)).length;
+  const st = prog().stamps, real = PASSPORT.filter(c => c.group !== 'creative' || c.orig), n = real.filter(c => stampDone(c.id)).length;
+  const cr = PASSPORT.filter(c => c.group === 'creative' && !c.orig), nC = cr.filter(c => stampDone(c.id)).length;
   const fmtD = d => { const t = new Date(d); return `${t.getFullYear()}.${String(t.getMonth() + 1).padStart(2, '0')}.${String(t.getDate()).padStart(2, '0')}`; };
   return `<div class="ach-sum"><b class="num">${n}</b> / ${real.length} 個章${cr.length ? `　<span class="small">非真實球場 ${nC} / ${cr.length}</span>` : ''}　<span class="small">一般球場打完 18 洞就蓋章；分區球場要每一區都打完過（打 9 洞也算那一區）</span></div>` + COURSE_GROUPS.flatMap(gr => gr.id === 'creative' ? CREATIVE_TIERS.map(t => ({ ...gr, name: '非真實・' + t.name, tier: t.id })) : [gr]).map(gr => {
     const list = PASSPORT.filter(c => c.group === gr.id && (!gr.tier || c.tier === gr.tier));

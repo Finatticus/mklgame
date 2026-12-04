@@ -1633,6 +1633,12 @@ export function buildHole(course, holeIdx, opts = {}) {
 }
 
 // ---------- 地圖貼圖：顏色圖 + 材質遮罩 ----------
+// 超真實畫面用的調色（render.js 也會讀：判斷長草區是不是植物）
+export function terrainPalette(course) {
+  const base = PALETTE[course.theme] || PALETTE[course.style];
+  if (!course.theme && course.style === 'parkland') return { ...base, fair: [104, 142, 52], fair2: [104, 142, 52], cut: [90, 128, 46], rough: [72, 106, 40], deep: [86, 100, 46], green: [98, 150, 58], green2: [98, 150, 58], fringe: [92, 140, 54], tee: [100, 144, 52], ob: [58, 84, 36] };
+  return { ...base, fair2: base.fair, green2: base.green };
+}
 const PALETTE = {
   links: { fair: [128, 148, 78], fair2: [116, 136, 70], cut: [110, 128, 64], rough: [108, 120, 62], deep: [160, 146, 94], green: [104, 140, 64], green2: [94, 130, 58], fringe: [110, 140, 66], sand: [222, 204, 160], waste: [196, 178, 132], tee: [128, 158, 72], ob: [150, 140, 92] },
   parkland: { fair: [92, 134, 58], fair2: [80, 120, 50], cut: [76, 114, 48], rough: [62, 98, 42], deep: [50, 82, 34], green: [90, 138, 60], green2: [80, 128, 54], fringe: [84, 130, 56], sand: [232, 222, 196], waste: [130, 118, 84], tee: [90, 134, 58], ob: [46, 76, 32] },
@@ -1677,8 +1683,8 @@ export function paintMaps(hole, opts = {}) {
   const px = opts.px || Math.max(0.3, Math.max(w, h) / 2048);
   const W = Math.round(w / px), Hh = Math.round(h / px);
   // 寫實畫面：台灣百慕達草的黃綠色（球道偏黃綠、長草深一點、深草偏黃褐）
-  const pal = opts.real ? { ...(PALETTE[hole.course.theme] || PALETTE[hole.course.style]), fair: [104, 142, 52], fair2: [104, 142, 52], cut: [90, 128, 46], rough: [72, 106, 40], deep: [86, 100, 46], green: [98, 150, 58], green2: [98, 150, 58], fringe: [92, 140, 54], tee: [100, 144, 52], ob: [58, 84, 36] }
-    : PALETTE[hole.course.theme] || PALETTE[hole.course.style];
+  //   其他風格 / 主題：用自己的調色（條紋改由遮罩畫，所以兩種條紋色設成一樣）
+  const pal = opts.real ? terrainPalette(hole.course) : PALETTE[hole.course.theme] || PALETTE[hole.course.style];
   const color = document.createElement('canvas');
   color.width = W; color.height = Hh;
   const mask = document.createElement('canvas');
@@ -1730,7 +1736,7 @@ export function paintMaps(hole, opts = {}) {
         case SURF.SAND: c = pal.sand; sand = 1; break;
         case SURF.WASTE: c = pal.waste; sand = 1; break;
         case SURF.WATER: c = pal.water || [70, 92, 70]; break;
-        case SURF.CHASM: c = pal.chasm || pal.waste; sand = pal.chasm ? 0 : 1; break;
+        case SURF.CHASM: c = pal.chasm || pal.waste; sand = pal.chasm ? 0 : 1; lv = 200; break;
         default: c = pal.ob; lv = 200; sand = hole.course.style === 'canyon' || hole.course.theme === 'dunes' || hole.course.theme === 'salt' ? 1 : 0;
       }
       const thm = hole.course.theme;

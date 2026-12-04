@@ -1,13 +1,14 @@
-// 寫實畫面（目前只開給東方球場）：實景 HDR 天空與太陽、照片掃描的草地 / 沙材質、掃描樹的替身圖
+// 寫實畫面（設定裡的「超真實畫面」，所有球場都能用）：實景 HDR 天空與太陽、照片掃描的草地 / 沙材質、掃描樹的替身圖
 // 素材都在 assets/real（Poly Haven 與 ambientCG 的 CC0 素材，由 .claude/real-bake 的工具處理過）
 //   天空：kloofendal_48d_partly_cloudy_puresky（背景用 4096 的色調對應 JPG，光線用 1k HDR）
 //   草：ambientCG Grass008（球道 / 果嶺）、Grass006（長草）、Grass004（深草）；沙：Poly Haven sand_01
 //   樹：Poly Haven island_tree_01、tree_small_02，從 16 個方位拍成顏色圖與法線圖（法線 RG + 枝葉深度 B）
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { getSetting } from './config.js';
 
-export const REAL_COURSES = new Set(['orient']);
-export const isRealCourse = course => !!course && !course.theme && REAL_COURSES.has(course.baseId || course.id);
+// 所有球場都能用；由設定裡的「超真實畫面」決定（預設關：比較耗電）
+export const isRealCourse = course => !!course && getSetting('real', false) === true;
 
 const BASE = 'assets/real/';
 let loading = null;
@@ -70,7 +71,10 @@ function sunFromHdr(hdr) {
 // ---------- 地面 ----------
 // 顏色圖負責「哪裡是什麼草、什麼顏色」，照片材質負責細節：顏色 × (照片 ÷ 照片平均色)，所以色調照原本的調色、細節是真的草
 // 遮罩：R = 沙、G = 果嶺 / 果嶺邊、B = 草的長度與割草條紋（0 = 球道 A 條、0.2 = B 條、0.5 = 長草、0.8 = 深草）
-export function realTerrainMaterial(world, colorTex, maskTex, hole) {
+// opt（各球場 / 主題的差異，render.js 給）：rock 陡坡岩石的比例、rockTint、air 遠景的空氣色、grassy [長草, 深草] 是不是草（不是就用沙石的細節）、
+//   divots 球道草皮痕、warp 草區交界的扭曲、sat [近, 遠] 彩度、voidOn / voidY / voidCol 浮島岩壁往下淡出
+export const plantLike = c => c[1] >= c[0] * 0.88 && c[1] > c[2] * 1.05;
+export function realTerrainMaterial(world, colorTex, maskTex, hole, opt = {}) {
   const R = world.real, A = R.meta.avg;
   const m = new THREE.MeshStandardMaterial({ map: colorTex, roughness: 0.9, metalness: 0, envMapIntensity: 0.32 });
   colorTex.channel = 1;
@@ -83,6 +87,10 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
       tDeepC: { value: R.deepC }, tDeepN: { value: R.deepN }, tSandC: { value: R.sandC }, tSandN: { value: R.sandN },
       uAF: { value: v3(A.fair) }, uAR: { value: v3(A.rough) }, uAD: { value: v3(A.deep) }, uAS: { value: v3(A.sand) }, uMow: { value: mow },
       uGreen: { value: new THREE.Vector4(g.u, g.v, Math.cos(g.rot + 0.4), Math.sin(g.rot + 0.4)) },
+      tRock: { value: world.tex.rockD }, uRock: { value: opt.rock ?? 0.35 }, uRockTint: { value: v3(opt.rockTint || [1.08, 0.82, 0.72]) },
+      uAir: { value: new THREE.Color(opt.air ?? 0x6b8090) }, uKind: { value: new THREE.Vector2(...(opt.grassy || [1, 1])) },
+      uDivot: { value: opt.divots === false ? 0 : 1 }, uWarp: { value: opt.warp ?? 1 }, uSat: { value: new THREE.Vector2(...(opt.sat || [0.84, 0.7])) },
+      uVoid: { value: opt.voidOn ? 1 : 0 }, uVoidY: { value: opt.voidY || 0 }, uVoidCol: { value: new THREE.Color(opt.voidCol || 0) },
       uUvM: { value: new THREE.Vector2(1 / (hole.bbox.maxU - hole.bbox.minU), -1 / (hole.bbox.maxV - hole.bbox.minV)) },
     });
     sh.vertexShader = sh.vertexShader
@@ -95,6 +103,7 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
         varying vec3 vWPos; varying vec3 vWN; varying vec2 vMaskUv;
         uniform sampler2D tMask, tFairC, tFairN, tRoughC, tRoughN, tDeepC, tDeepN, tSandC, tSandN;
         uniform vec3 uAF, uAR, uAD, uAS; uniform vec2 uMow, uUvM; uniform vec4 uGreen;
+        uniform sampler2D tRock; uniform float uRock, uDivot, uWarp, uVoid, uVoidY; uniform vec3 uRockTint, uAir, uVoidCol; uniform vec2 uKind, uSat;
         float sqw(float x){ return clamp(sin(x * 3.14159265 / 3.2) * 5.0, -1.0, 1.0); }
         vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
         float rh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -108,7 +117,7 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
         // 草長的交界不是一條直線：割草機走的邊緣有大小起伏。顏色圖與草長遮罩用扭曲過的位置取樣（果嶺、沙坑的邊不動）
         vec3 mk0 = texture2D(tMask, vMaskUv).rgb;
         vec2 warpM = (vec2(rn(wp / 3.2), rn(wp / 3.2 + 19.7)) - 0.5) * 1.6 + (vec2(rn(wp / 0.8 + 5.1), rn(wp / 0.8 + 33.3)) - 0.5) * 0.45;
-        vec2 wuv = vMaskUv + warpM * uUvM * (1.0 - mk0.g) * (1.0 - mk0.r);
+        vec2 wuv = vMaskUv + warpM * uWarp * uUvM * (1.0 - mk0.g) * (1.0 - mk0.r);
         rmk = vec3(mk0.r, mk0.g, texture2D(tMask, wuv).b);
         diffuseColor *= texture2D(map, wuv);
         float lvl = rmk.b;
@@ -121,6 +130,8 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
         vec3 cR = texture2D(tRoughC, rot2(wp, 1.3) / 2.3).rgb / uAR;
         vec3 cD = texture2D(tDeepC, rot2(wp, 2.1) / 2.8).rgb / uAD;
         vec3 cS = texture2D(tSandC, wp / 2.6).rgb / uAS;
+        // 不是草的長草區 / 深草區（雪、沙、岩地…）：改用沙石的細節
+        cR = mix(cS, cR, uKind.x); cD = mix(cS, cD, uKind.y);
         vec3 det = cF * wF + cR * wR + cD * wD;
         det *= mix(vec3(1.0), cF2, 0.5 * (1.0 - rmk.g));
         // 中距離（十幾到一百公尺）照片細節已經縮到看不見，補一層 2~3 公尺的草叢疏密，地面才不像塑膠
@@ -140,7 +151,7 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
         // 球道上打球留下的草皮痕（大約每 100 平方公尺一個）：沙色的補沙、邊緣深一點
         {
           vec2 cell = floor(wp / 1.1), fp = fract(wp / 1.1) - 0.5;
-          float on = step(0.988, rh(cell + 3.7)) * wF * (1.0 - rmk.g) * (1.0 - rmk.r) * step(lvl, 0.3);
+          float on = uDivot * step(0.988, rh(cell + 3.7)) * wF * (1.0 - rmk.g) * (1.0 - rmk.r) * step(lvl, 0.3);
           vec2 q = rot2(fp - (vec2(rh(cell), rh(cell + 1.3)) - 0.5) * 0.5, rh(cell + 2.1) * 6.28) / vec2(0.07, 0.038);
           float d = dot(q, q);
           vec3 sandFill = vec3(0.2, 0.16, 0.095) * (0.8 + 0.4 * rh(cell + 5.0));
@@ -148,7 +159,7 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
           diffuseColor.rgb *= 1.0 - on * 0.25 * smoothstep(1.4, 1.0, d) * smoothstep(0.7, 1.0, d);
         }
         // 乾一點的地方偏黃（深草最明顯，果嶺幾乎沒有）
-        float dry = smoothstep(0.55, 0.8, fbm(wp / 14.0 + 77.0)) * mix(0.12, 0.45, wD) * (1.0 - rmk.g) * (1.0 - rmk.r);
+        float dry = uKind.y * smoothstep(0.55, 0.8, fbm(wp / 14.0 + 77.0)) * mix(0.12, 0.45, wD) * (1.0 - rmk.g) * (1.0 - rmk.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.08, 0.7), dry);
         // 割草條紋：草葉倒向的方向不同，順著看較亮、逆著看較暗（真實球道的條紋就是這樣來的）
         // 交界柔和（草葉倒向是漸變的），強度也收斂：真實的條紋是看得出、但不像油漆
@@ -179,9 +190,20 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
         }
         // 照片裡的草沒有這麼鮮：整體降一點彩度，越遠降越多
         float lu = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-        diffuseColor.rgb = mix(vec3(lu), diffuseColor.rgb, mix(0.84, 0.7, smoothstep(60.0, 600.0, rDist)));
+        diffuseColor.rgb = mix(vec3(lu), diffuseColor.rgb, mix(uSat.x, uSat.y, smoothstep(60.0, 600.0, rDist)));
         // 越遠越帶一點空氣的藍灰（大氣透視），比單純的霧自然
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.5, 0.55), smoothstep(250.0, 2600.0, rDist) * 0.35);`)
+        // 陡坡露出岩石（三個方向投影的岩石照片）
+        {
+          vec3 an = abs(vWN);
+          vec3 rk = texture2D(tRock, vWPos.zy / 7.0).rgb * an.x + texture2D(tRock, vWPos.xy / 7.0).rgb * an.z + texture2D(tRock, vWPos.xz / 7.0).rgb * an.y;
+          rk /= (an.x + an.y + an.z);
+          diffuseColor.rgb = mix(diffuseColor.rgb, rk * uRockTint, smoothstep(0.42, 0.62, 1.0 - vWN.y) * uRock);
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, uAir, smoothstep(250.0, 2600.0, rDist) * 0.35);`)
+      .replace('#include <fog_fragment>', `float vk = uVoid * smoothstep(uVoidY - 1.0, uVoidY - 12.0, vWPos.y);
+        if (vk > 0.0 && vk > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uVoidCol, vk * 0.7);
+        #include <fog_fragment>`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(0.92, 0.74, rmk.g * (1.0 - rmk.r));
         roughnessFactor = mix(roughnessFactor, 0.97, rmk.r);`)
@@ -192,7 +214,7 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
           vec3 nR = texture2D(tRoughN, rot2(wp2, 1.3) / 2.3).xyz * 2.0 - 1.0;
           vec3 nD = texture2D(tDeepN, rot2(wp2, 2.1) / 2.8).xyz * 2.0 - 1.0;
           vec3 nS = texture2D(tSandN, wp2 / 2.6).xyz * 2.0 - 1.0;
-          vec3 nT = nF * rW.x + nR * rW.y + nD * rW.z;
+          vec3 nT = nF * rW.x + mix(nS, nR, uKind.x) * rW.y + mix(nS, nD, uKind.y) * rW.z;
           nT = mix(nT, nS, rmk.r);
           float ns = mix(mix(0.55, 0.3, rmk.g), 1.1, rmk.r) * smoothstep(320.0, 8.0, rDist);
           vec3 wn = normalize(vWN + (vec3(1.0, 0.0, 0.0) * nT.x + vec3(0.0, 0.0, -1.0) * nT.y) * ns);
@@ -210,8 +232,9 @@ export const realTreeType = t => REAL_TYPES.has(t.type);
 
 function billboardShader(sh, N, COLS, depthOnly) {
   sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying float vAng; varying vec3 vRightW; varying vec3 vFwdW;')
+    .replace('#include <common>', '#include <common>\nvarying float vAng; varying vec3 vRightW; varying vec3 vFwdW; attribute float aRec; varying float vRec;')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vRec = aRec;
       #ifdef USE_INSTANCING
         mat4 bbM = modelMatrix * instanceMatrix;
         vec3 camL = (inverse(bbM) * vec4(cameraPosition, 1.0)).xyz;
@@ -224,7 +247,7 @@ function billboardShader(sh, N, COLS, depthOnly) {
       #endif`);
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', `#include <common>
-      varying float vAng; varying vec3 vRightW; varying vec3 vFwdW;
+      varying float vAng; varying vec3 vRightW; varying vec3 vFwdW; varying float vRec;
       vec2 bbUv;`)
     .replace('#include <map_fragment>', `
       {
@@ -238,7 +261,11 @@ function billboardShader(sh, N, COLS, depthOnly) {
         vec2 px = vMapUv * 512.0;
         float mipL = log2(max(1.0, max(length(dFdx(px)), length(dFdy(px)))));
         tc.a = clamp(tc.a * (1.0 + 0.35 * mipL), 0.0, 1.0);
-        diffuseColor *= tc;
+        // 換色的樹（櫻花、楓紅、雪…）：葉子（偏綠的畫素）改成指定顏色 × 原本的明暗，樹幹維持原色
+        float leaf = smoothstep(-0.005, 0.02, tc.g - tc.r) * vRec;
+        float ll = dot(tc.rgb, vec3(0.3, 0.59, 0.11));
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(1.0), vRec) * tc.rgb, diffuseColor.rgb * clamp(ll * 9.0, 0.2, 1.7), leaf);
+        diffuseColor.a *= tc.a;
       }`);
   if (!depthOnly) sh.fragmentShader = sh.fragmentShader
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -253,7 +280,8 @@ function billboardShader(sh, N, COLS, depthOnly) {
       }`);
 }
 
-export function buildRealTrees(world, hole, g, list, castNear) {
+// recolor(t)：這棵樹的葉子要換成別的顏色（櫻花、楓紅、雪松…）時回傳顏色，否則 null；dark(t)：深色樹種的亮度倍率
+export function buildRealTrees(world, hole, g, list, castNear, recolor = null, dark = null) {
   const R = world.real, meta = R.meta.trees;
   const groups = { a: { near: [], far: [] }, b: { near: [], far: [] } };
   for (const t of list) {
@@ -275,7 +303,8 @@ export function buildRealTrees(world, hole, g, list, castNear) {
     for (const which of ['near', 'far']) {
       const L = groups[k][which];
       if (!L.length) continue;
-      const im = new THREE.InstancedMesh(geo, mat, L.length);
+      const geoI = geo.clone(), rec = new Float32Array(L.length);
+      const im = new THREE.InstancedMesh(geoI, mat, L.length);
       L.forEach((t, i) => {
         // 樹的高度照遊戲的設定；灌木壓扁成低矮的一叢
         const sc = (t.type === 'shrub' ? Math.max(t.h, 1.6) * 1.3 : t.h) / M.H;
@@ -284,9 +313,13 @@ export function buildRealTrees(world, hole, g, list, castNear) {
         m4.compose(p, q, s); im.setMatrixAt(i, m4);
         // 每棵樹顏色稍微不同；松樹系偏深綠
         const v = 0.86 + (t.tint || 0.5) * 0.22;
-        if (t.type === 'pine' || t.type === 'juniper') c.setRGB(v * 0.78, v * 0.9, v * 0.78); else c.setRGB(v, v * (0.98 + (t.tint || 0) * 0.05), v * 0.92);
+        const rc = recolor && recolor(t);
+        if (rc) { c.copy(rc); rec[i] = 1; }
+        else if (t.type === 'pine' || t.type === 'juniper') c.setRGB(v * 0.78, v * 0.9, v * 0.78); else c.setRGB(v, v * (0.98 + (t.tint || 0) * 0.05), v * 0.92);
+        if (!rc && dark) c.multiplyScalar(dark(t));
         im.setColorAt(i, c);
       });
+      geoI.setAttribute('aRec', new THREE.InstancedBufferAttribute(rec, 1));
       im.customDepthMaterial = depth;
       im.castShadow = which === 'near' && castNear;
       im.receiveShadow = true;
@@ -298,8 +331,8 @@ export function buildRealTrees(world, hole, g, list, castNear) {
 }
 
 // 寫實的水：深一點的綠褐色、清楚的天空倒影
-export function realWater(m) {
-  m.color.set(0x0a1d18);
+export function realWater(m, color = 0x0a1d18) {
+  m.color.set(color);
   m.roughness = 0.1;
   m.envMapIntensity = 0.32;
   m.opacity = 0.97;
@@ -399,6 +432,9 @@ export class NearGrass {
       // 球的周圍留一小圈，球陷在草裡也看得到
       if (ball && (x - ball.x) * (x - ball.x) + (z - ball.z) * (z - ball.z) < 0.09) continue;
       if (this.inner && (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2 < (this.inner * 0.6) ** 2) continue;
+      // 草的顏色跟著地面的顏色圖（各主題的球道、花田、糖果草…都對得上）；不是植物的地面（雪、沙、岩地）不長草
+      const gc = world.groundColor ? world.groundColor(x, z) : null;
+      if (gc && !gc.plant) continue;
       const sf = hole.surfaceUV(x, -z);
       let h = 0;
       // 球道 1~2 公分、果嶺邊 2~3.5 公分、長草 7~13 公分、深草 13~25 公分
@@ -413,7 +449,8 @@ export class NearGrass {
       if (this.short) s.set(wsc * 0.7, h, wsc * 0.7); else s.set(wsc * (sf === SURF_DEEP ? 1.5 : 1.2), h, wsc * (sf === SURF_DEEP ? 1.5 : 1.2));
       m4.compose(p, q, s); im.setMatrixAt(n, m4);
       const k = Math.random();
-      if (this.short) c.setRGB(0.15 + k * 0.04, 0.24 + k * 0.06, 0.09 + k * 0.03);
+      if (gc && !gc.std) { const f = this.short ? 0.8 + k * 0.25 : 0.82 + k * 0.4; c.setRGB(gc.r * f, gc.g * f, gc.b * f); }
+      else if (this.short) c.setRGB(0.15 + k * 0.04, 0.24 + k * 0.06, 0.09 + k * 0.03);
       // 顏色要和底下的地面接得上（草葉朝上、太陽直射，比地面亮很多，所以本身要給暗一點）
       else if (sf === SURF_DEEP && k < 0.2) c.setRGB(0.2 + k * 0.3, 0.21 + k * 0.2, 0.08);
       else c.setRGB(0.095 + k * 0.045, 0.165 + k * 0.06, 0.05 + k * 0.025);
@@ -459,12 +496,12 @@ export async function preloadReflector() {
   if (!ReflectorCls) ReflectorCls = (await import('three/addons/objects/Reflector.js')).Reflector;
 }
 // geo：水平的水面（x, 0, z）；回傳已經放好位置的水面
-export function reflectPond(world, geo, level, scale = 0.5) {
+export function reflectPond(world, geo, level, scale = 0.5, color = 0x0b1f1a) {
   if (!ReflectorCls) return null;
   const g2 = geo.clone();
   g2.rotateX(Math.PI / 2);            // 轉到 XY 平面（Reflector 以 +Z 為法線），網格再轉回水平
   const size = world.renderer.getDrawingBufferSize(new THREE.Vector2());
-  const r = new ReflectorCls(g2, { color: new THREE.Color(0x0b1f1a), textureWidth: Math.round(size.x * scale), textureHeight: Math.round(size.y * scale), clipBias: 0.003, shader: WaterShader, multisample: 0 });
+  const r = new ReflectorCls(g2, { color: new THREE.Color(color), textureWidth: Math.round(size.x * scale), textureHeight: Math.round(size.y * scale), clipBias: 0.003, shader: WaterShader, multisample: 0 });
   r.rotation.x = -Math.PI / 2;
   r.position.y = level + 0.05;
   r.material.uniforms.tNormal.value = world.waterNormal;

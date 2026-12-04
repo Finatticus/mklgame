@@ -982,6 +982,8 @@ export const CREATIVE_TIERS = [
   { id: 'asia', name: '亞洲巡迴賽場地' }, { id: 'amateur', name: '業餘大賽場地' }, { id: 'kft', name: 'Korn Ferry Tour 場地' }, { id: 'college', name: '大學聯賽場地' }, { id: 'junior', name: '青少年賽事場地' },
 ];
 export const CREATIVE_COURSES = DEFS.map(build);
+// 遊戲原創的九座（海邊、山地 / 林間、沙漠 / 高原各三座）：分類在非真實球場，成就與章的計算維持原樣（不算 @C）
+CREATIVE_TIERS.push({ id: 'orig', name: '原創球場（海邊・山地・沙漠）' });
 CREATIVE_TIERS.push({ id: 'dream', name: '我的夢想球場（生涯模式設計）' });
 
 // ---------- 生涯的「夢想球場」：玩家退休後設計（風格、每洞標準桿與碼數），用同一套 @C 產生器做成可以打的 3D 球場 ----------

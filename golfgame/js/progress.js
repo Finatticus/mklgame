@@ -349,7 +349,8 @@ export const TIER_NAME = { bronze: '銅', silver: '銀', gold: '金', legend: '�
 export const achById = id => ACH.find(a => a.id === id);
 
 // 球場護照：每座一般球場（分區球場算同一座）
-export const PASSPORT = COURSES.map(c => ({ id: c.id, name: c.name, oldName: c.oldName, en: c.en, group: c.group, tier: c.tier, treeKind: c.treeKind, theme: c.theme, style: c.style, nines: c.nines ? c.nines.map(n => ({ id: n.id, name: n.name })) : null }));
+const isC = x => x.group === 'creative' && !x.orig;      // @C 球場（原創的九座雖然分類在非真實球場，章與成就照一般球場算）
+export const PASSPORT = COURSES.map(c => ({ id: c.id, orig: c.orig, sub: c.sub, name: c.name, oldName: c.oldName, en: c.en, group: c.group, tier: c.tier, treeKind: c.treeKind, theme: c.theme, style: c.style, nines: c.nines ? c.nines.map(n => ({ id: n.id, name: n.name })) : null }));
 // 分區球場某一區打完幾次（舊資料只有第一次的日期，算 1 次）
 export const nineCount = (x, k) => (x && x.nineN && Number(x.nineN[k])) || (x && x.nines && x.nines[k] ? 1 : 0);
 // 印章的輪數（決定墨印 / 銅印 / 銀章 / 金章）：一般球場 = 18 洞打完幾次；分區球場 = 每一區都打完算一輪，取打最少的那一區
@@ -424,14 +425,14 @@ export function checkChallenge(levels) {
 
 export function checkCounters() {
   const c = prog().cnt;
-  c.stamps = PASSPORT.filter(x => x.group !== 'creative' && stampDone(x.id)).length;
-  c.stampsC = PASSPORT.filter(x => x.group === 'creative' && stampDone(x.id)).length;
+  c.stamps = PASSPORT.filter(x => !isC(x) && stampDone(x.id)).length;
+  c.stampsC = PASSPORT.filter(x => isC(x) && stampDone(x.id)).length;
   c.chalStars = chal().total;
   for (const a of ACH) if (a.cnt && (Number(c[a.cnt]) || 0) >= a.n) unlock(a.id);
   const has = stampDone;
   if (PASSPORT.filter(x => x.group === 'taiwan').every(x => has(x.id))) unlock('stamps_tw');
   if (PASSPORT.filter(x => x.group === 'fantasy').every(x => has(x.id))) unlock('stamps_fx');
-  if (PASSPORT.filter(x => x.group !== 'creative').every(x => has(x.id))) unlock('stamps_world');
+  if (PASSPORT.filter(x => !isC(x)).every(x => has(x.id))) unlock('stamps_world');
   if (PASSPORT.some(x => stampCount(x.id) >= 10)) unlock('stamp_max');
   if (FX_KINDS.every(k => (Number(c[k]) || 0) >= 1)) unlock('fx_all');
   save();

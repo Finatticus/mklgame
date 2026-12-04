@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { paintMaps } from './terrain.js';
+import { paintMaps, terrainPalette } from './terrain.js';
 import { makeNoise, makeRng, clamp } from './util.js';
 import { heatColor } from './hud.js';
 import { SURF } from './physics.js';
-import { isRealCourse, loadReal, realTerrainMaterial, buildRealTrees, realTreeType, realWater, NearGrass, preloadReflector, reflectPond, forestHill } from './realism.js';
+import { plantLike, isRealCourse, loadReal, realTerrainMaterial, buildRealTrees, realTreeType, realWater, NearGrass, preloadReflector, reflectPond, forestHill } from './realism.js';
 
 const BALL_R = 0.021335;
 const QUALITY = {
@@ -131,6 +131,17 @@ const THEMES = {
   storm: { fog: 0x4a525c, fogNear: 160, fogFar: 1900, sun: 0xc8d4e8, sunI: 1.5, hemi: [0x9aa8bc, 0x2a2e34, 0.7], exposure: 1.08, rock: 1, rockTint: [0.6, 0.62, 0.66], skirt: [0.3, 0.33, 0.32], water: 0x3a5068, rockCol: 0x5a5e66 },
   void: { fog: 0x2c1c50, fogNear: 320, fogFar: 2600, sun: 0xeee8ff, sunI: 2.6, hemi: [0xbfb0ff, 0x352258, 0.65], exposure: 1.05, rock: 1, rockTint: [0.6, 0.56, 0.82], skirt: null },
 };
+
+// 超真實畫面（realism.js）在各主題的做法：
+//   REAL_SKY：白天、自然景觀的主題，和一般球場一樣換成實景天空與太陽
+//   其他主題（夜晚、太空、海底、熔岩、糖果…）：保留主題自己的天空與光線，只換材質（照片地面、掃描樹、立體草、水面倒影、細陰影）
+const REAL_SKY = new Set(['tropical', 'alpine', 'salt', 'autumn', 'tulip', 'jungle', 'sakura', 'dunes', 'egypt', 'honey', 'dino', 'lavender']);
+// 水面維持主題原本的樣子（會發光的水 / 熔岩）
+const REAL_KEEP_WATER = new Set(['lava', 'neon', 'crystal', 'mushroom', 'haunt']);
+// 樹維持主題原本的造型（積木、霓虹、珊瑚）
+const REAL_KEEP_TREES = new Set(['toy', 'neon', 'reef']);
+// 長草區是花田 / 糖果草：顏色不是綠的也照樣長立體的草
+const REAL_FLOWER = new Set(['lavender', 'tulip', 'candy', 'honey', 'autumn']);
 
 export class World {
   constructor(canvas, quality = 'high') {
@@ -304,12 +315,12 @@ export class World {
     const style = hole.course.style, theme = hole.course.theme || null, th = THEMES[theme];
     const fogCol = th ? th.fog : style === 'canyon' ? 0xd9c3a8 : style === 'links' ? 0xc8d6dc : 0xc6d4d6;
     this.scene.fog = new THREE.Fog(fogCol, th ? th.fogNear : 380, th ? th.fogFar : 3200);
-    // 寫實畫面（目前只有東方）：第一次進入時下載素材；離開時把天空、光線、陰影換回原本的
+    // 超真實畫面（設定裡開）：第一次進入時下載素材；關掉或換洞時把天空、光線、陰影重新套一次
     const real = isRealCourse(hole.course);
     if (real && !this.real) this.real = await loadReal(this).catch(() => null);
-    if (!real && this.realOn) this.curTheme = undefined;
+    if (this.realOn) this.curTheme = undefined;
     this.applyTheme(theme);
-    this.setReal(real && !!this.real);
+    this.setReal(real && !!this.real, theme, fogCol);
     // 浮島：島面大約的高度（岩壁從這裡往下漸隱）
     this.voidY = theme === 'void' || (th && th.voidLike) ? Math.min(hole.heightUV(hole.tees[0].u, hole.tees[0].v), hole.heightUV(hole.green.u, hole.green.v)) - 4 : 0;
 
@@ -321,6 +332,24 @@ export class World {
     const maskTex = new THREE.CanvasTexture(maps.mask);
     this.holeTextures = [colorTex, maskTex];
     this.colorCanvas = maps.color;
+    this.groundColor = null;
+    if (this.realOn) {
+      // 立體草的顏色跟著地面：把顏色圖縮成 512 寬讀出來（一洞一次）
+      const std = !theme && style === 'parkland', flower = REAL_FLOWER.has(theme);
+      if (std) { const o = { std: true, plant: true }; this.groundColor = () => o; }
+      else {
+        const gw = 512, gh = Math.max(8, Math.round(512 * maps.color.height / maps.color.width)), cv = document.createElement('canvas');
+        cv.width = gw; cv.height = gh;
+        const cx2 = cv.getContext('2d', { willReadFrequently: true }); cx2.drawImage(maps.color, 0, 0, gw, gh);
+        const pix = cx2.getImageData(0, 0, gw, gh).data, bb = hole.bbox, o = { std: false, plant: true, r: 0, g: 0, b: 0 }, lin = x => Math.pow(x / 255, 2.2);
+        this.groundColor = (x, z) => {
+          const i = Math.min(gw - 1, Math.max(0, Math.floor((x - bb.minU) / (bb.maxU - bb.minU) * gw))), j = Math.min(gh - 1, Math.max(0, Math.floor((bb.maxV + z) / (bb.maxV - bb.minV) * gh)));
+          const k = (j * gw + i) * 4, r = pix[k], g2 = pix[k + 1], b2 = pix[k + 2];
+          o.plant = flower || plantLike([r, g2, b2]); o.r = lin(r); o.g = lin(g2); o.b = lin(b2);
+          return o;
+        };
+      }
+    }
     this.miniCanvas = maps.mini;          // 小地圖用（水是水藍色）
 
     // 精細地形網格
@@ -347,7 +376,7 @@ export class World {
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeVertexNormals();
     this.tgrid = { minU: b.minU, minV: b.minV, step, nx, nz, pos };
-    const terrain = new THREE.Mesh(geo, this.realOn ? realTerrainMaterial(this, colorTex, maskTex, hole) : this.terrainMaterial(colorTex, maskTex, style, false, theme));
+    const terrain = new THREE.Mesh(geo, this.realOn ? realTerrainMaterial(this, colorTex, maskTex, hole, this.realTerrainOpt(hole, style, theme, th)) : this.terrainMaterial(colorTex, maskTex, style, false, theme));
     terrain.receiveShadow = true;
     g.add(terrain);
     this.terrainMesh = terrain;
@@ -389,6 +418,18 @@ export class World {
     this.buildGreenGrid(hole, g);
   }
 
+  // 超真實地面的各球場差異（realism.js 的 realTerrainMaterial）
+  realTerrainOpt(hole, style, theme, th) {
+    const pal = terrainPalette(hole.course), natural = !theme || REAL_SKY.has(theme);
+    return {
+      rock: th ? th.rock : style === 'canyon' ? 1 : style === 'links' ? 0.15 : 0.35, rockTint: th ? th.rockTint : undefined,
+      air: this.airCol.clone().multiplyScalar(0.62),
+      grassy: [REAL_FLOWER.has(theme) || plantLike(pal.rough) ? 1 : 0, REAL_FLOWER.has(theme) || plantLike(pal.deep) ? 1 : 0],
+      divots: natural, warp: theme === 'neon' ? 0 : 1, sat: natural ? [0.84, 0.7] : [0.96, 0.88],
+      voidOn: theme === 'void' || (th && th.voidLike), voidY: this.voidY || 0, voidCol: th ? th.fog : 0,
+    };
+  }
+
   // 主題的天空、環境光、太陽；沒有主題就換回原本的 HDR 天空
   applyTheme(theme) {
     const th = THEMES[theme];
@@ -417,21 +458,27 @@ export class World {
   }
 
   // 寫實畫面：實景天空、從 HDR 找出來的太陽方向與顏色、AgX 色調、較細的陰影、帶空氣感的遠景
-  setReal(on) {
+  setReal(on, theme = null, fogCol = 0xc6d4d6) {
     const was = !!this.realOn;
     this.realOn = on;
     const sh = this.sun.shadow, sc = sh.camera;
+    this.realSky = on && (!theme || REAL_SKY.has(theme));
+    this.airCol = new THREE.Color(0xb4c4d2);
     if (on) {
       const R = this.real;
-      if (R.sky) this.scene.background = R.sky;
-      if (R.env) this.scene.environment = R.env;
-      if (R.sun) { this.sunDir.copy(R.sun.dir); this.sun.color.copy(R.sun.color).lerp(new THREE.Color(0xfff4e6), 0.35); }
-      this.sun.intensity = 4.2;
-      this.hemi.color.set(0xd8e6ff); this.hemi.groundColor.set(0x3e4a2a); this.hemi.intensity = 0.08;
+      this.sunDir.set(-0.45, 0.78, 0.35).normalize();
+      if (this.realSky) {
+        if (R.sky) this.scene.background = R.sky;
+        if (R.env) this.scene.environment = R.env;
+        if (R.sun) { this.sunDir.copy(R.sun.dir); this.sun.color.copy(R.sun.color).lerp(new THREE.Color(0xfff4e6), 0.35); }
+        this.sun.intensity = 4.2;
+        this.hemi.color.set(0xd8e6ff); this.hemi.groundColor.set(0x3e4a2a); this.hemi.intensity = 0.08;
+        this.renderer.toneMappingExposure = 0.9;
+        // 空氣裡的水氣：兩三百公尺外的樹林開始泛藍灰，遠近層次才出得來；主題 / 林克斯 / 峽谷帶一點自己的霧色
+        if (theme || fogCol !== 0xc6d4d6) this.airCol.lerp(new THREE.Color(fogCol), 0.5);
+        this.scene.fog = new THREE.FogExp2(this.airCol.getHex(), 0.0011);
+      } else this.airCol.set(fogCol);
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 0.9;
-      // 空氣裡的水氣：兩三百公尺外的樹林開始泛藍灰，遠近層次才出得來
-      this.scene.fog = new THREE.FogExp2(0xb4c4d2, 0.0011);
       const size = Math.min(4096, this.q.shadow * 2);
       if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); if (sh.map) { sh.map.dispose(); sh.map = null; } }
       sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.updateProjectionMatrix();
@@ -1006,6 +1053,10 @@ export class World {
     });
   }
 
+  realWaterColor(theme) {
+    const th = THEMES[theme];
+    return th && th.water ? new THREE.Color(th.water).multiplyScalar(0.3).lerp(new THREE.Color(0x0a1d18), 0.35).getHex() : 0x0a1d18;
+  }
   // 主題的水面：叢林 = 綠松石潟湖、熔岩 = 會流動發光的熔岩（規則仍是水障礙）
   hazardMaterial() {
     const theme = this.hole && this.hole.course.theme;
@@ -1015,7 +1066,8 @@ export class World {
         normalMap: this.waterNormal, normalScale: new THREE.Vector2(0.6, 0.6) });
     }
     const m = this.waterMaterial();
-    if (this.realOn) return realWater(m);
+    // 超真實畫面：深色、平靜、會映出天空的水；顏色帶一點主題原本的水色（會發光的水維持主題原樣）
+    if (this.realOn && !REAL_KEEP_WATER.has(theme)) return realWater(m, this.realWaterColor(theme));
     if (THEMES[theme] && THEMES[theme].water && !['jungle', 'mushroom', 'frost'].includes(theme)) { m.color.set(THEMES[theme].water); m.envMapIntensity = 0.6; }
     if (theme === 'tropical' || theme === 'salt') { m.opacity = 0.9; m.envMapIntensity = 0.7; }
     if (theme === 'candy') { m.opacity = 1; m.roughness = 0.28; m.envMapIntensity = 0.35; }
@@ -1124,7 +1176,7 @@ export class World {
     if (conf.hills) for (let i = 0; i < conf.hills; i++) {
       const [u, v] = at(rng() * 360, 1500 + rng() * 900);
       // 寫實畫面：起伏的樹林山（realism.js）；其他球場照舊是平滑的綠色山丘
-      const fh = this.realOn ? forestHill() : null;
+      const fh = this.realOn && !hole.course.theme ? forestHill() : null;
       const m = fh ? new THREE.Mesh(fh.geo, fh.mat) : new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.27, 0.35, 0.22 + rng() * 0.06), roughness: 1 }));
       if (fh) m.rotation.y = rng() * 6.28;
       m.scale.set(300 + rng() * 300, 90 + rng() * 120, 260 + rng() * 260); m.position.set(u, gy(u, v) - 10, -v); g.add(m);
@@ -1453,10 +1505,10 @@ export class World {
     // 寫實畫面：最大的水池（高畫質再加第二大的）用真的倒影；手機只給一個、解析度低一點
     const mob = window.matchMedia && matchMedia('(pointer: coarse)').matches;
     const big = hole.waters.filter(w => w.kind === 'pond' && !w.sea).map(w => [w, w.cells ? w.cells.length : w.rx * w.ry * 4]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    const reflectSet = new Set(this.realOn ? big.slice(0, mob || this.q !== QUALITY.high ? 1 : 2) : []);
+    const reflectSet = new Set(this.realOn && !REAL_KEEP_WATER.has(hole.course.theme) ? big.slice(0, mob || this.q !== QUALITY.high ? 1 : 2) : []);
     const addPond = (geo, w, mat) => {
       if (reflectSet.has(w)) {
-        const r = reflectPond(this, geo, w.level, mob ? 0.35 : 0.5);
+        const r = reflectPond(this, geo, w.level, mob ? 0.35 : 0.5, this.realWaterColor(hole.course.theme));
         if (r) { g.add(r); this.reflectors.push(r); return; }
       }
       const m = new THREE.Mesh(geo, mat);
@@ -1645,7 +1697,8 @@ export class World {
     const BIG = { karst: 1, volcano: 1, isle: 1, bigshroom: 1, iceberg: 1, peak: 1, mesa: 1, tower: 1, pyramid: 1, windmill: 1, dome: 1, bone: 1, hive: 1, castle: 1 };     // 遠景的大型地標一定畫
     for (const t of hole.scenery) if (BIG[t.type] || rng() < keep * this.q.far + 0.15) all.push({ ...t, y: t.fy ?? hole.heightUV(t.uv[0], t.uv[1]), near: false });
     // 寫實畫面：一般的樹改用掃描樹的替身圖，其他（岩石等）照舊
-    if (this.realOn) { buildRealTrees(this, hole, g, all.filter(realTreeType), true); all = all.filter(t => !realTreeType(t)); }
+    const realTrees = this.realOn && !REAL_KEEP_TREES.has(hole.course.theme) ? all.filter(t => realTreeType(t) && !t.toy && !t.neon && !t.anemone) : [];
+    if (realTrees.length) { const rs = new Set(realTrees); all = all.filter(t => !rs.has(t)); }
     const groups = {};
     const add = (k, t) => (groups[k] = groups[k] || []).push(t);
     for (const t of all) {
@@ -1703,6 +1756,16 @@ export class World {
       if (t.type === 'juniper') return c.setHSL(0.22, 0.2, 0.17 + t.tint * 0.05);
       return c.setHSL(0.24 + t.tint * 0.06, 0.38 + t.tint * 0.12, 0.25 + t.tint * 0.07);
     };
+    if (realTrees.length) {
+      // 掃描樹換色：葉子不是綠色的樹種（櫻花、楓紅、杜鵑、雪松…）用原本的樹冠顏色；深色樹種調暗
+      const recolor = t => {
+        if (t.type === 'pine') return t.snow ? new THREE.Color().setHSL(0.58, 0.12, 0.8) : null;
+        if (t.candy || t.autumn || t.sakura || t.night || t.honey || t.azalea || t.dogwood || t.wire || t.heather || t.birch || t.type === 'maple' || (t.gorse && t.tint < 0.3)) return canopyColor(t).clone();
+        return null;
+      };
+      const dark = t => (t.swamp || t.mcyp || t.jpine || t.liveoak || t.cypress || t.fir || t.gorse ? 0.7 : t.olive || t.euc || t.palo ? 0.95 : 1);
+      buildRealTrees(this, hole, g, realTrees, true, recolor, dark);
+    }
     for (const sfx of ['N', 'F']) {
       make(G.broad, leafMat, groups['canopy' + sfx], (t, P, S) => {
         const lowCanopy = t.type === 'shrub' || t.type === 'juniper';
