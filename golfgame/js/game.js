@@ -1037,7 +1037,7 @@ export class Game {
     this.swingAnim = true;
     p.golfer.swing(() => { this.swingAnim = false; startFlight(); });
     // 揮桿的破風聲：算好幾秒後擊球，讓聲音最大的地方落在擊球前
-    if (!club.putter) {
+    if (!club.putter && club.icon !== 'driver') {      // 開球木桿不放破風聲（疊在金屬殼的擊球聲前面聽起來怪）
       const g = p.golfer, sw = g.swinging, lead = g.anim && g.anim.down ? g.anim.down : sw && g.calib && g.calib[sw.k] && g.actions ? g.calib[sw.k].impact - g.actions[sw.k].time : 0.25;
       sfx.playWhoosh(clamp(lead, 0, 1.5), clamp(msg.input.power, 0.3, 1) * (club.chipper ? 0.4 : 1));
     }
