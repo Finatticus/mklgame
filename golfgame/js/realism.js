@@ -82,6 +82,7 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
       tMask: { value: maskTex }, tFairC: { value: R.fairC }, tFairN: { value: R.fairN }, tRoughC: { value: R.roughC }, tRoughN: { value: R.roughN },
       tDeepC: { value: R.deepC }, tDeepN: { value: R.deepN }, tSandC: { value: R.sandC }, tSandN: { value: R.sandN },
       uAF: { value: v3(A.fair) }, uAR: { value: v3(A.rough) }, uAD: { value: v3(A.deep) }, uAS: { value: v3(A.sand) }, uMow: { value: mow },
+      uUvM: { value: new THREE.Vector2(1 / (hole.bbox.maxU - hole.bbox.minU), -1 / (hole.bbox.maxV - hole.bbox.minV)) },
     });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWN; varying vec2 vMaskUv;')
@@ -92,17 +93,22 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
       .replace('#include <common>', `#include <common>
         varying vec3 vWPos; varying vec3 vWN; varying vec2 vMaskUv;
         uniform sampler2D tMask, tFairC, tFairN, tRoughC, tRoughN, tDeepC, tDeepN, tSandC, tSandN;
-        uniform vec3 uAF, uAR, uAD, uAS; uniform vec2 uMow;
+        uniform vec3 uAF, uAR, uAD, uAS; uniform vec2 uMow, uUvM;
         vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
         float rh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(rh(i), rh(i + vec2(1.0, 0.0)), f.x), mix(rh(i + vec2(0.0, 1.0)), rh(i + vec2(1.0, 1.0)), f.x), f.y); }
         float fbm(vec2 p){ return rn(p) * 0.5 + rn(p * 2.03 + 7.1) * 0.25 + rn(p * 4.1 + 3.3) * 0.125 + rn(p * 8.3 + 1.7) * 0.0625; }
         vec3 rmk; float rDist; vec3 rW;`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        rmk = texture2D(tMask, vMaskUv).rgb;
+      .replace('#include <map_fragment>', `
         rDist = length(vWPos - cameraPosition);
         vec2 wp = vWPos.xz;
+        // 草長的交界不是一條直線：割草機走的邊緣有大小起伏。顏色圖與草長遮罩用扭曲過的位置取樣（果嶺、沙坑的邊不動）
+        vec3 mk0 = texture2D(tMask, vMaskUv).rgb;
+        vec2 warpM = (vec2(rn(wp / 3.2), rn(wp / 3.2 + 19.7)) - 0.5) * 1.6 + (vec2(rn(wp / 0.8 + 5.1), rn(wp / 0.8 + 33.3)) - 0.5) * 0.45;
+        vec2 wuv = vMaskUv + warpM * uUvM * (1.0 - mk0.g) * (1.0 - mk0.r);
+        rmk = vec3(mk0.r, mk0.g, texture2D(tMask, wuv).b);
+        diffuseColor *= texture2D(map, wuv);
         float lvl = rmk.b;
         float wF = 1.0 - smoothstep(0.3, 0.42, lvl), wD = smoothstep(0.62, 0.74, lvl), wR = clamp(1.0 - wF - wD, 0.0, 1.0);
         rW = vec3(wF, wR, wD);
@@ -114,7 +120,9 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
         vec3 cD = texture2D(tDeepC, rot2(wp, 2.1) / 2.8).rgb / uAD;
         vec3 cS = texture2D(tSandC, wp / 2.6).rgb / uAS;
         vec3 det = cF * wF + cR * wR + cD * wD;
-        det *= mix(vec3(1.0), cF2, 0.3 * (1.0 - rmk.g));
+        det *= mix(vec3(1.0), cF2, 0.5 * (1.0 - rmk.g));
+        // 中距離（十幾到一百公尺）照片細節已經縮到看不見，補一層 2~3 公尺的草叢疏密，地面才不像塑膠
+        det *= 1.0 + (rn(rot2(wp, 0.4) / 2.6 + 61.0) - 0.5) * 0.16 * smoothstep(6.0, 30.0, rDist) * (1.0 - rmk.g * 0.7) * (1.0 - rmk.r);
         det = mix(det, cS, rmk.r);
         float rNear = smoothstep(450.0, 20.0, rDist);
         // 近處把照片的明暗對比放大一點（草葉的細節），遠處維持原樣
@@ -141,11 +149,15 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
         float dry = smoothstep(0.55, 0.8, fbm(wp / 14.0 + 77.0)) * mix(0.12, 0.45, wD) * (1.0 - rmk.g) * (1.0 - rmk.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.08, 0.7), dry);
         // 割草條紋：草葉倒向的方向不同，順著看較亮、逆著看較暗（真實球道的條紋就是這樣來的）
-        float sgn = lvl > 0.1 && lvl < 0.3 ? 1.0 : -1.0;
+        // 交界柔和（草葉倒向是漸變的），強度也收斂：真實的條紋是看得出、但不像油漆
+        float sgn = mix(-1.0, 1.0, smoothstep(0.05, 0.15, lvl)) * (1.0 - smoothstep(0.24, 0.3, lvl)) - smoothstep(0.24, 0.3, lvl);
         float isMow = (1.0 - smoothstep(0.3, 0.4, lvl)) * (1.0 - rmk.r);
         vec3 vd = normalize(vWPos - cameraPosition);
         float vdot = dot(normalize(vd.xz + 1e-5), uMow);
-        diffuseColor.rgb *= 1.0 + 0.16 * sgn * vdot * isMow * smoothstep(700.0, 25.0, rDist);
+        diffuseColor.rgb *= 1.0 + 0.095 * sgn * (0.35 + 0.65 * abs(vdot)) * sign(vdot) * isMow * smoothstep(700.0, 25.0, rDist) * (0.85 + 0.3 * mid);
+        // 照片裡的草沒有這麼鮮：整體降一點彩度，越遠降越多
+        float lu = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+        diffuseColor.rgb = mix(vec3(lu), diffuseColor.rgb, mix(0.84, 0.7, smoothstep(60.0, 600.0, rDist)));
         // 越遠越帶一點空氣的藍灰（大氣透視），比單純的霧自然
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.5, 0.55), smoothstep(250.0, 2600.0, rDist) * 0.35);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -306,7 +318,7 @@ export class NearGrass {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     geo.setIndex(idx);
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, side: THREE.DoubleSide, envMapIntensity: opts.short ? 0.25 : 0.4 });
-    this.u = { uSun: { value: world.sunDir.clone() }, uTime: { value: 0 }, uWind: { value: new THREE.Vector2() }, uR: { value: radius }, uTip: { value: new THREE.Vector2(...(opts.short ? [0.7, 0.95] : [0.6, 1.02])) } };
+    this.u = { uSun: { value: world.sunDir.clone() }, uTime: { value: 0 }, uWind: { value: new THREE.Vector2() }, uR: { value: radius }, uTip: { value: new THREE.Vector2(...(opts.short ? [0.66, 0.86] : [0.56, 0.9])) } };
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, this.u);
       sh.vertexShader = sh.vertexShader
@@ -451,8 +463,11 @@ export function forestHill() {
     geo.userData.shared = true;
     hillGeo = geo;
   }
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.25 });
+  // 遠山自己處理空氣感（場景的霧到一兩公里外會整片泛白，像紙板）：只淡淡蓋一層藍灰，還看得出是樹林
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.25, fog: false });
   mat.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.56, 0.64, 0.72), clamp(length(vHW - cameraPosition) / 3000.0, 0.0, 1.0) * 0.38);`);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHW;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvHW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>

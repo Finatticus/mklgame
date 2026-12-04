@@ -424,7 +424,8 @@ export class World {
       this.hemi.color.set(0xd8e6ff); this.hemi.groundColor.set(0x3e4a2a); this.hemi.intensity = 0.08;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 0.9;
-      this.scene.fog = new THREE.FogExp2(0xbcccd8, 0.0003);
+      // 空氣裡的水氣：兩三百公尺外的樹林開始泛藍灰，遠近層次才出得來
+      this.scene.fog = new THREE.FogExp2(0xb4c4d2, 0.0011);
       const size = Math.min(4096, this.q.shadow * 2);
       if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); if (sh.map) { sh.map.dispose(); sh.map = null; } }
       sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.updateProjectionMatrix();
@@ -2247,7 +2248,8 @@ export class World {
     const ws = windVec ? Math.hypot(windVec[0], windVec[1]) : 0;
     const strength = clamp(ws / 6.7, 0, 1);            // 6.7 m/s ≈ 15 mph
     const count = Math.round(strength * N);
-    this.streaks.visible = count > 0 && !!this.hole;
+    // 寫實畫面不畫風線（真實世界看不到風，白線在天空前面像下雨）；風向看畫面上的風向標
+    this.streaks.visible = count > 0 && !!this.hole && !this.realOn;
     if (!this.streaks.visible) return;
     // 寫實畫面：風線只留一點點（看得出風向就好）
     this.streaks.material.opacity = this.realOn ? 0.04 + 0.08 * strength : 0.12 + 0.28 * strength;
