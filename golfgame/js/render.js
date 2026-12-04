@@ -373,7 +373,7 @@ export class World {
     //   手機（觸控螢幕）草叢減半
     const gN = this.q.grass * (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 0.5 : 1);
     this.camera.layers.enable(1);
-    this.nearGrass = this.realOn && gN ? [new NearGrass(this, hole, g, Math.round(gN)), new NearGrass(this, hole, g, Math.round(gN * 0.45), { radius: 6.5, short: true })] : null;
+    this.nearGrass = this.realOn && gN ? [new NearGrass(this, hole, g, Math.round(gN)), new NearGrass(this, hole, g, Math.round(gN * 0.7), { radius: 6.5, short: true })] : null;
     this.buildLandmarks(hole, g);
     this.buildFalls(hole, g);
     this.buildOsmScene(hole, g);

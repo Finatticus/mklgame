@@ -82,6 +82,7 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
       tMask: { value: maskTex }, tFairC: { value: R.fairC }, tFairN: { value: R.fairN }, tRoughC: { value: R.roughC }, tRoughN: { value: R.roughN },
       tDeepC: { value: R.deepC }, tDeepN: { value: R.deepN }, tSandC: { value: R.sandC }, tSandN: { value: R.sandN },
       uAF: { value: v3(A.fair) }, uAR: { value: v3(A.rough) }, uAD: { value: v3(A.deep) }, uAS: { value: v3(A.sand) }, uMow: { value: mow },
+      uGreen: { value: new THREE.Vector4(g.u, g.v, Math.cos(g.rot + 0.4), Math.sin(g.rot + 0.4)) },
       uUvM: { value: new THREE.Vector2(1 / (hole.bbox.maxU - hole.bbox.minU), -1 / (hole.bbox.maxV - hole.bbox.minV)) },
     });
     sh.vertexShader = sh.vertexShader
@@ -93,7 +94,8 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
       .replace('#include <common>', `#include <common>
         varying vec3 vWPos; varying vec3 vWN; varying vec2 vMaskUv;
         uniform sampler2D tMask, tFairC, tFairN, tRoughC, tRoughN, tDeepC, tDeepN, tSandC, tSandN;
-        uniform vec3 uAF, uAR, uAD, uAS; uniform vec2 uMow, uUvM;
+        uniform vec3 uAF, uAR, uAD, uAS; uniform vec2 uMow, uUvM; uniform vec4 uGreen;
+        float sqw(float x){ return clamp(sin(x * 3.14159265 / 3.2) * 5.0, -1.0, 1.0); }
         vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
         float rh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -151,10 +153,30 @@ export function realTerrainMaterial(world, colorTex, maskTex, hole) {
         // 割草條紋：草葉倒向的方向不同，順著看較亮、逆著看較暗（真實球道的條紋就是這樣來的）
         // 交界柔和（草葉倒向是漸變的），強度也收斂：真實的條紋是看得出、但不像油漆
         float sgn = mix(-1.0, 1.0, smoothstep(0.05, 0.15, lvl)) * (1.0 - smoothstep(0.24, 0.3, lvl)) - smoothstep(0.24, 0.3, lvl);
-        float isMow = (1.0 - smoothstep(0.3, 0.4, lvl)) * (1.0 - rmk.r);
+        float isGreen = rmk.g * (1.0 - smoothstep(0.3, 0.36, lvl)) * (1.0 - rmk.r);
+        float isMow = (1.0 - smoothstep(0.3, 0.4, lvl)) * (1.0 - rmk.r) * (1.0 - isGreen);
         vec3 vd = normalize(vWPos - cameraPosition);
         float vdot = dot(normalize(vd.xz + 1e-5), uMow);
         diffuseColor.rgb *= 1.0 + 0.095 * sgn * (0.35 + 0.65 * abs(vdot)) * sign(vdot) * isMow * smoothstep(700.0, 25.0, rDist) * (0.85 + 0.3 * mid);
+        // 細紋：草葉一根一根的顆粒（6 公分、2 公分兩層）。只在畫素夠細時才加，遠處自動淡掉，不會閃
+        {
+          float fw = length(fwidth(wp));
+          float gr1 = (rn(rot2(wp, 0.9) / 0.06) - 0.5) * (1.0 - smoothstep(0.015, 0.05, fw));
+          float gr2 = (rn(rot2(wp, 2.3) / 0.022 + 7.0) - 0.5) * (1.0 - smoothstep(0.006, 0.02, fw));
+          float shortK = (1.0 - rmk.r) * (wF + isGreen * 0.3);
+          diffuseColor.rgb *= 1.0 + (gr1 * 0.16 + gr2 * 0.14) * shortK;
+        }
+        // 果嶺：兩個方向交錯割（棋盤格），每一條順著看亮、逆著看暗；加一點大片的深淺與斜看時的光澤
+        if (isGreen > 0.0) {
+          vec2 gq = vec2(wp.x - uGreen.x, -wp.y - uGreen.y);
+          float lu = gq.x * uGreen.z - gq.y * uGreen.w, lw = gq.x * uGreen.w + gq.y * uGreen.z;
+          vec2 a1 = vec2(uGreen.z, uGreen.w), a2 = vec2(uGreen.w, -uGreen.z);
+          vec2 vdn = normalize(vd.xz + 1e-5);
+          float st = sqw(lu) * dot(vdn, a1) * 0.6 + sqw(lw) * dot(vdn, a2) * 0.6;
+          float gk = isGreen * smoothstep(260.0, 8.0, rDist);
+          diffuseColor.rgb *= 1.0 + gk * (0.11 * st + (fbm(wp / 4.5 + 91.0) - 0.47) * 0.09);
+          diffuseColor.rgb *= 1.0 + isGreen * 0.1 * pow(1.0 - abs(vd.y), 5.0);
+        }
         // 照片裡的草沒有這麼鮮：整體降一點彩度，越遠降越多
         float lu = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
         diffuseColor.rgb = mix(vec3(lu), diffuseColor.rgb, mix(0.84, 0.7, smoothstep(60.0, 600.0, rDist)));
@@ -296,14 +318,17 @@ export class NearGrass {
     this.world = world; this.hole = hole; this.R = radius; this.count = count; this.short = !!opts.short;
     const pos = [], hgt = [], idx = [];
     let base = 0;
-    for (let b = 0; b < 8; b++) {
-      const a = b / 8 * Math.PI * 2 + Math.random() * 0.8, off = 0.02 + Math.random() * 0.07;
+    // 長草一叢 12 片、散得開、往外彎（像真的長草被風吹、被自己重量壓彎）；短草一叢 6 片、細、直
+    const NB = opts.short ? 6 : 12;
+    for (let b = 0; b < NB; b++) {
+      const a = b / NB * Math.PI * 2 + Math.random() * 0.8, off = opts.short ? 0.015 + Math.random() * 0.05 : 0.02 + Math.random() * 0.11;
       const ox = Math.cos(a) * off, oz = Math.sin(a) * off, fa = a + Math.PI / 2 + (Math.random() - 0.5);
-      const fx = Math.cos(fa), fz = Math.sin(fa), lean = (Math.random() - 0.5) * 0.35, lean2 = (Math.random() - 0.5) * 0.35;
-      const hs = 0.7 + Math.random() * 0.3;
+      const bend = opts.short ? 0.35 : 0.9;
+      const fx = Math.cos(fa), fz = Math.sin(fa), lean = (Math.random() - 0.5) * bend + Math.cos(a) * bend * 0.4, lean2 = (Math.random() - 0.5) * bend + Math.sin(a) * bend * 0.4;
+      const hs = 0.6 + Math.random() * 0.4;
       const segs = [0, 0.35, 0.7, 1];
       segs.forEach((h, k) => {
-        const w = 0.0045 * (1 - h * 0.9);
+        const w = (opts.short ? 0.0032 : 0.0042) * (1 - h * 0.9);
         const lx = ox + lean * h * h * 0.25, lz = oz + lean2 * h * h * 0.25;
         if (k < 3) { pos.push(lx - fx * w, h * hs, lz - fz * w, lx + fx * w, h * hs, lz + fz * w); hgt.push(h, h); }
         else { pos.push(lx, h * hs, lz); hgt.push(h); }
@@ -340,7 +365,7 @@ export class NearGrass {
         .replace('#include <color_fragment>', `#include <color_fragment>
           diffuseColor.rgb *= mix(uTip.x, uTip.y, vH);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, 1.25, 0.6) * vGlow * 0.9;`);
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, 1.25, 0.6) * vGlow * 0.6;`);
     };
     const im = this.mesh = new THREE.InstancedMesh(geo, mat, count);
     im.frustumCulled = false;
@@ -366,26 +391,29 @@ export class NearGrass {
     let n = 0;
     const ball = world.ball && world.ball.position;
     for (let i = 0; i < this.count; i++) {
-      const a = Math.random() * Math.PI * 2, r = R * Math.sqrt(Math.random());
+      // 越近越密（每平方公尺的數量大約和距離成反比）：畫面上近處的草才不會稀稀落落，遠處本來就看不清楚
+      const a = Math.random() * Math.PI * 2, r = R * Math.pow(Math.random(), 0.8);
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       // 球的周圍留一小圈，球陷在草裡也看得到
       if (ball && (x - ball.x) * (x - ball.x) + (z - ball.z) * (z - ball.z) < 0.09) continue;
       const sf = hole.surfaceUV(x, -z);
       let h = 0;
-      if (this.short) h = sf === SURF_FAIRWAY || sf === SURF_TEE ? 0.012 + Math.random() * 0.016 : sf === SURF_FRINGE ? 0.02 + Math.random() * 0.02 : 0;
-      else if (sf === SURF_ROUGH) h = 0.045 + Math.random() * 0.05;
-      else if (sf === SURF_DEEP) h = 0.08 + Math.random() * 0.09;
+      // 球道 1~2 公分、果嶺邊 2~3.5 公分、長草 7~13 公分、深草 13~25 公分
+      if (this.short) h = sf === SURF_FAIRWAY || sf === SURF_TEE ? 0.01 + Math.random() * 0.012 : sf === SURF_FRINGE ? 0.02 + Math.random() * 0.015 : 0;
+      else if (sf === SURF_ROUGH) h = 0.07 + Math.random() * 0.06;
+      else if (sf === SURF_DEEP) h = 0.13 + Math.random() * 0.12;
       else if (sf === SURF_FRINGE) h = Math.random() < 0.35 ? 0.035 + Math.random() * 0.02 : 0;
       if (!h) continue;
       p.set(x, world.meshHeight(x, z) - 0.005, z);
       q.setFromAxisAngle(up, Math.random() * Math.PI * 2);
       const wsc = 0.8 + Math.random() * 0.6;
-      if (this.short) s.set(wsc * 0.55, h, wsc * 0.55); else s.set(wsc, h, wsc);
+      if (this.short) s.set(wsc * 0.7, h, wsc * 0.7); else s.set(wsc * (sf === SURF_DEEP ? 1.5 : 1.2), h, wsc * (sf === SURF_DEEP ? 1.5 : 1.2));
       m4.compose(p, q, s); im.setMatrixAt(n, m4);
       const k = Math.random();
-      if (this.short) c.setRGB(0.17 + k * 0.05, 0.27 + k * 0.07, 0.1 + k * 0.03);
-      else if (sf === SURF_DEEP && k < 0.22) c.setRGB(0.36 + k * 0.4, 0.4 + k * 0.3, 0.17);
-      else c.setRGB(0.2 + k * 0.08, 0.32 + k * 0.09, 0.12 + k * 0.04);
+      if (this.short) c.setRGB(0.15 + k * 0.04, 0.24 + k * 0.06, 0.09 + k * 0.03);
+      // 顏色要和底下的地面接得上（草葉朝上、太陽直射，比地面亮很多，所以本身要給暗一點）
+      else if (sf === SURF_DEEP && k < 0.2) c.setRGB(0.2 + k * 0.3, 0.21 + k * 0.2, 0.08);
+      else c.setRGB(0.095 + k * 0.045, 0.165 + k * 0.06, 0.05 + k * 0.025);
       im.setColorAt(n, c);
       n++;
     }

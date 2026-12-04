@@ -1723,7 +1723,7 @@ export function paintMaps(hole, opts = {}) {
           c = (Math.floor(lu / 3.2) + Math.floor(lw / 3.2)) % 2 ? pal.green : pal.green2;
           break;
         }
-        case SURF.FRINGE: c = pal.fringe; break;
+        case SURF.FRINGE: c = pal.fringe; lv = real ? 100 : 0; break;
         case SURF.TEE: c = real ? pal.tee : (Math.floor(v / 2.5) % 2) ? pal.tee : pal.fair2; lv = real && Math.floor(v / 2.5) % 2 ? 50 : 0; break;
         case SURF.ROUGH: c = pal.rough; lv = 130; break;
         case SURF.DEEP: c = pal.deep; lv = 200; break;
