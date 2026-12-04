@@ -9,6 +9,7 @@ let ctx = null;
 let enabled = true;
 let master = null, verb = null, verbIn = null, ambBus = null;
 const BASE = new URL('../assets/audio/', import.meta.url).href;
+const REV = '?r=2';      // 音檔在手機裡是永久快取（sw.js 的 assets 快取）：sfx.wav / fx.mp3 / map.json 內容有改就把這個數字加 1，才會重新下載
 
 function ac() {
   if (!ctx) {
@@ -34,11 +35,11 @@ export const unlockAudio = () => { const c = ac(); if (c) { if (enabled) { loadB
 // ---------- 音檔 ----------
 let bank = null, bankP = null;
 const decode = (c, ab) => new Promise((ok, no) => { const p = c.decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); });
-const fetchBuf = (c, f) => fetch(BASE + f).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).then(ab => decode(c, ab));
+const fetchBuf = (c, f) => fetch(BASE + f + (f.startsWith('amb-') ? '' : REV)).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).then(ab => decode(c, ab));
 function loadBank() {
   if (bankP || !ctx) return bankP;
   const c = ctx;
-  bankP = Promise.all([fetch(BASE + 'map.json').then(r => r.json()), fetchBuf(c, 'sfx.wav'), fetchBuf(c, 'fx.mp3').catch(() => null)])
+  bankP = Promise.all([fetch(BASE + 'map.json' + REV).then(r => r.json()), fetchBuf(c, 'sfx.wav'), fetchBuf(c, 'fx.mp3').catch(() => null)])
     .then(([map, sfx, fx]) => { bank = { map, sfx, fx }; })
     .catch(() => { bankP = null; });      // 下載失敗（離線）：下次再試，這段時間用合成音
   return bankP;
@@ -439,7 +440,7 @@ export function playLeaves() {
 }
 export function playSplash() { if (enabled && ac() && !smp(pick('splash', ['splash1', 'splash2']), { gain: 0.9, rate: rnd(0.95, 1.05) })) synSplash(); }
 export function playSizzle() { if (enabled && ac() && !smp('sizzle', { gain: 0.9 })) synSizzle(); }
-export function playCup() { if (enabled && ac() && !smp('cup', { gain: 0.9, rate: rnd(0.97, 1.03) })) synCup(); }
+export function playCup() { if (enabled && ac() && !smp('cup', { gain: 0.6, rate: rnd(0.97, 1.03) })) synCup(); }
 export function playLip() { if (enabled && ac() && !smp('lip', { gain: 0.9, rate: rnd(0.95, 1.05) })) synLip(); }
 // 奇幻機關：魔法類用真的鈴聲 / 魔法音效錄音，彈跳、噴發這些卡通感的機關維持合成音
 export function playSpecial(kind) {
