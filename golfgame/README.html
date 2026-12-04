@@ -48,7 +48,7 @@ footer { text-align:center; color:var(--muted); font-size:12px; padding:50px 0 6
 <body>
 <header><div class="wrap">
   <div class="wm">DIXEN GOLF</div>
-  <p>說明文件 · 第一版（修訂 120）· 2026-12-04<br>上半部：遊玩方式與內容　下半部：程式邏輯、物理公式與機率</p>
+  <p>說明文件 · 第一版（修訂 121）· 2026-12-04<br>上半部：遊玩方式與內容　下半部：程式邏輯、物理公式與機率</p>
 </div></header>
 
 <nav class="toc"><div class="wrap">
@@ -340,6 +340,21 @@ footer { text-align:center; color:var(--muted); font-size:12px; padding:50px 0 6
   <li><b>測試</b>：用模擬的試算表跑實際的 <code>Code.gs</code>：搬家（自己的 3 場搬過來、別人的留在原頁）、更新、新增、刪除實際下場、存 8 場遊戲回合、存 10 萬字的生涯統計再讀回來，位置和內容都正確，左邊的遊戲回合沒有被動到。</li>
   <li><b>GAS 要重新部署</b>；畫面端沒有改。</li>
 </ul>
+<h3>Driver 可以選 9° 桿面（修訂 121，版本 v127）</h3>
+<p>選桿視窗最上面多了「Driver 桿面角度」：10.5°（預設）或 9°。選了會記在這台裝置上，距離表馬上重算。</p>
+<table><tr><th></th><th>擊球效率</th><th>發射角</th><th>後旋</th><th>桿面誤差轉側旋</th></tr>
+<tr><td>10.5°</td><td>1.48</td><td>13.2°</td><td>2700 rpm</td><td>× 1</td></tr>
+<tr><td>9°</td><td>1.495</td><td>12.1°</td><td>2450 rpm</td><td>× 1.08</td></tr></table>
+<p>物理引擎沒有另外寫規則，只是把這幾個數字丟進原本的飛行模擬。實際跑出來（力量 50 與 100、球道硬度 1、風 7 m/s 約 16 mph）：</p>
+<ul>
+  <li>無風：Carry 少 5 碼左右，落地後多滾一點，Total 少 1～3 碼。</li>
+  <li>逆風：Total 多 2～4 碼（後旋少，球不會被風頂高）。</li>
+  <li>順風：Total 少 6～8 碼（球飛得低，吃不到順風）。</li>
+  <li>側風：少偏 4～5 碼。</li>
+  <li>桿面沒對正時，旋轉軸多歪 8%，球比較容易彎出去。</li>
+</ul>
+<p>改到的檔案：<code>js/clubs.js</code>、<code>js/physics.js</code>、<code>js/hud.js</code>、<code>js/game.js</code>、<code>index.html</code>、<code>css/style.css</code>。連線對戰時每個人用自己裝置上的設定擊球。</p>
+
 <h3>破風聲改得自然一點（修訂 120，版本 v126）</h3>
 <p>破風聲不再整段錄音直接播放：音量由小漸大、音色由悶變亮（低通 700 Hz 掃到 2600～5200 Hz），最大的地方落在擊球那一瞬間，之後約 0.15～0.2 秒收掉；播放速度放慢到 0.72～0.82 倍，聲音比較低、比較像空氣聲。不加殘響。Driver 開球仍然不播。</p>
 

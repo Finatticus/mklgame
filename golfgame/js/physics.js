@@ -331,7 +331,7 @@ export function makeLaunch(input, ctx) {
   const faceErr = n() * d.faceSigma * dirSig * pm * lieSig * (shortGame ? d.chipFace : 1);
   const intended = clamp(input.curve, -1, 1) * 30;                 // 出桿方向決定的旋轉軸（度），Draw/Fade 2~8°、Hook/Slice 12~28°
   const shaped = intended * (1 + n() * d.shapeSigma * dirSig * pm);
-  const axisDeg = shaped + faceErr * 1.5;
+  const axisDeg = shaped + faceErr * 1.5 * (club.axisMul || 1);
   // 起飛方向：桿面誤差的 75%；小曲球會先往反方向開出去再彎回來，大曲球（Hook/Slice）只補 8° 份量，所以會彎出目標線
   const yaw = input.aimYaw + rad(faceErr * 0.75 - Math.sign(shaped) * Math.min(Math.abs(shaped), 8) * 0.36);
 

@@ -20,6 +20,17 @@ export const CLUBS = [
   { id: 'PT', name: 'PUTTER', short: 'PT', zh: '推桿', icon: 'putter', loft: 3, ratio: 0, smash: 0, launch: 0, spin: 0, putter: true },
 ];
 
+// 一號木的桿面角度可以選：10.5°（預設）或 9°。9° 起飛角低、後旋少：球飛得平、落地後滾得遠、逆風吃虧比較少，
+//   無風時 Carry 短 5 碼左右、Total 短 1～3 碼；逆風多 2～4 碼、側風少偏 4～5 碼、順風少 6～8 碼；桿面沒對正時球比較容易歪（axisMul：桿面誤差轉成側旋的倍率）
+export const DRIVER_LOFTS = { 10.5: { smash: 1.48, launch: 13.2, spin: 2700, axisMul: 1 }, 9: { smash: 1.495, launch: 12.1, spin: 2450, axisMul: 1.08 } };
+export function setDriverLoft(deg) {
+  const k = DRIVER_LOFTS[deg] ? +deg : 10.5;
+  Object.assign(CLUBS[0], { loft: k }, DRIVER_LOFTS[k]);
+  return k;
+}
+export const driverLoft = () => CLUBS[0].loft;
+try { setDriverLoft(JSON.parse(localStorage.getItem('dixen.driverLoft'))); } catch (e) { /* 沒存過或私密模式：10.5° */ }
+
 export const clubById = id => CLUBS.find(c => c.id === id);
 export const clubIndex = id => CLUBS.findIndex(c => c.id === id);
 // 用推桿那套操作（拉桿長度 = 距離、方向用推桿的靈敏度）：推桿與寶刀

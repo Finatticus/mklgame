@@ -1,7 +1,7 @@
 // 擊球畫面 HUD（DOM 疊在 3D 畫面上）
 import { toYd, clamp, fmtToPar, escapeHtml, MPH } from './util.js';
 import { SURF_NAME } from './physics.js';
-import { CLUBS } from './clubs.js';
+import { CLUBS, DRIVER_LOFTS } from './clubs.js';
 
 const $ = id => document.getElementById(id);
 const ICON = { driver: 'i-driver', wood: 'i-wood', iron: 'i-iron', wedge: 'i-wedge', putter: 'i-putter', chipper: 'i-chipper' };
@@ -97,7 +97,7 @@ export class Hud {
   }
 
   // 完整選桿視窗：每支桿的平均 Carry / Total、桿面角度，點一下選擇
-  openClubs(table, currentId, onPick) {
+  openClubs(table, currentId, onPick, onLoft) {
     const icon = c => `<svg viewBox="0 0 120 120"><use href="#${ICON[c.icon]}"/></svg>`;
     $('cl-note').textContent = '平均距離依你的素質計算（球道、無風）';
     $('cl-list').innerHTML = CLUBS.map(c => {
@@ -105,6 +105,9 @@ export class Hud {
       const dist = c.putter ? '<span class="cl-d">推桿</span>' : c.chipper ? '<span class="cl-d">切推</span>' : `<span class="cl-d"><b class="num">${Math.round(toYd(t.carry))}</b><small>Carry</small></span><span class="cl-d"><b class="num">${Math.round(toYd(t.total))}</b><small>Total</small></span>`;
       return `<button class="cl-row ${c.id === currentId ? 'on' : ''}" data-id="${c.id}">${icon(c)}<span class="cl-n"><b class="num">${c.name}</b><small>${c.zh}${c.putter ? '' : ' · ' + c.loft + '°'}</small></span>${dist}</button>`;
     }).join('');
+    // 一號木的桿面角度：切換後距離表會重算
+    $('cl-loft').innerHTML = Object.keys(DRIVER_LOFTS).map(Number).sort((a, b) => b - a).map(v => `<button data-loft="${v}" class="${CLUBS[0].loft === v ? 'on' : ''}">${v}°</button>`).join('');
+    $('cl-loft').querySelectorAll('[data-loft]').forEach(b => b.onclick = () => { if (onLoft && +b.dataset.loft !== CLUBS[0].loft) onLoft(+b.dataset.loft); });
     $('cl-list').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { $('dlg-clubs').classList.remove('open'); onPick(b.dataset.id); });
     $('dlg-clubs').classList.add('open');
   }

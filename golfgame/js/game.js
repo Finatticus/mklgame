@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { buildHole } from './terrain.js';
 import { simulate, makeLaunch, distanceTable, carryAt, airDensity, groundFor, SURF, ADJ_SEEDS } from './physics.js';
-import { CLUBS, clubById, clubIndex, puttLike } from './clubs.js';
+import { CLUBS, clubById, clubIndex, puttLike, setDriverLoft } from './clubs.js';
 import { courseById, teeYards, loadCourseMaps, holeLabel, teeKey } from './courses.js';
 import { makeRng, hashStr, toYd, YD, MPH, FT, clamp, lerp, rad, smooth, fmtToPar, escapeHtml } from './util.js';
 import { ProceduralGolfer } from './character.js';
 import { MixamoGolfer } from './mixamo.js';
-import { characterDef, ANIM_BASE, getSetting } from './config.js';
+import { characterDef, ANIM_BASE, getSetting, setSetting } from './config.js';
 import { SwingInput } from './input.js';
 import * as sfx from './audio.js';
 import { bump, unlock as unlockAch, checkCounters, checkChallenge, stamp, save as saveProgress, setStars, equippedSkins, chal, fantasyPar, setMax as setMaxCnt } from './progress.js';
@@ -70,7 +70,12 @@ export class Game {
       e.stopPropagation();
       if (!this.canControl()) return;
       const p = this.players[this.cur];
-      this.hud.openClubs(p.table, this.club.id, id => this.selectClub(id));
+      const open = () => this.hud.openClubs(p.table, this.club.id, id => this.selectClub(id), deg => {
+        setSetting('driverLoft', setDriverLoft(deg));      // 換一號木的桿面角度：每個人的距離表重算
+        for (const q of this.players) q.table = distanceTable(q.stats, CLUBS, this.course, this.rho);
+        this.selectClub(this.club.id); open();
+      });
+      open();
     });
     $('cl-close').onclick = () => $('dlg-clubs').classList.remove('open');
     $('btn-view').onclick = () => { if (this.canControl()) this.cam.mode = this.cam.mode === 'overview' ? 'address' : 'overview'; };
