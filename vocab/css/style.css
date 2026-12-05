@@ -453,3 +453,84 @@ ul.plain { padding-left: 18px; font-size: 0.9rem; }
 .mistake .serif { font-size: 1rem; }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .gtable th { white-space: nowrap; }
+
+/* ---------- 今日：新增方向切換、中文查外文 ---------- */
+.add-dir { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+.add-dir button { border: none; background: none; padding: 4px 12px; font-size: 0.78rem; color: var(--muted); cursor: pointer; }
+.add-dir button.on { background: var(--ink); color: var(--bg); }
+#zh-lookup { margin-bottom: 10px; }
+.zh-results { margin-top: 4px; }
+.zh-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.zh-row.on { background: var(--accent-soft); margin: 0 -8px; padding: 7px 8px; border-radius: 6px; }
+.zh-term { font-size: 1.1rem; }
+.row-icon { color: var(--muted); font-size: 1.05rem; width: 22px; text-align: center; }
+
+/* ---------- 字典：拆解、字族、AI 完整解析 ---------- */
+.chip.part { cursor: default; font-family: var(--serif); }
+.chip.cw { font-family: var(--serif); }
+.family-row .deep-right { text-align: right; max-width: 62%; }
+.deep { border-top: 1px solid var(--line); padding-top: 12px; }
+.deep-note { display: block; margin-top: 6px; }
+.deep-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.deep-head .eyebrow { color: var(--accent); }
+.deep-sec { margin-top: 12px; }
+.deep-sec > .eyebrow { display: block; margin-bottom: 6px; }
+
+/* ---------- 口說 ---------- */
+.speak-today { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 2px 0 10px; font-size: 0.8rem; color: var(--muted); }
+.speak-today .plan b { font-family: var(--serif); font-weight: 500; font-size: 0.95rem; color: var(--ink); }
+.speak-today .plan.met { color: var(--good); }
+.speak-today .plan.met b { color: var(--good); }
+.speak-today .plan i { margin-right: 2px; }
+.check { display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; color: var(--ink-2); cursor: pointer; }
+.check input { width: auto; margin-top: 3px; }
+.chat-status { font-size: 0.85rem; color: var(--accent); padding: 4px 0 6px; min-height: 1.4em; }
+.issue-top { display: flex; align-items: flex-start; gap: 4px; }
+.fix .line-tools { display: inline-flex; vertical-align: middle; }
+
+.talk-topic, .talk-live-topic { padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.talk-q { font-size: 1.2rem; line-height: 1.4; }
+.talk-q.small-q { font-size: 1rem; color: var(--ink-2); }
+.talk-clock { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 0; color: var(--muted); font-size: 0.85rem; }
+.talk-clock b { font-family: var(--serif); font-weight: 400; font-size: 2rem; color: var(--ink); letter-spacing: -0.02em; }
+.talk-transcript { min-height: 120px; max-height: 38vh; overflow-y: auto; padding: 12px 0; font-size: 1.05rem; line-height: 1.6; }
+.frame { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; }
+.frame .tiny { flex-shrink: 0; width: 44px; }
+.frame .serif { font-size: 0.95rem; }
+.talk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.talk-stats > div { display: flex; flex-direction: column; }
+.talk-stats b { font-family: var(--serif); font-weight: 400; font-size: 1.7rem; line-height: 1.1; }
+.talk-stats span { font-size: 0.75rem; color: var(--muted); }
+.talk-stats small.up { color: var(--good); } .talk-stats small.down { color: var(--bad); }
+.talk-said { color: var(--ink-2); line-height: 1.6; }
+.scores { display: grid; gap: 6px; }
+.score { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--muted); }
+.score span { width: 48px; flex-shrink: 0; }
+.score b { width: 14px; text-align: right; font-family: var(--serif); font-weight: 500; color: var(--ink); }
+.score-bar { flex: 1; height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.score-bar div { height: 100%; background: var(--accent); }
+.over { padding: 5px 0; border-bottom: 1px solid var(--line); line-height: 2; }
+.follow { border-left: 2px solid var(--accent); padding: 2px 0 2px 12px; }
+details summary { cursor: pointer; }
+
+.say-card { border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); padding: 22px 16px; text-align: center; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.say-prompt { font-size: 1.9rem; line-height: 1.25; margin-top: 8px; word-break: break-word; }
+.say-prompt.zh { font-size: 1.5rem; font-weight: 500; }
+.say-prompt.long { font-size: 1.15rem; line-height: 1.5; }
+.say-hint { color: var(--muted); letter-spacing: 0.06em; margin-top: 10px; min-height: 1.2em; word-break: break-word; }
+.say-result { margin-top: 10px; min-height: 1.4em; width: 100%; }
+.say-answer { font-size: 1.3rem; line-height: 1.4; word-break: break-word; }
+.say-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.mic-big { flex: 1; padding-top: 12px; padding-bottom: 12px; }
+
+.weak-row { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.weak-head { display: flex; align-items: baseline; gap: 8px; }
+.weak-word { font-size: 1.15rem; }
+.weak-tip { color: var(--ink-2); padding-left: 10px; border-left: 2px solid var(--line-strong); margin-top: 3px; }
+.weak-ctx { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+
+/* ---------- 更多：AI 用量 ---------- */
+.usage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.usage > div { display: flex; flex-direction: column; }
+.usage b { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; line-height: 1.15; }
+.usage span { font-size: 0.72rem; color: var(--muted); }

@@ -45,12 +45,12 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <body>
 <div class="wrap">
 
-<p class="sub">說明書 · v1.4.1 · 2026-10-31</p>
+<p class="sub">說明書 · v1.5.0 · 2026-12-05</p>
 <h1>Vocab，<i>英文與法文</i>單字學習</h1>
 <p class="sub">一個帳號、兩種語言。英文和法文各自有自己的單字本、複習進度、設定、文章與遊戲紀錄，用右上角的 EN / FR 切換。</p>
 
 <nav class="toc">
-  <a href="#setup">部署（全新開始）</a><a href="#lang">兩種語言的差異</a><a href="#class">教室</a><a href="#practice">練習與 AI</a><a href="#ai">AI 設定（Claude / Gemini）</a><a href="#accuracy">單字判斷</a><a href="#pages">各頁面</a>
+  <a href="#setup">部署（全新開始）</a><a href="#lang">兩種語言的差異</a><a href="#speak">口說</a><a href="#class">教室</a><a href="#practice">練習與 AI</a><a href="#ai">AI 設定（Claude / Gemini）</a><a href="#accuracy">單字判斷</a><a href="#pages">各頁面</a>
   <a href="#srs">複習規則</a><a href="#design">設計原則</a><a href="#data">資料結構</a><a href="#api">後端 API</a>
   <a href="#files">檔案</a><a href="#update">日常更新</a><a href="#limits">已知限制</a>
 </nav>
@@ -79,8 +79,20 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <tr><td>朗讀 / 拍照</td><td>en-US / 英文辨識</td><td>fr-FR / 法文辨識</td></tr>
 </table></div>
 
+<h2 id="speak">口說</h2>
+<p>底部導覽列的「口說」分頁，五種練法。「聽你說」和「唸給你聽」用的是手機或瀏覽器內建的語音辨識與朗讀，不花 AI 額度；只有對話和口說題的批改會用到 AI。頁面最上面的「今日練習」顯示今天的進度（跟讀 5 句、對話 8 句、口說題 1 題），紀錄存在這台裝置。</p>
+<div class="tbl"><table>
+<tr><th>分頁</th><th>做什麼</th><th>AI 額度</th></tr>
+<tr><td>對話</td><td>選情境（14 種，或自己描述）和 AI 用說的對話。<b>免動手模式</b>：AI 說完自動開麥克風，你說完自動送出，不用按按鈕。說錯時在你的句子下方出現「更好的說法」，按麥克風把正確的句子跟讀一次。結束後整理做得好的地方、需要修正的句子（可跟讀、存成句子卡）和下次可以用的句子。</td><td>每輪一次</td></tr>
+<tr><td>一分鐘口說</td><td>六類題目（日常、工作、旅行、說故事、表達看法、面試）共 45 題，也可以自己出題。準備 15 秒（會顯示開頭、補充、轉折、結尾的句型），再說 30 秒到 2 分鐘。說完顯示字數、每分鐘字數，AI 給流暢度／文法／用字三項分數、逐句修正、用太多次的字與替代說法、更自然的版本（可一句一句跟讀）、可用的說法和一個追問。<b>同一題再說一次</b>會顯示和上一次的比較。</td><td>每題一次</td></tr>
+<tr><td>說出來</td><td>看中文，用說的說出外文。來源：今天要複習的字、句子卡、最近加入、最常忘記、上次那一課的對話、發音弱點的字。單字要整個字辨識正確才算對（會忽略冠詞）；句子比對分數 80 以上算對。沒說對可以再試、看提示或看答案；語音辨識聽錯時可以按「我說對了」。結束後可以只重練沒說對的。</td><td>不用</td></tr>
+<tr><td>跟讀</td><td>先聽再唸，比對後打分數，沒被辨識出來的字標紅。來源：課程對話、上次的課、句子卡、口說題的「更自然版本」。</td><td>不用</td></tr>
+<tr><td>發音弱點</td><td>跟讀時沒被辨識出來的字會自動收進來，附上依拼字給的發音提示（英文 th、r / l、v、字尾子音；法文鼻母音、u、r、eu…）和出現的句子。同一個字連續唸對三次就移出。可以按「練這些字」逐一看字唸。清單存在雲端，換裝置也在。</td><td>不用</td></tr>
+</table></div>
+<p class="note">語音辨識：iPhone 請用 Safari（iOS 14.5 以上），電腦用 Chrome 或 Edge，Firefox 不支援。不支援時對話和口說題可以打字，「說出來」改成自己判斷。跟讀分數與發音弱點都是語音辨識比對的結果，不等於專業的發音評分。</p>
+
 <h2 id="class">教室</h2>
-<p>底部的「教室」分頁，英文和法文各有一套課程。所有課程、文法講義與單字庫都是預先寫好、檢查過的，不是即時用 AI 產生。</p>
+<p>從「更多 → 學習 → 教室」進入，英文和法文各有一套課程。所有課程、文法講義與單字庫都是預先寫好、檢查過的，不是即時用 AI 產生。</p>
 <div class="tbl"><table>
 <tr><th>語言</th><th>級別</th><th>課數</th><th>內容</th></tr>
 <tr><td rowspan="4">法文</td><td>A0 零基礎</td><td>4</td><td>法文和中文哪裡不一樣、看字就會唸（拼字與發音規則）、生存句、主詞與動詞變化的概念。完全沒學過的人先上這四課</td></tr>
@@ -104,12 +116,10 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 </ul>
 
 <h2 id="practice">練習與 AI</h2>
-<p>今日頁的捷徑或「練習」頁：</p>
+<p>寫作、故事和錯題本從「更多 → 學習」進入；對話和跟讀在「口說」分頁（見上一節）。</p>
 <ul>
-  <li><b>AI 情境對話</b>：選情境（咖啡廳、問路、看醫生、面試…，或自己描述）與程度，和 AI 用外語對話。寫錯時在你的句子下方顯示「更好的說法」與中文說明；可以用說的（語音輸入）、看提示；結束後整理做得好的地方、需要修正的句子與實用句子。</li>
   <li><b>AI 寫作批改</b>：自由寫或按「出題」，AI 逐一指出錯誤並解釋、給修正版與更自然的寫法、估計程度，可存到「我的文章」。</li>
   <li><b>AI 小故事</b>：用最近加入、今天要複習或最常忘記的字寫一篇短文，生字會標出來，可朗讀、跟讀、存成文章。</li>
-  <li><b>跟讀</b>：先聽再唸，用手機的語音辨識比對，給分數並把沒被辨識出來的字標紅。iPhone 請用 Safari（iOS 14.5 以上）；不支援的瀏覽器會顯示說明。分數是辨識比對的結果，不等於專業的發音評分。</li>
   <li><b>錯題本</b>：課程練習、測驗、動詞練習、單字快問答錯的題目自動收進來（每種語言最多 150 題），重練時答對就移出。可依來源篩選（課程練習、測驗、文法、動詞變化、單字快問），重練只出目前分類的題目。</li>
   <li><b>句子卡</b>：例句、對話、文章段落、翻譯結果、AI 回覆旁按 <i>存成句子卡</i>，存到「句子」單字本，詞性為「句子」，一樣進入每日複習。</li>
   <li><b>每日目標</b>：今日頁顯示複習、新字、學習次數的進度與連續天數；目標在「更多 → 學習設定」調整。完成一課、一次測驗、一段 AI 練習或一輪練習各算一次學習。</li>
@@ -124,12 +134,14 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <tr><th>指令碼屬性</th><th>說明</th></tr>
 <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Claude API 金鑰，在 console.anthropic.com 申請。API 按用量計費。<b>Max（每月 100 美元）、Ultra（200 美元）、Team 方案每月附 API 額度</b>，在 claude.ai「設定 → 帳單 → API credits」連結 Console 組織即可領取，當月用完或到期不累積；Pro 和免費方案沒有。</td></tr>
 <tr><td><code>CLAUDE_MODEL</code></td><td>選填，預設 <code>claude-opus-5-5</code>（品質最好）。想省錢可改 <code>claude-sonnet-5-5</code> 或 <code>claude-haiku-5-5</code>。</td></tr>
+<tr><td><code>CLAUDE_FAST_MODEL</code></td><td>選填，口說對話每一輪用的模型，預設 <code>claude-sonnet-5-5</code>：回應比較快（免動手對話等待時間短），價格約一半。批改、整理、字典解析仍用 <code>CLAUDE_MODEL</code>。想全部用同一個模型，就填和 <code>CLAUDE_MODEL</code> 一樣的值。</td></tr>
 <tr><td><code>CLAUDE_EFFORT</code></td><td>選填，<code>low</code>（預設，回應快、花費少）、<code>medium</code>、<code>high</code>。</td></tr>
 <tr><td><code>GEMINI_API_KEY</code></td><td>Gemini 金鑰（有免費額度）。</td></tr>
 <tr><td><code>GEMINI_MODELS</code></td><td>選填，逗號分隔，依序嘗試。</td></tr>
 <tr><td><code>AI_PROVIDER</code></td><td>選填，<code>claude</code> 或 <code>gemini</code>。沒填時：有 <code>ANTHROPIC_API_KEY</code> 就用 Claude，否則用 Gemini。</td></tr>
 </table></div>
 <p class="note">Claude 請求有開啟伺服器端備援（fallbacks）：如果請求被安全分類器擋下，會自動改用其他模型重試，不需要另外處理。建議在 Anthropic Console 設定每月花費上限。</p>
+<p><b>本月用量：</b>「更多 → AI」會顯示這個月估算的花費（美元）、呼叫次數和每 100 次的平均花費。金額是後端依每次回覆的 token 數和模型定價算出來的，存在指令碼屬性 <code>usage_年-月</code>，實際扣款以 Anthropic Console 的 Billing 為準。如果這個月有不只一個帳號用過 AI，會出現提醒。用 Gemini 時只顯示呼叫次數。</p>
 <p><b>申請 Claude API 金鑰：</b></p>
 <ol>
   <li>到 <code>console.anthropic.com</code> 註冊或登入（和 claude.ai 是不同的帳戶系統，可以用同一個 Email）。</li>
@@ -147,6 +159,9 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <li><b>其他常見意思</b>：意思欄下方會列出不同詞性的意思，點一下就能換。</li>
   <li><b>變化形提示</b>：輸入 chevaux、mange 這類變化形時，會提示原形並可一鍵改用。</li>
   <li><b>改單字會重新帶入</b>：把單字改掉後，自動帶入的意思、詞性、例句會跟著更新；自己手動改過的欄位不會被覆蓋。</li>
+  <li><b>中文 → 外文</b>：今日頁「新增單字」上方可以切換方向。切到「中文 → 英文」後輸入中文，會列出幾個英文說法（附詞性與反查回來的中文，依使用頻率排序、去掉罕見字），選一個就帶進下面的欄位，確認後儲存。法文只有機器翻譯的單一結果，要更多選擇請按「AI 找更貼切的說法」。</li>
+  <li><b>字典的延伸資訊</b>（英文，查單字或在單字本按「字典」）：字首・字根・字尾的拆解、字族（procrastinate → procrastination、procrastinator…，附詞性與中文）、同義字、反義字，都可以點來加入單字本。字首拆解是依拼字比對，短的字首（re-、un-、in-…）會先確認去掉後還是一個字才顯示，但仍不一定是真正的字源。</li>
+  <li><b>AI 完整解析</b>（兩種語言，需要 AI 金鑰）：按了才查。內容有正確的字源與拆解、變化形、字族、同義字與語氣差別、反義字、常見搭配、容易混淆的字、記憶法和例句。查過的存在這台裝置，再看不用重查；在單字本裡可以按「存到備註」，精簡版會存進這個字的備註並同步到雲端。</li>
   <li><b>AI 校對</b>（需要 AI 金鑰）：用 AI 取得最常用的意思、詞性與例句，也會修正拼字。</li>
   <li><b>AI 檢查例句</b>：在編輯單字時，可以請 AI 檢查自己寫的例句（文法、拼字、重音、自然度），或請它給一句範例。</li>
 </ul>
@@ -155,9 +170,11 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <div class="cols">
 <div>
 <h3>今日</h3>
-<p>今天要複習的字數與「開始複習」，下面直接新增單字（輸入後自動翻譯、判斷詞性），還有拍照辨識與 AI 主題單字包，以及最近加入的字。</p>
+<p>今天要複習的字數與「開始複習」、每日目標，下面直接新增單字（輸入後自動翻譯、判斷詞性；可切換成輸入中文找外文），還有拍照辨識與 AI 主題單字包，以及最近加入的字。</p>
 <h3>單字</h3>
 <p>單字本清單、全域搜尋、複習全部、循環播放、複習時間表、拖曳排序。點進單字本可以搜尋、排序、緊湊顯示、批次搬移或刪除、看字典、造句。刪除會先進垃圾桶，可以復原。</p>
+<h3>口說</h3>
+<p>對話、一分鐘口說、說出來、跟讀、發音弱點。</p>
 <h3>字典</h3>
 <p>「查單字」與「翻譯句子」兩個分頁。翻譯結果中的字都可以點來加入單字本。</p>
 </div>
@@ -165,7 +182,7 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <h3>閱讀</h3>
 <p>新聞，以及「我的文章」：貼上文章後逐段翻譯（翻好會存起來，下次不用重翻）、朗讀、書籤、群組。段落以空行分隔，整篇沒有空行時改用換行分段；一篇最多 40,000 字元（試算表一格的上限是 50,000），太長請分成幾篇。</p>
 <h3>更多</h3>
-<p>學習紀錄（收錄、熟練、連續天數、30 天答對率與每日長條圖）、兩個遊戲、每日新字上限、預設單字本、匯出／匯入／備份、底色、字體與朗讀速度、提醒、登出。</p>
+<p>學習入口（教室、AI 寫作批改、AI 小故事、錯題本）、學習紀錄（收錄、熟練、連續天數、30 天答對率與每日長條圖）、兩個遊戲、每日新字上限、預設單字本、匯出／匯入／備份、底色、字體與朗讀速度、提醒、登出。</p>
 <h3>複習</h3>
 <p>看單字想意思、看中文想單字、聽寫三種模式。鍵盤可用空白鍵翻面、1–4 評分、左右鍵切換。</p>
 </div>
@@ -209,7 +226,7 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <tr><td>getArticles / saveArticle / updateArticles / deleteArticles / reorderArticles</td><td>文章（getArticles 需要 lang）</td></tr>
 <tr><td>saveSettings / logReview / saveScore / getScores</td><td>設定、每日紀錄、遊戲分數</td></tr>
 <tr><td>translate / news</td><td>翻譯備援、新聞代理（en: The Conversation Atom，有金鑰時用 Guardian；fr: franceinfo RSS）</td></tr>
-<tr><td>ai / aiInfo / gemini</td><td>通用 AI（<code>{system, messages, maxTokens}</code>，依設定走 Claude 或 Gemini）、目前使用的 AI、舊版相容</td></tr>
+<tr><td>ai / aiInfo / gemini</td><td>通用 AI（<code>{system, messages, maxTokens}</code>，依設定走 Claude 或 Gemini）、目前使用的 AI 與本月用量、舊版相容；<code>tier: "fast"</code> 時改用 CLAUDE_FAST_MODEL</td></tr>
 </table></div>
 
 <h2 id="files">檔案</h2>
@@ -227,7 +244,8 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <tr><td><code>js/classroom/wordbank-fr.js</code> <code>wordbank-en.js</code></td><td>主題單字庫</td></tr>
 <tr><td><code>js/classroom/recaps.js</code></td><td>每課的「本課重點」</td></tr>
 <tr><td><code>js/classroom/classroom.js</code></td><td>教室畫面、練習批改、測驗、動詞練習、進度</td></tr>
-<tr><td><code>js/practice.js</code></td><td>每日目標、錯題本、句子卡、跟讀、AI 對話／寫作／故事</td></tr>
+<tr><td><code>js/practice.js</code></td><td>每日目標、錯題本、句子卡、語音辨識、跟讀視窗、AI 寫作／故事</td></tr>
+<tr><td><code>js/speak.js</code></td><td>口說：對話、一分鐘口說、說出來、跟讀清單、發音弱點</td></tr>
 <tr><td><code>sw.js</code>、<code>manifest.json</code>、<code>icons/</code></td><td>PWA</td></tr>
 <tr><td><code>GAS.gs</code></td><td>後端</td></tr>
 </table></div>
@@ -245,12 +263,13 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <li>法文新聞只有摘要（franceinfo 的全文頁面無法穩定擷取）。</li>
   <li>法文單字沒有音標；陰陽性來自 Wiktionary，少數字可能查不到。</li>
   <li>每日提醒只在 App 開著時觸發。</li>
-  <li>跟讀需要瀏覽器支援語音辨識（Safari、Chrome、Edge）；Firefox 不支援。</li>
+  <li>口說功能需要瀏覽器支援語音辨識（Safari、Chrome、Edge）；Firefox 不支援。免動手對話在 iPhone 上有時需要再按一次麥克風（系統限制）。</li>
+  <li>字典的字族、同義字、反義字來自 Datamuse，只有英文；法文請用「AI 完整解析」。</li>
   <li>AI 回覆可能有錯，重要的內容請再確認。</li>
   <li>Google 翻譯免費端點若失效，會改用 GAS 翻譯（較慢、有每日配額）。</li>
 </ul>
 
-<footer>Vocab v1.4.1。之後調整功能時請一併更新本文件。</footer>
+<footer>Vocab v1.5.0。之後調整功能時請一併更新本文件。</footer>
 </div>
 </body>
 </html>

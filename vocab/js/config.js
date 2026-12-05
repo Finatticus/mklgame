@@ -3,7 +3,7 @@
 const GAS_URL = "https://script.google.com/macros/s/AKfycbyKlqB0wUOJkBv6mNiv9qEuPENlNa434XTIZuwvXgl-ZEzN6K4MtV8UwFrgosnR7WA/exec";
 // 測試用：localStorage.setItem("vocab_api_override", "其他後端網址") 可改連其他後端
 const API_URL = (() => { try { return localStorage.getItem("vocab_api_override") || GAS_URL; } catch (e) { return GAS_URL; } })();
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.5.0";
 const MIN_API_VERSION = 1;
 
 const DEFAULT_BOOK = "我的單字";
@@ -46,5 +46,39 @@ const THEMES = {
     night: { name: "夜讀", vars: { "--bg": "#1B1A18", "--surface": "#232220", "--ink": "#ECE8E1", "--ink-2": "#C4BFB6", "--muted": "#8F8A81", "--line": "#33312D", "--line-strong": "#46433E", "--nav-bg": "rgba(27, 26, 24, 0.92)" } }
 };
 
-// 英文字根表（只用於英文）
-const ROOTS_DICT = { "bio": "生命", "logy": "學問", "un": "不/否定", "pre": "在...之前", "post": "在...之後", "anti": "反對", "inter": "在...之間", "trans": "跨越", "sub": "在...之下", "re": "再次", "ex": "向外", "in": "向內", "con": "共同", "com": "共同", "pro": "向前", "tele": "遠處", "dict": "說話", "spect": "看", "ject": "投擲", "port": "攜帶", "tract": "拉", "struct": "建立", "micro": "微小", "macro": "巨大", "poly": "多個", "mono": "單一", "auto": "自動", "graph": "寫/畫", "meter": "測量", "phon": "聲音", "photo": "光", "therm": "熱", "hydr": "水", "chron": "時間", "phob": "恐懼", "phil": "喜愛", "anthrop": "人類", "path": "情感/疾病", "morph": "形態", "tion": "名詞字尾", "ment": "名詞字尾", "ness": "名詞字尾", "ity": "名詞字尾", "able": "能...的", "ible": "能...的", "ive": "傾向...的", "ous": "充滿...的", "ful": "充滿...的", "less": "無...的", "ly": "副詞結尾(地)", "ate": "使...", "ize": "使成為", "en": "動詞結尾(使)", "ify": "使...化", "dis": "相反/分離", "mis": "錯誤", "over": "過度", "under": "不足" };
+// 英文字首、字根、字尾（只用於英文字典的拆解提示；依拼字比對，不一定是真正的字源）
+const WORD_PREFIXES = {
+    "anti": "反對、對抗", "auto": "自己、自動", "bio": "生命", "circum": "環繞", "contra": "相反", "counter": "相反、對抗",
+    "dis": "不、相反、分開", "extra": "超出", "fore": "在前、預先", "geo": "地球、土地", "hyper": "過度", "inter": "在…之間",
+    "intro": "向內", "macro": "巨大", "mal": "壞、不良", "micro": "微小", "mid": "中間", "mis": "錯誤", "mono": "單一",
+    "multi": "多", "non": "非、不", "omni": "全部", "over": "過度、在上", "poly": "多", "post": "在…之後", "pre": "在…之前",
+    "pro": "向前、支持", "proto": "最初、原始", "pseudo": "假的", "psycho": "心理", "retro": "向後", "semi": "一半", "sub": "在…之下", "super": "超級、在上",
+    "tele": "遠", "trans": "跨越、轉變", "tri": "三", "ultra": "極端", "un": "不、相反", "under": "不足、在下", "uni": "單一",
+    "re": "再次、返回", "de": "去除、向下", "ex": "向外、前任", "en": "使成為", "em": "使成為", "im": "不；向內", "in": "不；向內",
+    "il": "不", "ir": "不", "co": "共同", "com": "共同", "con": "共同", "ab": "離開", "ad": "朝向", "be": "使…", "bi": "二"
+};
+// 這些字首太短，容易誤判：去掉字首後要含有已知字根，或剩下的部分本身是一個字（unhappy → happy）才算
+const WORD_PREFIX_STRICT = ["re", "de", "ex", "en", "em", "im", "in", "il", "ir", "co", "com", "con", "ab", "ad", "be", "bi", "un", "mid", "mal", "tri", "uni", "non"];
+const WORD_SUFFIXES = {
+    "ability": "能…的性質（名詞）", "ibility": "能…的性質（名詞）", "ation": "動作或結果（名詞）", "ition": "動作或結果（名詞）",
+    "tion": "動作或結果（名詞）", "sion": "動作或狀態（名詞）", "ment": "行為或結果（名詞）", "ness": "性質、狀態（名詞）",
+    "ship": "關係、身分（名詞）", "hood": "時期、狀態（名詞）", "ism": "主義、學說（名詞）", "ist": "…的人、…主義者", "ity": "性質（名詞）",
+    "ance": "狀態、行為（名詞）", "ence": "狀態、行為（名詞）", "ology": "…學", "logy": "…學", "phobia": "恐懼", "graphy": "書寫、記錄",
+    "able": "能夠…的（形容詞）", "ible": "能夠…的（形容詞）", "ful": "充滿…的（形容詞）", "less": "沒有…的（形容詞）",
+    "ous": "有…性質的（形容詞）", "ive": "有…傾向的（形容詞）", "ical": "…的（形容詞）", "ic": "…的（形容詞）", "al": "…的（形容詞）",
+    "ish": "有點…的（形容詞）", "ary": "與…有關的", "ory": "與…有關的；場所",
+    "ize": "使成為（動詞）", "ise": "使成為（動詞）", "ify": "使…化（動詞）", "ate": "使…、做…（動詞）",
+    "ward": "朝向…", "wise": "在…方面", "ly": "…地（副詞）"
+};
+const WORD_ROOTS = {
+    "anthrop": "人類", "audi": "聽", "bene": "好", "cede": "走、讓", "ceed": "走", "cess": "走", "cept": "拿、接受", "chron": "時間",
+    "cide": "殺", "claim": "喊叫", "clud": "關閉", "clus": "關閉", "cred": "相信", "cycl": "圓、循環", "dict": "說", "duct": "引導",
+    "fact": "做", "fect": "做", "flect": "彎曲", "flex": "彎曲", "form": "形狀", "fract": "打破", "gram": "寫、畫", "graph": "寫、畫",
+    "gress": "走", "hydr": "水", "ject": "投、擲", "junct": "連接", "labor": "工作", "liber": "自由", "manu": "手", "memor": "記憶",
+    "meter": "測量", "metr": "測量", "morph": "形狀", "mort": "死", "path": "感情；疾病", "pend": "懸掛；付錢", "phil": "愛",
+    "phob": "恐懼", "phon": "聲音", "photo": "光", "port": "攜帶", "pose": "放置", "posit": "放置", "press": "壓", "psych": "心理",
+    "quest": "尋求", "quir": "尋求", "rupt": "破裂", "scrib": "寫", "script": "寫", "sect": "切", "sens": "感覺", "sent": "感覺",
+    "serv": "服務；保存", "sign": "記號", "sist": "站立", "spect": "看", "spir": "呼吸", "struct": "建造", "tain": "握住、保持",
+    "tend": "伸展", "tens": "伸展", "terr": "土地", "therm": "熱", "tract": "拉", "vent": "來", "vers": "轉", "vert": "轉",
+    "voc": "聲音、叫喊", "volv": "滾、轉", "vis": "看", "vid": "看"
+};

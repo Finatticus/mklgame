@@ -56,14 +56,6 @@
                 <button class="btn primary" id="btn-start-review" data-action="startDueFlashcards">開始複習 <i class="icon-arrow-right"></i></button>
             </div>
             <div class="goals" id="today-goals"></div>
-            <div class="links practice-links">
-                <button class="link" data-action="openPractice" data-arg="chat"><i class="icon-messages-square"></i> AI 對話</button>
-                <button class="link" data-action="openPractice" data-arg="write"><i class="icon-pen-line"></i> 寫作批改</button>
-                <button class="link" data-action="openPractice" data-arg="story"><i class="icon-book-open-text"></i> AI 故事</button>
-                <button class="link" data-action="openPractice" data-arg="shadow"><i class="icon-mic"></i> 跟讀</button>
-                <button class="link" data-action="openPractice" data-arg="mistakes"><i class="icon-circle-x"></i> 錯題本 <span class="badge" id="mistake-badge"></span></button>
-            </div>
-
             <div class="block">
                 <div class="block-head">
                     <h2>新增單字</h2>
@@ -71,6 +63,15 @@
                         <label class="link"><i class="icon-camera"></i> 拍照<input type="file" accept="image/*" capture="environment" id="ocr-upload" hidden></label>
                         <button class="link" data-action="openTopicPackerModal"><i class="icon-sparkles"></i> AI 單字包</button>
                     </div>
+                </div>
+                <div class="add-dir" id="add-dir">
+                    <button class="on" data-action="addDir" data-arg="f2z" id="add-dir-f2z"></button>
+                    <button data-action="addDir" data-arg="z2f" id="add-dir-z2f"></button>
+                </div>
+                <div id="zh-lookup" hidden>
+                    <input type="text" id="word-zh" class="input-big" autocomplete="off" placeholder="輸入中文，例如 拖延">
+                    <div id="word-zh-results" class="zh-results"></div>
+                    <p class="tiny muted mt-8" id="zh-lookup-note"></p>
                 </div>
                 <input type="text" id="word-term" class="input-big" autocomplete="off" autocapitalize="off" spellcheck="false">
                 <div class="accent-keys" data-target="word-term" hidden></div>
@@ -307,6 +308,32 @@
             <div class="page-head"><p class="eyebrow" id="more-lang"></p><h1>更多</h1></div>
 
             <div class="block">
+                <div class="block-head"><h2>學習</h2></div>
+                <div class="list">
+                    <div class="list-row" data-action="go" data-arg="sec-class">
+                        <i class="icon-graduation-cap row-icon"></i>
+                        <div class="grow"><div class="title">教室</div><div class="meta" id="more-class-meta">課程、文法、主題單字、發音</div></div>
+                        <i class="icon-chevron-right chev"></i>
+                    </div>
+                    <div class="list-row" data-action="openPractice" data-arg="write">
+                        <i class="icon-pen-line row-icon"></i>
+                        <div class="grow"><div class="title">AI 寫作批改</div><div class="meta">自由寫或出題，逐一修正並解釋</div></div>
+                        <i class="icon-chevron-right chev"></i>
+                    </div>
+                    <div class="list-row" data-action="openPractice" data-arg="story">
+                        <i class="icon-book-open-text row-icon"></i>
+                        <div class="grow"><div class="title">AI 小故事</div><div class="meta">用你最近學的字寫一篇短文</div></div>
+                        <i class="icon-chevron-right chev"></i>
+                    </div>
+                    <div class="list-row" data-action="openPractice" data-arg="mistakes">
+                        <i class="icon-circle-x row-icon"></i>
+                        <div class="grow"><div class="title">錯題本 <span class="badge" id="mistake-badge"></span></div><div class="meta">課程、測驗、動詞答錯的題目</div></div>
+                        <i class="icon-chevron-right chev"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="block">
                 <div class="block-head"><h2>學習紀錄</h2><span class="small muted" id="stat-30-total"></span></div>
                 <div class="stats">
                     <div class="stat"><div class="v" id="stat-total">0</div><div class="k">收錄單字</div></div>
@@ -404,6 +431,7 @@
 
         <!-- 教室 -->
         <section id="sec-class">
+            <div class="back-row"><button class="icon-btn" data-action="go" data-arg="sec-more" title="返回"><i class="icon-arrow-left"></i></button></div>
             <div class="page-head"><p class="eyebrow" id="class-eyebrow"></p><h1 id="class-title"></h1></div>
             <div class="class-summary">
                 <div class="grow">
@@ -520,34 +548,39 @@
         </section>
 
         <!-- 練習 -->
-        <section id="sec-practice">
-            <div class="back-row"><button class="icon-btn" data-action="go" data-arg="sec-today" title="返回"><i class="icon-arrow-left"></i></button></div>
-            <div class="page-head"><p class="eyebrow" id="practice-lang"></p><h1>練習</h1></div>
-            <div class="tabs scroll" id="practice-tabs">
-                <button class="on" data-action="practiceTab" data-arg="chat">AI 對話</button>
-                <button data-action="practiceTab" data-arg="write">寫作批改</button>
-                <button data-action="practiceTab" data-arg="story">AI 故事</button>
-                <button data-action="practiceTab" data-arg="shadow">跟讀</button>
-                <button data-action="practiceTab" data-arg="mistakes">錯題本</button>
+        <!-- ============ 口說 ============ -->
+        <section id="sec-speak">
+            <div class="page-head"><p class="eyebrow" id="speak-lang"></p><h1>口說</h1></div>
+            <div class="speak-today" id="speak-today"></div>
+            <div class="tabs scroll" id="speak-tabs">
+                <button class="on" data-action="speakTab" data-arg="chat">對話</button>
+                <button data-action="speakTab" data-arg="talk">一分鐘口說</button>
+                <button data-action="speakTab" data-arg="cards">說出來</button>
+                <button data-action="speakTab" data-arg="shadow">跟讀</button>
+                <button data-action="speakTab" data-arg="weak">發音弱點</button>
             </div>
+            <div id="speak-unsupported" class="note-line mb-8" hidden></div>
 
-            <div id="practice-chat">
+            <div id="speak-chat">
                 <div id="chat-setup">
-                    <p class="small muted mb-8">選一個情境和 AI 對話。寫錯時會溫和地提醒更好的說法，結束後整理你的錯誤和實用句子。</p>
+                    <p class="small muted mb-8">選一個情境和 AI 用說的對話。說錯時會出現「更好的說法」，按 <i class="icon-mic"></i> 把正確的句子唸一次，結束後整理你的錯誤和實用句子。</p>
                     <div class="chips" id="chat-scenarios"></div>
                     <input type="text" id="chat-custom" class="mt-12" placeholder="或自己描述情境，例如：和房東討論修冷氣">
                     <div class="row mt-12">
                         <label class="field"><span>程度</span><select id="chat-level"></select></label>
                         <button class="btn primary" data-action="chatStart">開始對話</button>
                     </div>
+                    <label class="check mt-12"><input type="checkbox" id="chat-handsfree"> <span>免動手模式：AI 說完自動開麥克風，你說完自動送出</span></label>
                 </div>
                 <div id="chat-room" hidden>
                     <div class="row mb-8">
                         <span class="small muted grow" id="chat-scene"></span>
+                        <button class="link small muted" id="chat-hf-btn" data-action="chatHandsFree"></button>
                         <button class="link small muted" data-action="chatToggleZh">隱藏翻譯</button>
                         <button class="link small" data-action="chatEnd">結束並整理</button>
                     </div>
                     <div id="chat-log" class="chat-log"></div>
+                    <div class="chat-status" id="chat-status" hidden></div>
                     <div class="chat-input">
                         <button class="icon-btn" id="chat-mic" data-action="chatMic" title="用說的"><i class="icon-mic"></i></button>
                         <textarea id="chat-text" rows="1"></textarea>
@@ -559,7 +592,70 @@
                 <div id="chat-summary" hidden></div>
             </div>
 
-            <div id="practice-write" hidden>
+
+            <div id="speak-talk" hidden>
+                <div id="talk-setup">
+                    <p class="small muted mb-8">給你一個題目，準備 15 秒後開始說。說完 AI 會逐句修正、指出太常用的字，並給你一個更自然的版本跟讀。</p>
+                    <div class="chips" id="talk-cats"></div>
+                    <div id="talk-topic" class="talk-topic mt-12"></div>
+                    <div class="row mt-12">
+                        <label class="field"><span>程度</span><select id="talk-level"></select></label>
+                        <label class="field"><span>時間</span><select id="talk-secs"><option value="30">30 秒</option><option value="60" selected>60 秒</option><option value="90">90 秒</option><option value="120">2 分鐘</option></select></label>
+                    </div>
+                    <div class="row mt-12">
+                        <button class="btn" data-action="talkNext"><i class="icon-shuffle"></i> 換一題</button>
+                        <button class="btn primary grow" data-action="talkStart"><i class="icon-mic"></i> 開始</button>
+                    </div>
+                    <div id="talk-history" class="mt-24"></div>
+                </div>
+                <div id="talk-live" hidden>
+                    <div class="talk-clock"><span id="talk-phase"></span><b id="talk-time"></b></div>
+                    <div class="progress"><div id="talk-bar"></div></div>
+                    <div id="talk-live-topic" class="talk-live-topic"></div>
+                    <div id="talk-transcript" class="talk-transcript serif"></div>
+                    <textarea id="talk-typed" rows="5" hidden></textarea>
+                    <div class="row mt-12">
+                        <button class="btn" data-action="talkCancel">取消</button>
+                        <span class="grow"></span>
+                        <button class="btn primary" id="talk-stop" data-action="talkStop"></button>
+                    </div>
+                </div>
+                <div id="talk-review" hidden></div>
+            </div>
+
+            <div id="speak-cards" hidden>
+                <div id="cards-setup">
+                    <p class="small muted mb-8">看中文，用說的說出外文。練的是「想到就說得出來」，不只是看得懂。</p>
+                    <div class="row">
+                        <label class="field"><span>練什麼</span><select id="cards-source"></select></label>
+                        <label class="field"><span>張數</span><select id="cards-count"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label>
+                    </div>
+                    <button class="btn primary block mt-12" data-action="cardsStart"><i class="icon-mic"></i> 開始</button>
+                    <p class="tiny muted mt-8">單字要整個字辨識正確才算對；句子依辨識比對打分數，80 分以上算對。</p>
+                </div>
+                <div id="cards-play" hidden></div>
+            </div>
+
+            <div id="speak-shadow" hidden>
+                <p class="small muted mb-8">先聽，再跟著唸。系統用語音辨識比對你唸的內容並打分數，沒被辨識出來的字會記進「發音弱點」。</p>
+                <select id="shadow-source" class="mb-8"></select>
+                <div id="shadow-list"></div>
+            </div>
+
+
+            <div id="speak-weak" hidden></div>
+        </section>
+
+        <section id="sec-practice">
+            <div class="back-row"><button class="icon-btn" data-action="go" data-arg="sec-more" title="返回"><i class="icon-arrow-left"></i></button></div>
+            <div class="page-head"><p class="eyebrow" id="practice-lang"></p><h1>練習</h1></div>
+            <div class="tabs scroll" id="practice-tabs">
+                <button class="on" data-action="practiceTab" data-arg="write">寫作批改</button>
+                <button data-action="practiceTab" data-arg="story">AI 故事</button>
+                <button data-action="practiceTab" data-arg="mistakes">錯題本</button>
+            </div>
+
+            <div id="practice-write">
                 <div class="row mb-8">
                     <span class="small muted grow">自由寫作，或按「出題」</span>
                     <select id="write-level" style="width:auto;"></select>
@@ -582,12 +678,6 @@
                 <div id="story-result" class="mt-16"></div>
             </div>
 
-            <div id="practice-shadow" hidden>
-                <p class="small muted mb-8">先聽，再跟著唸。系統用手機的語音辨識比對你唸的內容並打分數。</p>
-                <select id="shadow-source" class="mb-8"></select>
-                <div id="shadow-list"></div>
-            </div>
-
             <div id="practice-mistakes" hidden>
                 <div class="row mb-8">
                     <select id="mistakes-filter" style="width:auto;"></select>
@@ -604,7 +694,7 @@
         <div class="nav-inner">
             <button data-action="go" data-arg="sec-today"><i class="icon-sun"></i><span>今日</span></button>
             <button data-action="go" data-arg="sec-books"><i class="icon-library"></i><span>單字</span></button>
-            <button data-action="go" data-arg="sec-class" id="nav-class"><i class="icon-graduation-cap"></i><span>教室</span></button>
+            <button data-action="go" data-arg="sec-speak"><i class="icon-mic"></i><span>口說</span></button>
             <button data-action="go" data-arg="sec-dict"><i class="icon-book-open"></i><span>字典</span></button>
             <button data-action="go" data-arg="sec-read"><i class="icon-newspaper"></i><span>閱讀</span></button>
             <button data-action="go" data-arg="sec-more"><i class="icon-ellipsis"></i><span>更多</span></button>
@@ -855,6 +945,7 @@
     <script src="js/classroom/recaps.js"></script>
     <script src="js/classroom/classroom.js"></script>
     <script src="js/practice.js"></script>
+    <script src="js/speak.js"></script>
     <script src="js/io.js"></script>
     <script src="js/app.js"></script>
 </body>

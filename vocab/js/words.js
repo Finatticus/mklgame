@@ -123,6 +123,174 @@ const AddForm = makeAutoFill({
     book: "word-book", dup: "word-dup-warn", senses: "word-senses", hint: "word-hint"
 });
 
+// ===================== 今日：中文 → 外文 =====================
+// 切到「中文 → 外文」時，輸入中文會列出幾個外文說法，選一個帶進新增欄位
+let addDir = lsGet("vocab_add_dir", "f2z");
+const ZhLookup = { token: 0, list: [], text: "" };
+
+function refreshAddDir() {
+    const l = L();
+    $("add-dir-f2z").textContent = `${l.label} → 中文`;
+    $("add-dir-z2f").textContent = `中文 → ${l.label}`;
+    document.querySelectorAll("#add-dir button").forEach(b => b.classList.toggle("on", b.dataset.arg === addDir));
+    show("zh-lookup", addDir === "z2f");
+    $("zh-lookup-note").textContent = `選一個${l.label}說法，會帶到下面的欄位，確認意思後再按儲存。`;
+    $("word-term").placeholder = addDir === "z2f" ? `選好的${l.label}會出現在這裡，也可以直接改` : l.placeholder;
+    clearZhLookup();
+}
+
+function clearZhLookup() {
+    ZhLookup.token++;
+    ZhLookup.list = [];
+    ZhLookup.text = "";
+    $("word-zh").value = "";
+    $("word-zh-results").innerHTML = "";
+}
+
+Actions.addDir = (dir) => {
+    addDir = dir === "z2f" ? "z2f" : "f2z";
+    lsSet("vocab_add_dir", addDir);
+    refreshAddDir();
+    (addDir === "z2f" ? $("word-zh") : $("word-term")).focus();
+};
+
+// 英文字的使用頻率（每百萬字出現幾次）；查不到回傳 0
+async function wordFreq(term) {
+    try {
+        const w = term.toLowerCase();
+        const r = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(w)}&md=f&max=1`).then(x => x.json());
+        const tag = r[0] && r[0].word === w ? (r[0].tags || []).find(t => t.startsWith("f:")) : "";
+        return tag ? Number(tag.slice(2)) : 0;
+    } catch (e) { return -1; }
+}
+
+// 中文 → 英文：Google 翻譯的字典資料（各詞性的說法，附反查回來的中文），用使用頻率排序並去掉罕見字
+async function zhToEnglish(text) {
+    const g = await Svc.gtxRaw(text, "zh-TW", "en", ["t", "bd", "at"]).catch(() => null);
+    let main = g && g[0] ? g[0].map(x => x[0]).filter(Boolean).join("").trim() : "";
+    if (!main) main = await Svc.translate(text, { sl: "zh-TW", tl: "en" }).catch(() => "");
+    const out = [];
+    const seen = new Set();
+    const push = (term, pos, backs) => {
+        term = String(term || "").trim();
+        const k = term.toLowerCase();
+        if (!term || seen.has(k)) return;
+        seen.add(k);
+        // 反查回來的中文：你打的那個詞排第一個
+        const b = (backs || []).slice();
+        const at = b.indexOf(text);
+        if (at > 0) b.unshift(b.splice(at, 1)[0]);
+        out.push({ term, pos, back: b.slice(0, 4).join("、"), exact: at >= 0, freq: -1 });
+    };
+    const groups = (g && g[1]) || [];
+    groups.forEach(p => { const pos = Svc.posCode(p[0], "en"); (p[2] || []).forEach(e => push(e[0], pos, e[1] || [])); });
+    // 句子沒有字典資料，改列出其他譯法
+    if (!groups.length) (g && g[5] && g[5][0] && Array.isArray(g[5][0][2]) ? g[5][0][2] : []).slice(0, 4).forEach(x => push(x[0], "", []));
+    push(main, "", []);
+    if (groups.length) {
+        const run = limiter(5);
+        await Promise.all(out.slice(0, 24).map(c => run(async () => { c.freq = await wordFreq(c.term); })));
+    }
+    const mainKey = main.toLowerCase();
+    const isMain = (c) => c.term.toLowerCase() === mainKey;
+    // 排序：和主要翻譯同一個字族的最前面（procrastination → procrastinate），其次是反查得到你打的詞、而且常用的
+    const sameFamily = (c) => { let k = 0; const a = c.term.toLowerCase(); while (k < a.length && a[k] === mainKey[k]) k++; return k >= 6; };
+    const score = (c) => (sameFamily(c) ? 1000 : 1) * (c.freq < 0 ? 1 : c.freq) * (c.exact ? 3 : 1);
+    return out.filter(c => isMain(c) || c.freq < 0 || c.freq >= 0.1)
+        .sort((a, b) => (isMain(b) - isMain(a)) || (score(b) - score(a))).slice(0, 6);
+}
+
+// 中文 → 目前語言的候選說法：[{term, pos, back}]
+async function zhCandidates(text) {
+    const lang = S.lang, tl = L().gtx;
+    let list;
+    if (lang === "en") list = await zhToEnglish(text);
+    else {
+        // 法文沒有中文對照的字典資料，只有直接翻譯；要更多選擇請用下面的 AI 按鈕
+        const direct = (await Svc.translate(text, { sl: "zh-TW", tl }).catch(() => "")).trim().replace(/[.。]$/, "");
+        list = direct ? [{ term: direct.split(" ").length <= 2 ? Class.bare(direct) : direct, pos: "", back: "" }] : [];
+    }
+    // 沒有反查中文的，補上翻回來的意思，方便確認
+    const need = list.filter(c => !c.back);
+    if (need.length) {
+        const zh = await Svc.translateLines(need.map(c => c.term), tl).catch(() => []);
+        need.forEach((c, k) => { if (zh[k] && zh[k] !== c.term) c.back = zh[k]; });
+    }
+    return list;
+}
+
+function renderZhResults(note) {
+    const box = $("word-zh-results");
+    const picked = Words.normalize($("word-term").value).toLowerCase();
+    box.innerHTML = ZhLookup.list.map((c, i) => `
+        <div class="zh-row${c.term.toLowerCase() === picked ? " on" : ""}" data-zh-pick="${i}">
+            <button class="icon-btn sm" data-say="${esc(c.term)}" title="發音"><i class="icon-volume-2"></i></button>
+            <div class="grow"><span class="serif zh-term">${esc(c.term)}</span> <span class="small">${posLabel(c.pos)}</span>
+                ${c.back || c.note ? `<div class="small muted">${esc([c.back, c.note].filter(Boolean).join("　"))}</div>` : ""}</div>
+            <span class="link small">選用</span>
+        </div>`).join("") +
+        (note ? `<p class="small muted">${esc(note)}</p>` : "") +
+        (S.lang === "fr" && ZhLookup.list.length === 1 ? `<p class="tiny muted mt-8">法文只有機器翻譯的結果。要看更多說法和用法差別，請按下面的 AI 按鈕。</p>` : "") +
+        (ZhLookup.text ? `<button class="link small mt-8" data-action="zhAi"><i class="icon-sparkles"></i> AI 找更貼切的說法</button>` : "");
+}
+
+async function runZhLookup() {
+    const text = $("word-zh").value.trim();
+    if (text === ZhLookup.text) return;
+    const token = ++ZhLookup.token;
+    ZhLookup.text = text;
+    ZhLookup.list = [];
+    if (!text) { $("word-zh-results").innerHTML = ""; return; }
+    $("word-zh-results").innerHTML = '<p class="small muted">查詢中…</p>';
+    const list = await zhCandidates(text);
+    if (token !== ZhLookup.token) return;
+    ZhLookup.list = list;
+    renderZhResults(list.length ? "" : "查不到，請檢查網路或換個說法。");
+}
+
+$("word-zh").addEventListener("input", debounce(runZhLookup, 600));
+$("word-zh").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); runZhLookup(); } });
+
+$("word-zh-results").addEventListener("click", (e) => {
+    if (e.target.closest("[data-say]") || e.target.closest("[data-action]")) return;
+    const row = e.target.closest("[data-zh-pick]");
+    if (!row) return;
+    const c = ZhLookup.list[Number(row.dataset.zhPick)];
+    if (!c) return;
+    // 法文名詞去掉冠詞再存；意思先用你輸入的中文，詞性和其他意思照一般新增的方式查
+    const term = S.lang === "fr" && c.term.split(" ").length <= 2 ? Class.bare(c.term) : c.term;
+    $("word-term").value = term;
+    $("word-meaning").value = c.zh || ZhLookup.text;
+    $("word-pos").value = S.lang === "en" && L().pos.some(p => p[0] === c.pos) ? c.pos : "";
+    if (c.example) { $("word-example").value = c.example; $("add-more").classList.add("open"); }
+    TTS.say(term);
+    AddForm.run(true);
+    renderZhResults();
+});
+
+Actions.zhAi = async (arg, btn) => {
+    const text = ZhLookup.text;
+    if (!text) return;
+    const l = L();
+    setBusy(btn, true, "AI 查詢中…");
+    try {
+        const o = await Svc.aiJSON(`A Traditional Chinese (Taiwan) speaker wants to say「${text}」in ${l.name}.
+Give up to 5 natural ${l.name} words or expressions a native speaker would really use, most common first${S.lang === "fr" ? " (nouns without article)" : ""}.
+Return ONLY JSON: {"options": [{"term": "${l.name} word or expression", "pos": "one of: ${l.pos.map(p => p[0]).join(", ")}", "zh": "its precise Traditional Chinese meaning, dictionary style", "note": "when to use it or how it differs from the others, in Traditional Chinese, under 20 characters", "example": "one short natural ${l.name} sentence"}]}`, { maxTokens: 3000 });
+        const opts = (o.options || []).filter(x => x && x.term).map(x => ({
+            term: String(x.term).trim(), pos: l.pos.some(p => p[0] === x.pos) ? x.pos : "", back: String(x.zh || ""), zh: String(x.zh || ""), note: String(x.note || ""), example: String(x.example || "")
+        }));
+        if (!opts.length) throw new Error("AI 沒有回傳結果");
+        if (text !== ZhLookup.text) return;
+        const have = new Set(opts.map(x => x.term.toLowerCase()));
+        ZhLookup.list = [...opts, ...ZhLookup.list.filter(c => !have.has(c.term.toLowerCase()))].slice(0, 12);
+        renderZhResults();
+    } catch (e) {
+        showToast("AI 查詢失敗：" + e.message, "error", 4000);
+        setBusy(btn, false);
+    }
+};
+
 Actions.toggleAddMore = (arg, btn) => {
     const box = $("add-more");
     box.classList.toggle("open");
@@ -158,7 +326,8 @@ Actions.saveWord = async () => {
     AddForm.reset();
     hide("word-dup-warn");
     renderRecent();
-    $("word-term").focus();
+    clearZhLookup();
+    (addDir === "z2f" ? $("word-zh") : $("word-term")).focus();
 };
 
 function renderRecent() {
@@ -542,7 +711,7 @@ $("words-list").addEventListener("click", (e) => {
         const box = row.querySelector(".word-detail");
         box.hidden = !box.hidden;
         btn.querySelector("i").className = box.hidden ? "icon-chevron-down" : "icon-chevron-up";
-        if (!box.hidden && !box.dataset.loaded) { box.dataset.loaded = "1"; renderDictEntry(w.term, box, { compact: true }); }
+        if (!box.hidden && !box.dataset.loaded) { box.dataset.loaded = "1"; renderDictEntry(w.term, box, { compact: true, wordId: w.id }); }
     }
 });
 

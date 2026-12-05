@@ -9,6 +9,7 @@
  *   AI 功能（AI 校對、對話、寫作批改、單字包…）擇一或兩者都填：
  *   ANTHROPIC_API_KEY 選填，Claude API 金鑰（console.anthropic.com，按用量計費；Max / Ultra / Team 方案每月附 API 額度，Pro 沒有）
  *   CLAUDE_MODEL      選填，預設 claude-opus-5-5
+ *   CLAUDE_FAST_MODEL 選填，即時對話用的模型，預設 claude-sonnet-5-5（回應較快、價格約一半）；想全部用同一個模型就填和 CLAUDE_MODEL 一樣的值
  *   CLAUDE_EFFORT     選填，low / medium / high，預設 low（速度快、花費少）
  *   GEMINI_API_KEY    選填，Gemini 金鑰（有免費額度）
  *   GEMINI_MODELS     選填，逗號分隔，例如 "gemini-2.5-flash,gemini-2.5-flash-lite"
@@ -254,7 +255,7 @@ var HANDLERS = {
     // 截斷後第一則必須是使用者的
     while (msgs.length && msgs[0].role !== "user") msgs.shift();
     if (!msgs.length || msgs[msgs.length - 1].role !== "user") throw new Error("最後一則訊息必須是使用者的");
-    return callAI(String(ctx.data.system || ""), msgs, Math.min(Number(ctx.data.maxTokens) || 4000, 16000));
+    return callAI(String(ctx.data.system || ""), msgs, Math.min(Number(ctx.data.maxTokens) || 4000, 16000), ctx.username, ctx.data.tier === "fast");
   },
 
   // 舊版相容：Gemini 格式的 history
@@ -262,12 +263,18 @@ var HANDLERS = {
     var msgs = (ctx.data.history || []).map(function (h) {
       return { role: h.role === "model" ? "assistant" : "user", content: (h.parts || []).map(function (p) { return p.text || ""; }).join("") };
     });
-    return callAI("", msgs, 4000);
+    return callAI("", msgs, 4000, ctx.username, false);
   },
 
-  aiInfo: function () {
+  // 目前使用的 AI 與本月用量（依回傳的 token 數估算）
+  aiInfo: function (ctx) {
     var p = aiProvider();
-    return { provider: p.name, model: p.model, ready: !!p.key };
+    var u = readUsage(usageMonth());
+    var mine = u.users[ctx.username] || { usd: 0, calls: 0 };
+    return {
+      provider: p.name, model: p.model, fastModel: p.fastModel || "", ready: !!p.key,
+      usage: { month: usageMonth(), usd: round4(u.usd), calls: u.calls, tokensIn: u.tin, tokensOut: u.tout, myUsd: round4(mine.usd), myCalls: mine.calls, users: Object.keys(u.users).length }
+    };
   }
 };
 
@@ -278,14 +285,65 @@ function aiProvider() {
   var claudeKey = props.getProperty("ANTHROPIC_API_KEY");
   var geminiKey = props.getProperty("GEMINI_API_KEY");
   var choice = (props.getProperty("AI_PROVIDER") || (claudeKey ? "claude" : "gemini")).toLowerCase();
-  if (choice === "claude") return { name: "claude", key: claudeKey, model: props.getProperty("CLAUDE_MODEL") || "claude-opus-5-5", effort: props.getProperty("CLAUDE_EFFORT") || "low" };
+  if (choice === "claude") return {
+    name: "claude", key: claudeKey, model: props.getProperty("CLAUDE_MODEL") || "claude-opus-5-5",
+    fastModel: props.getProperty("CLAUDE_FAST_MODEL") || "claude-sonnet-5-5", effort: props.getProperty("CLAUDE_EFFORT") || "low"
+  };
   return { name: "gemini", key: geminiKey, model: (props.getProperty("GEMINI_MODELS") || "gemini-2.5-flash,gemini-2.5-flash-lite").split(",")[0].trim() };
 }
 
-function callAI(system, messages, maxTokens) {
+// fast：即時對話用較快的模型（只有 Claude 有分）
+function callAI(system, messages, maxTokens, username, fast) {
   var p = aiProvider();
   if (!p.key) throw new Error(p.name === "claude" ? "尚未設定 ANTHROPIC_API_KEY（GAS 專案設定 → 指令碼屬性）" : "尚未設定 GEMINI_API_KEY（GAS 專案設定 → 指令碼屬性）");
-  return p.name === "claude" ? callClaude(p, system, messages, maxTokens) : callGemini(system, messages);
+  if (p.name === "claude" && fast) p.model = p.fastModel;
+  var out = p.name === "claude" ? callClaude(p, system, messages, maxTokens) : callGemini(system, messages);
+  recordUsage(username, out.usd || 0, out.tokensIn || 0, out.tokensOut || 0);
+  return { text: out.text, model: out.model, provider: out.provider };
+}
+
+// ---------- 用量 ----------
+// 每百萬 token 的美元價格 [輸入, 輸出]；依回應裡實際使用的模型計算。Gemini 免費額度不計費
+var CLAUDE_PRICES = [["claude-fable", 10, 50], ["claude-mythos", 10, 50], ["claude-opus-5-5", 4, 20], ["claude-opus", 5, 25], ["claude-sonnet", 2, 10], ["claude-haiku-5", 0.1, 0.5], ["claude-haiku", 1, 5]];
+
+function claudeCost(model, tin, tout) {
+  var price = [4, 20];
+  for (var i = 0; i < CLAUDE_PRICES.length; i++) {
+    if (String(model || "").indexOf(CLAUDE_PRICES[i][0]) === 0) { price = [CLAUDE_PRICES[i][1], CLAUDE_PRICES[i][2]]; break; }
+  }
+  return (tin * price[0] + tout * price[1]) / 1e6;
+}
+
+function round4(n) { return Math.round((Number(n) || 0) * 10000) / 10000; }
+function usageMonth() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM"); }
+
+// 每個月一筆，存在指令碼屬性：{usd, calls, tin, tout, users: {帳號: {usd, calls}}}
+function readUsage(month) {
+  var u = null;
+  try { u = JSON.parse(PropertiesService.getScriptProperties().getProperty("usage_" + month) || "null"); } catch (e) { u = null; }
+  if (!u) u = { usd: 0, calls: 0, tin: 0, tout: 0, users: {} };
+  if (!u.users) u.users = {};
+  return u;
+}
+
+function recordUsage(username, usd, tin, tout) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(5000);
+    var month = usageMonth();
+    var u = readUsage(month);
+    u.usd += usd; u.calls += 1; u.tin += tin; u.tout += tout;
+    // 最多記 40 個帳號，超過的算在「其他」，避免屬性太大
+    var name = u.users[username] || Object.keys(u.users).length < 40 ? username : "其他";
+    var m = u.users[name] || { usd: 0, calls: 0 };
+    m.usd = round4(m.usd + usd); m.calls += 1;
+    u.users[name] = m;
+    PropertiesService.getScriptProperties().setProperty("usage_" + month, JSON.stringify(u));
+  } catch (e) {
+    // 記錄失敗不影響 AI 回覆
+  } finally {
+    try { lock.releaseLock(); } catch (e2) { /* 沒有拿到鎖 */ }
+  }
 }
 
 // Claude Messages API（Google Apps Script 沒有官方 SDK，直接用 HTTP）
@@ -316,7 +374,10 @@ function callClaude(p, system, messages, maxTokens) {
   // 回應可能包含 thinking 區塊，只取文字
   var text = (data.content || []).filter(function (b) { return b.type === "text"; }).map(function (b) { return b.text; }).join("");
   if (!text) throw new Error("Claude 沒有回傳文字（" + data.stop_reason + "）");
-  return { text: text, model: data.model, provider: "claude" };
+  var usage = data.usage || {};
+  var tin = (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + (usage.cache_read_input_tokens || 0);
+  var tout = usage.output_tokens || 0;
+  return { text: text, model: data.model, provider: "claude", tokensIn: tin, tokensOut: tout, usd: claudeCost(data.model, tin, tout) };
 }
 
 function callGemini(system, messages) {

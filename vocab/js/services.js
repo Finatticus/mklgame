@@ -323,9 +323,10 @@ const Svc = {
     },
 
     // 通用 AI（後端依設定使用 Claude 或 Gemini）
-    async ai(messages, { system = "", maxTokens = 4000 } = {}) {
+    // fast：即時對話用回應較快的模型（後端的 CLAUDE_FAST_MODEL）
+    async ai(messages, { system = "", maxTokens = 4000, fast = false } = {}) {
         if (typeof messages === "string") messages = [{ role: "user", content: messages }];
-        const res = await Api.call("ai", { system, messages, maxTokens });
+        const res = await Api.call("ai", { system, messages, maxTokens, ...(fast ? { tier: "fast" } : {}) });
         return res.text || "";
     },
 
@@ -338,8 +339,8 @@ const Svc = {
         return JSON.parse(text.slice(i, j + 1));
     },
 
-    async aiJSON(prompt, { system = "", maxTokens = 4000, array = false } = {}) {
-        return Svc.parseJSON(await Svc.ai(prompt, { system, maxTokens }), array);
+    async aiJSON(prompt, { system = "", maxTokens = 4000, array = false, fast = false } = {}) {
+        return Svc.parseJSON(await Svc.ai(prompt, { system, maxTokens, fast }), array);
     },
 
     // AI 校對：回傳常用意思、詞性、例句

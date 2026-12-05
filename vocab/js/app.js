@@ -3,11 +3,13 @@ const NAV_OF = {
     "sec-today": "sec-today", "sec-books": "sec-books", "sec-words": "sec-books", "sec-srs-list": "sec-books",
     "sec-sentence-maker": "sec-books", "sec-radio-setup": "sec-books", "sec-radio-player": "sec-books",
     "sec-flashcard": "sec-today", "sec-dict": "sec-dict", "sec-read": "sec-read", "sec-more": "sec-more",
-    "sec-class": "sec-class", "sec-lesson": "sec-class", "sec-verb": "sec-class", "sec-grammar": "sec-class", "sec-drill": "sec-class",
-    "sec-practice": "sec-today"
+    "sec-speak": "sec-speak",
+    // 教室、寫作、故事、錯題本都從「更多」進去
+    "sec-class": "sec-more", "sec-lesson": "sec-more", "sec-verb": "sec-more", "sec-grammar": "sec-more", "sec-drill": "sec-more",
+    "sec-practice": "sec-more"
 };
 // 這些頁面切換時不中斷朗讀
-const KEEP_TTS = ["sec-lesson", "sec-verb", "sec-grammar", "sec-drill", "sec-practice"];
+const KEEP_TTS = ["sec-lesson", "sec-verb", "sec-grammar", "sec-drill", "sec-practice", "sec-speak"];
 
 const App = {
     current: "sec-login",
@@ -15,14 +17,16 @@ const App = {
     go(id) {
         if (id !== "sec-radio-player" && Radio.playing) Actions.pauseRadio();
         if (id !== "sec-words" && isManageMode) Actions.toggleManageMode();
+        if (App.current === "sec-speak" && id !== "sec-speak") Speak.leave();
         document.querySelectorAll("main > section").forEach(s => s.classList.toggle("active", s.id === id));
         document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.arg === NAV_OF[id]));
         App.current = id;
         if (id === "sec-today") { App.refreshCounts(); renderRecent(); }
         if (id === "sec-practice") renderPracticePage();
+        if (id === "sec-speak") renderSpeakPage();
         if (id === "sec-books") renderBooksList();
         if (id === "sec-read") fetchCustomArticles();
-        if (id === "sec-more") { updateStatistics(); $("new-per-day").value = SRS.newPerDay(); const g = Goals.conf(); $("goal-reviews").value = g.reviews; $("goal-words").value = g.words; $("goal-study").value = g.study; Notify.updateButton(); loadHighScores(); loadAiInfo(); renderTtsRate(); }
+        if (id === "sec-more") { updateStatistics(); $("new-per-day").value = SRS.newPerDay(); const g = Goals.conf(); $("goal-reviews").value = g.reviews; $("goal-words").value = g.words; $("goal-study").value = g.study; Notify.updateButton(); loadHighScores(); loadAiInfo(); renderTtsRate(); const cp = Class.progress(), cc = Class.course(); $("more-class-meta").textContent = `已完成 ${cc.filter(l => cp.done[l.id]).length} / ${cc.length} 課 · 課程、文法、主題單字、發音`; }
         if (id === "sec-class") renderClassHome();
         if (!KEEP_TTS.includes(id)) { TTS.stop(); Speech.stop(); }
         window.scrollTo({ top: 0 });
@@ -65,7 +69,7 @@ function applyLang() {
     $("wordmark-lang").textContent = l.name;
     $("today-title").innerHTML = S.lang === "fr" ? "Bonjour, <em>on révise ?</em>" : "Hello, <em>ready to review?</em>";
     $("today-date").textContent = new Date().toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" }) + " · " + l.label;
-    ["books-lang", "dict-lang", "read-lang", "more-lang", "practice-lang"].forEach(id => { $(id).textContent = `${l.name} · ${l.label}`; });
+    ["books-lang", "dict-lang", "read-lang", "more-lang", "practice-lang", "speak-lang"].forEach(id => { $(id).textContent = `${l.name} · ${l.label}`; });
     $("word-term").placeholder = l.placeholder;
     $("dict-search-input").placeholder = `輸入${l.label}單字`;
     document.querySelectorAll(".accent-keys").forEach(box => {
@@ -77,6 +81,7 @@ function applyLang() {
     refreshBookSelects();
     refreshNewsOptions();
     refreshTransDirections();
+    refreshAddDir();
     renderDictHistory();
     hide("dict-result-container");
     hide("trans-result-card");
@@ -90,7 +95,7 @@ Actions.switchLang = (lang) => {
     lsSet("vocab_lang", lang);
     S.articles = [];
     applyLang();
-    const stay = ["sec-today", "sec-books", "sec-dict", "sec-read", "sec-more", "sec-class", "sec-practice"];
+    const stay = ["sec-today", "sec-books", "sec-dict", "sec-read", "sec-more", "sec-class", "sec-practice", "sec-speak"];
     App.go(stay.includes(App.current) ? App.current : "sec-today");
 };
 

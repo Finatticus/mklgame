@@ -170,26 +170,84 @@ const Speech = {
     active: null,
     supported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
 
-    // 回傳辨識出的幾種可能（最多 3 個）
-    listen(lang) {
+    // 聽一句話：回傳辨識出的幾種可能（最多 5 個）；onInterim 會收到說到一半的文字
+    listen(lang, { onInterim = null, alternatives = 5 } = {}) {
         return new Promise((resolve, reject) => {
             const R = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!R) { reject(new Error("unsupported")); return; }
             TTS.stop();
+            Speech.stop();
             const r = new R();
             r.lang = lang;
-            r.interimResults = false;
-            r.maxAlternatives = 3;
+            r.interimResults = !!onInterim;
+            r.maxAlternatives = alternatives;
             let done = false;
-            r.onresult = (e) => { done = true; resolve([...e.results[0]].map(a => a.transcript)); };
+            r.onresult = (e) => {
+                const res = e.results[e.results.length - 1];
+                if (!res.isFinal) { if (onInterim) onInterim(res[0].transcript); return; }
+                done = true;
+                resolve([...res].map(a => a.transcript.trim()).filter(Boolean));
+            };
             r.onerror = (e) => { if (!done) { done = true; reject(new Error(e.error || "error")); } };
-            r.onend = () => { Speech.active = null; if (!done) { done = true; resolve([]); } };
+            r.onend = () => { if (Speech.active === r) Speech.active = null; if (!done) { done = true; resolve([]); } };
             Speech.active = r;
-            r.start();
+            try { r.start(); } catch (err) { done = true; Speech.active = null; reject(new Error("error")); }
         });
     },
 
-    stop() { if (Speech.active) Speech.active.stop(); },
+    // 連續聽寫（口說題用）：瀏覽器中途自己停下來時會自動接著聽，stop() 回傳全部文字
+    dictate(lang, onUpdate) {
+        const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!R) throw new Error("unsupported");
+        TTS.stop();
+        Speech.stop();
+        // Android Chrome 的連續模式會重複輸出，改成一句一句接
+        const continuous = !/Android/i.test(navigator.userAgent);
+        const st = { committed: "", session: "", interim: "", running: true, r: null, error: "" };
+        const text = () => [st.committed, st.session, st.interim].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+        const start = () => {
+            const r = new R();
+            st.r = r;
+            r.lang = lang;
+            r.continuous = continuous;
+            r.interimResults = true;
+            r.onresult = (e) => {
+                let fin = "", tmp = "";
+                for (let k = 0; k < e.results.length; k++) {
+                    const t = e.results[k][0].transcript.trim();
+                    if (e.results[k].isFinal) fin += (fin ? " " : "") + t; else tmp += (tmp ? " " : "") + t;
+                }
+                st.session = fin; st.interim = tmp;
+                if (onUpdate) onUpdate(text(), !!tmp);
+            };
+            r.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { st.error = e.error; st.running = false; } };
+            r.onend = () => {
+                st.committed = [st.committed, st.session, st.interim].filter(Boolean).join(" ");
+                st.session = ""; st.interim = "";
+                if (Speech.active === r) Speech.active = null;
+                if (st.running) setTimeout(() => { if (st.running) start(); }, 150);
+                else if (st.done) st.done();
+            };
+            Speech.active = r;
+            try { r.start(); } catch (err) { st.running = false; }
+        };
+        start();
+        return {
+            text,
+            get error() { return st.error; },
+            stop() {
+                return new Promise(resolve => {
+                    if (!st.running && !Speech.active) { resolve(text()); return; }
+                    st.running = false;
+                    st.done = () => resolve(text());
+                    try { st.r.stop(); } catch (e) { resolve(text()); }
+                    setTimeout(() => resolve(text()), 1500);
+                });
+            }
+        };
+    },
+
+    stop() { const r = Speech.active; if (r) { try { r.abort ? r.abort() : r.stop(); } catch (e) { /* 已經停了 */ } } },
 
     errorText(e) {
         const m = e && e.message;
@@ -197,6 +255,7 @@ const Speech = {
         if (m === "not-allowed" || m === "service-not-allowed") return "沒有麥克風權限，請在瀏覽器或系統設定中允許。";
         if (m === "no-speech") return "沒有聽到聲音，請再試一次。";
         if (m === "network") return "語音辨識需要網路連線。";
+        if (m === "aborted") return "";
         return "語音辨識失敗，請再試一次。";
     }
 };
@@ -230,7 +289,19 @@ function shadowScore(target, said) {
     return { score: Math.round(200 * n / (a.length + b.length)), flags };
 }
 
+// 把原句依空白切開，對上 shadowScore 的 flags：[{text, n（這段有幾個比對單位）, ok}]
+function shadowChunks(text, flags) {
+    let k = 0;
+    return String(text).trim().split(/\s+/).map(chunk => {
+        const n = shadowTokens(chunk).length;
+        let ok = true;
+        for (let x = 0; x < n; x++) if (!flags[k++]) ok = false;
+        return { text: chunk, n, ok };
+    });
+}
+
 function openShadow(text, zh) {
+    Speech.stop();
     Shadow.text = String(text).trim();
     Shadow.zh = zh || "";
     $("shadow-target").textContent = Shadow.text;
@@ -260,12 +331,9 @@ Actions.shadowRecord = async () => {
         if (!alts.length) { $("shadow-result").innerHTML = `<p class="small hint">${esc(Speech.errorText({ message: "no-speech" }))}</p>`; return; }
         const best = alts.map(said => ({ said, ...shadowScore(Shadow.text, said) })).sort((a, b) => b.score - a.score)[0];
         // 依原句的字逐一標色（沒唸到的標紅）
-        let k = 0;
-        const marked = makeClickable(Shadow.text).replace(/<span class="cw" data-word="([^"]*)">([^<]*)<\/span>/g, (m, w, inner) => {
-            const toks = shadowTokens(w);
-            const ok = toks.every(() => best.flags[k++]);
-            return `<span class="${ok ? "sh-ok" : "sh-miss"}">${inner}</span>`;
-        });
+        const marked = shadowChunks(Shadow.text, best.flags).map(c => c.n ? `<span class="${c.ok ? "sh-ok" : "sh-miss"}">${esc(c.text)}</span>` : esc(c.text)).join(" ");
+        Weak.fromShadow(Shadow.text, best.flags);
+        SpeakLog.add("shadow");
         const verdict = best.score >= 90 ? "很標準" : best.score >= 70 ? "不錯" : best.score >= 50 ? "再練練" : "多聽幾次再試";
         $("shadow-result").innerHTML = `
             <div class="shadow-score"><b>${best.score}</b><span>${verdict}</span></div>
@@ -279,76 +347,72 @@ Actions.shadowRecord = async () => {
     }
 };
 
-// 跟讀分頁：句子卡、上次的課、課程隨機句
-function shadowSentences(source) {
-    if (source === "sent") return Sent.list().slice().reverse().slice(0, 50).map(w => [w.term, w.meaning]);
-    const course = Class.course();
-    if (source === "lesson") {
-        const p = Class.progress();
-        const l = course.find(x => x.id === p.last) || course[0];
-        return l ? (l.dialog || []).map(d => [Class.speakable(d[1]), d[2]]).concat((l.grammar || []).flatMap(g => g.ex || [])) : [];
-    }
-    const all = course.flatMap(l => (l.dialog || []).map(d => [Class.speakable(d[1]), d[2]]));
-    return shuffle(all).slice(0, 12);
-}
-
-function renderShadowList() {
-    const source = $("shadow-source").value;
-    const items = shadowSentences(source);
-    $("shadow-list").innerHTML = items.length
-        ? items.map(([t, zh]) => `<div class="ex">${speakBtn(t)}<div class="grow"><div class="ex-fr">${esc(t)}</div><div class="ex-zh">${esc(zh)}</div></div>
-            <button class="icon-btn sm" data-shadow="${esc(t)}" data-zh="${esc(zh)}" title="跟讀"><i class="icon-mic"></i></button></div>`).join("")
-        : `<div class="empty">${source === "sent" ? "還沒有句子卡。在課程例句、對話、文章旁按 <i class=\"icon-bookmark-plus\"></i> 就能存下來。" : "沒有句子"}</div>`;
-}
-
-$("shadow-source").addEventListener("change", renderShadowList);
-
-// ===================== 練習頁 =====================
-Actions.openPractice = (tab) => { App.go("sec-practice"); Actions.practiceTab(tab || "chat"); };
+// ===================== 練習頁（寫作、故事、錯題本；口說在 speak.js） =====================
+Actions.openPractice = (tab) => { App.go("sec-practice"); Actions.practiceTab(tab || "write"); };
 
 Actions.practiceTab = (tab) => {
+    if (!["write", "story", "mistakes"].includes(tab)) tab = "write";
     document.querySelectorAll("#practice-tabs button").forEach(b => b.classList.toggle("on", b.dataset.arg === tab));
-    ["chat", "write", "story", "shadow", "mistakes"].forEach(t => show("practice-" + t, t === tab));
-    if (tab === "shadow") {
-        const lesson = Class.course().find(x => x.id === Class.progress().last);
-        $("shadow-source").innerHTML = `<option value="sent">我的句子卡（${Sent.list().length}）</option><option value="lesson">上次的課${lesson ? "：" + esc(lesson.title) : ""}</option><option value="random">課程對話隨機 12 句</option>`;
-        renderShadowList();
-    }
+    ["write", "story", "mistakes"].forEach(t => show("practice-" + t, t === tab));
     if (tab === "mistakes") renderMistakes();
 };
 
-function renderPracticePage() {
-    $("practice-lang").textContent = `${L().name} · ${L().label}`;
+// 程度選單（寫作、故事、對話、口說題共用同一個設定）
+const LEVEL_SELECTS = ["write-level", "story-level", "chat-level", "talk-level"];
+
+function fillLevelSelects() {
     const lvKey = "vocab_ai_level_" + S.lang;
     const lv = lsGet(lvKey, S.lang === "fr" ? "A2" : "B1");
-    ["chat-level", "write-level", "story-level"].forEach(id => {
+    LEVEL_SELECTS.forEach(id => {
         $(id).innerHTML = ["A1", "A2", "B1", "B2"].map(x => `<option value="${x}"${x === lv ? " selected" : ""}>${x} ${LEVEL_NAMES[x]}</option>`).join("");
-        $(id).onchange = (e) => { lsSet(lvKey, e.target.value); ["chat-level", "write-level", "story-level"].forEach(o => { $(o).value = e.target.value; }); };
+        $(id).onchange = (e) => { lsSet(lvKey, e.target.value); LEVEL_SELECTS.forEach(o => { $(o).value = e.target.value; }); };
     });
-    $("chat-scenarios").innerHTML = CHAT_SCENES.map((s, i) => `<button class="chip" data-scene="${i}">${esc(s[0])}</button>`).join("");
-    document.querySelectorAll("#sec-practice .accent-keys").forEach(box => {
+}
+
+function fillAccentKeys(sectionId) {
+    document.querySelectorAll(`#${sectionId} .accent-keys`).forEach(box => {
         box.innerHTML = L().accents.map(c => `<button type="button">${c}</button>`).join("");
         box.hidden = !L().accents.length;
     });
-    $("chat-text").placeholder = `用${L().label}回答…`;
-    $("write-text").placeholder = `用${L().label}寫一段文字（幾句到幾段都可以）`;
-    if (Chat.lang !== S.lang) resetChat();
 }
 
-// ===================== 目前使用的 AI（更多頁） =====================
+function renderPracticePage() {
+    $("practice-lang").textContent = `${L().name} · ${L().label}`;
+    fillLevelSelects();
+    fillAccentKeys("sec-practice");
+    $("write-text").placeholder = `用${L().label}寫一段文字（幾句到幾段都可以）`;
+}
+
+// ===================== 目前使用的 AI 與本月用量（更多頁） =====================
 const AI_NAMES = { claude: "Claude", gemini: "Gemini" };
 let aiInfoCache = null;
 
+function aiUsageHtml(r) {
+    const u = r.usage;
+    if (!u) return '<p class="tiny muted mt-8">部署最新的 GAS.gs 後，這裡會顯示本月的用量。</p>';
+    const mm = String(u.month).match(/^\d{4}-(\d{2})$/);
+    const month = mm ? `${Number(mm[1])} 月` : "本月";
+    if (r.provider !== "claude") {
+        return `<div class="usage"><div><b>${u.calls}</b><span>${month} AI 呼叫次數</span></div><div><b>US$0</b><span>Gemini 免費額度</span></div></div>
+            <p class="tiny muted mt-8">Gemini 用的是免費額度，不計費；每天的次數上限請看 Google AI Studio。</p>`;
+    }
+    const money = (n) => "US$" + (Number(n) || 0).toFixed(2);
+    return `<div class="usage"><div><b>${money(u.usd)}</b><span>${month}已用（估算）</span></div><div><b>${u.calls}</b><span>次呼叫</span></div><div><b>${u.calls ? money(u.usd / u.calls * 100) : "–"}</b><span>每 100 次</span></div></div>
+        ${u.users > 1 ? `<p class="small hint mt-8">這個月有 ${u.users} 個帳號用過 AI，其中你用了 ${money(u.myUsd)}（${u.myCalls} 次）。如果不是你認識的人，建議在 Console 設花費上限或更換金鑰。</p>` : ""}
+        <p class="tiny muted mt-8">金額是依每次回覆的 token 數和模型定價估算的，實際扣款以 Anthropic Console 的 Billing 為準。每月 1 號重新計算。</p>`;
+}
+
 async function loadAiInfo(force) {
     const box = $("ai-info");
-    if (aiInfoCache && !force) { box.innerHTML = aiInfoCache; return; }
-    box.innerHTML = '<span class="muted">檢查中…</span>';
+    // 先顯示上次的結果，再向後端要最新的用量
+    box.innerHTML = aiInfoCache && !force ? aiInfoCache : '<span class="muted">檢查中…</span>';
     try {
         const r = await Api.call("aiInfo");
         const name = AI_NAMES[r.provider] || r.provider;
-        aiInfoCache = r.ready
-            ? `<span class="verdict good">可以使用</span> ${esc(name)} · <span class="serif">${esc(r.model || "")}</span>`
-            : `<span class="verdict warn">尚未設定</span> 目前選用 ${esc(name)}，但 GAS 指令碼屬性裡沒有 ${r.provider === "claude" ? "ANTHROPIC_API_KEY" : "GEMINI_API_KEY"}。`;
+        const models = r.fastModel && r.fastModel !== r.model ? `<span class="serif">${esc(r.model || "")}</span>；即時對話用 <span class="serif">${esc(r.fastModel)}</span>` : `<span class="serif">${esc(r.model || "")}</span>`;
+        aiInfoCache = (r.ready
+            ? `<span class="verdict good">可以使用</span> ${esc(name)} · ${models}`
+            : `<span class="verdict warn">尚未設定</span> 目前選用 ${esc(name)}，但 GAS 指令碼屬性裡沒有 ${r.provider === "claude" ? "ANTHROPIC_API_KEY" : "GEMINI_API_KEY"}。`) + aiUsageHtml(r);
         box.innerHTML = aiInfoCache;
     } catch (e) {
         box.innerHTML = `<span class="muted">${e instanceof ServerError ? "後端還沒有這個功能，請部署最新的 GAS.gs" : "目前離線，無法檢查"}</span>`;
@@ -356,205 +420,6 @@ async function loadAiInfo(force) {
 }
 
 Actions.refreshAiInfo = () => loadAiInfo(true);
-
-// ===================== AI 情境對話 =====================
-const CHAT_SCENES = [
-    ["咖啡廳點餐", "ordering drinks and pastries at a café; you are the barista"],
-    ["餐廳用餐", "dinner at a restaurant: ordering, asking about dishes, paying; you are the waiter"],
-    ["問路", "a tourist asking for directions in the city; you are a helpful local"],
-    ["飯店入住", "checking in at a hotel and asking about services; you are the receptionist"],
-    ["買衣服", "shopping for clothes: size, colour, price, trying things on; you are the shop assistant"],
-    ["看醫生", "a doctor's appointment describing symptoms; you are the doctor"],
-    ["認識新朋友", "meeting someone at a party and chatting about life and hobbies; you are a friendly guest"],
-    ["租房子", "visiting an apartment to rent and asking questions; you are the landlord"],
-    ["工作面試", "a job interview for an office job; you are the interviewer"],
-    ["和同事聊週末", "Monday-morning small talk with a colleague about the weekend; you are the colleague"],
-    ["打電話預約", "phoning a hair salon to book an appointment; you are the receptionist"],
-    ["機場報到", "checking in for a flight at the airport; you are the airline agent"]
-];
-
-const Chat = { lang: "", scene: "", level: "A2", messages: [], busy: false };
-
-function resetChat() {
-    Object.assign(Chat, { lang: S.lang, scene: "", messages: [], busy: false });
-    show("chat-setup");
-    hide("chat-room");
-    hide("chat-summary");
-    $("chat-custom").value = "";
-    $("chat-log").innerHTML = "";
-}
-
-$("chat-scenarios").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-scene]");
-    if (!b) return;
-    document.querySelectorAll("#chat-scenarios .chip").forEach(c => c.classList.toggle("on", c === b));
-    $("chat-custom").value = "";
-});
-$("chat-custom").addEventListener("input", () => document.querySelectorAll("#chat-scenarios .chip").forEach(c => c.classList.remove("on")));
-
-function chatSystem() {
-    const l = L();
-    return `You are a friendly ${l.name} conversation partner for a Traditional Chinese (Taiwan) speaker who is learning ${l.name} at CEFR level ${Chat.level}.
-Role-play this scenario: ${Chat.scene}.
-Rules:
-- Stay in the scenario and in character. Reply ONLY in ${l.name}, in 1–3 short, natural sentences suited to level ${Chat.level}, and usually end with a question so the learner can answer.
-- If the learner's last message contains a real mistake (grammar, spelling, accents, wrong word, or something a native speaker would not say), give a gentle correction. Ignore missing capital letters and final punctuation.
-- If the learner writes in Chinese, help them say it in ${l.name} in the correction, then continue.
-Return ONLY a JSON object, no markdown:
-{"reply": "your reply in ${l.name}", "zh": "Traditional Chinese translation of your reply", "fix": null or {"corrected": "the learner's last message, corrected", "note": "short, kind explanation in Traditional Chinese"}}`;
-}
-
-Actions.chatStart = () => {
-    const chosen = document.querySelector("#chat-scenarios .chip.on");
-    const custom = $("chat-custom").value.trim();
-    if (!chosen && !custom) { showToast("請選一個情境，或自己描述", "error"); return; }
-    const scene = custom ? [custom, custom] : CHAT_SCENES[Number(chosen.dataset.scene)];
-    Object.assign(Chat, { lang: S.lang, scene: scene[1], sceneLabel: scene[0], level: $("chat-level").value, messages: [] });
-    hide("chat-setup");
-    hide("chat-summary");
-    show("chat-room");
-    $("chat-scene").textContent = `${scene[0]} · ${Chat.level}`;
-    $("chat-log").innerHTML = "";
-    chatTurn("(Start the conversation: greet me and open the scene.)", { hidden: true });
-};
-
-function parseChatReply(text) {
-    try {
-        const o = Svc.parseJSON(text);
-        if (o && o.reply) return o;
-    } catch (e) { /* 不是 JSON 就當成純文字回覆 */ }
-    return { reply: text.trim(), zh: "", fix: null };
-}
-
-function renderChat() {
-    const log = $("chat-log");
-    log.innerHTML = Chat.messages.map((m, i) => {
-        if (m.hidden) return "";
-        if (m.role === "user") {
-            const next = Chat.messages[i + 1];
-            const fix = next && next.view && next.view.fix && next.view.fix.corrected ? next.view.fix : null;
-            return `<div class="msg me"><div class="bubble">${esc(m.content)}</div>${fix ? `<div class="fix"><span class="verdict warn">更好的說法</span> <span class="serif">${esc(fix.corrected)}</span> ${speakBtn(fix.corrected)}<div class="small muted">${esc(fix.note || "")}</div></div>` : ""}</div>`;
-        }
-        const v = m.view;
-        return `<div class="msg ai"><div class="bubble"><div class="serif">${makeClickable(v.reply)}</div>${v.zh ? `<div class="msg-zh">${esc(v.zh)}</div>` : ""}</div>
-            <div class="msg-tools">${speakBtn(v.reply)}${lineTools(v.reply, v.zh)}</div></div>`;
-    }).join("") + (Chat.busy ? '<div class="msg ai"><div class="bubble muted">…</div></div>' : "");
-    log.lastElementChild && log.lastElementChild.scrollIntoView({ block: "end", behavior: "smooth" });
-}
-
-async function chatTurn(text, { hidden = false } = {}) {
-    if (Chat.busy) return;
-    Chat.messages.push({ role: "user", content: text, hidden });
-    Chat.busy = true;
-    renderChat();
-    try {
-        // 只送最近 24 則，且第一則必須是使用者的（API 規定）
-        const recent = Chat.messages.slice(-24);
-        while (recent.length && recent[0].role !== "user") recent.shift();
-        const raw = await Svc.ai(recent.map(m => ({ role: m.role, content: m.content })), { system: chatSystem(), maxTokens: 4000 });
-        const view = parseChatReply(raw);
-        Chat.messages.push({ role: "assistant", content: raw, view });
-        Chat.busy = false;
-        renderChat();
-        TTS.say(view.reply, L().tts);
-    } catch (e) {
-        Chat.messages.pop();
-        Chat.busy = false;
-        renderChat();
-        if (!hidden) $("chat-text").value = text;
-        showToast("AI 回應失敗：" + e.message, "error", 5000);
-    }
-}
-
-Actions.chatSend = () => {
-    const text = $("chat-text").value.trim();
-    if (!text || Chat.busy) return;
-    $("chat-text").value = "";
-    chatTurn(text);
-};
-
-$("chat-text").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); Actions.chatSend(); }
-});
-
-Actions.chatMic = async () => {
-    const btn = $("chat-mic");
-    btn.classList.add("rec");
-    try {
-        const alts = await Speech.listen(L().tts);
-        if (alts.length) $("chat-text").value = ($("chat-text").value + " " + alts[0]).trim();
-    } catch (e) {
-        showToast(Speech.errorText(e), "error", 4000);
-    } finally {
-        btn.classList.remove("rec");
-    }
-};
-
-Actions.chatToggleZh = (arg, btn) => {
-    const log = $("chat-log");
-    log.classList.toggle("hide-zh");
-    btn.textContent = log.classList.contains("hide-zh") ? "顯示翻譯" : "隱藏翻譯";
-};
-
-function chatTranscript() {
-    return Chat.messages.filter(m => !m.hidden).map(m => (m.role === "user" ? "Learner: " + m.content : "Partner: " + m.view.reply)).join("\n");
-}
-
-// 不知道怎麼回：給兩個可以說的句子
-Actions.chatHint = async (arg, btn) => {
-    if (!Chat.messages.length || Chat.busy) return;
-    setBusy(btn, true, "想想看…");
-    try {
-        const o = await Svc.aiJSON(`Scenario: ${Chat.scene}. Conversation so far:\n${chatTranscript()}\n\nSuggest 2 different short replies the learner could say next in ${L().name}, at CEFR ${Chat.level}. Return ONLY JSON: {"options": [{"text": "...", "zh": "Traditional Chinese translation"}]}`, { maxTokens: 2000 });
-        const opts = (o.options || []).filter(x => x && x.text);
-        if (!opts.length) throw new Error("沒有建議");
-        const pick = await UI.choose("可以這樣說", opts.map(x => ({ label: `${x.text}　${x.zh || ""}`, value: x.text })));
-        if (pick) { $("chat-text").value = pick; $("chat-text").focus(); }
-    } catch (e) {
-        showToast("無法取得提示：" + e.message, "error");
-    } finally {
-        setBusy(btn, false);
-    }
-};
-
-Actions.chatEnd = async (arg, btn) => {
-    if (Chat.messages.filter(m => m.role === "user" && !m.hidden).length < 1) { resetChat(); return; }
-    setBusy(btn, true, "整理中…");
-    try {
-        const o = await Svc.aiJSON(`You are a ${L().name} teacher. Here is a role-play (${Chat.scene}) between a Traditional Chinese (Taiwan) learner at CEFR ${Chat.level} and a partner:
-${chatTranscript()}
-
-Give feedback on the LEARNER's messages only. Return ONLY JSON:
-{"summary": "2-3 sentences in Traditional Chinese: how it went and what to focus on next",
- "good": ["things the learner did well, in Traditional Chinese"],
- "mistakes": [{"wrong": "what the learner wrote", "right": "corrected ${L().name}", "why": "short explanation in Traditional Chinese"}],
- "phrases": [{"text": "a useful ${L().name} phrase for this scenario", "zh": "Traditional Chinese"}]}
-Include at most 8 mistakes (most important first) and 5 phrases.`, { maxTokens: 6000 });
-        Goals.mark();
-        hide("chat-room");
-        show("chat-summary");
-        $("chat-summary").innerHTML = `
-            <div class="block-head"><h2>對話整理</h2><span class="small muted">${esc(Chat.sceneLabel)} · ${Chat.level}</span></div>
-            <p class="small">${esc(o.summary || "")}</p>
-            ${(o.good || []).length ? `<p class="eyebrow mt-16 mb-8">做得好的地方</p><ul class="plain">${o.good.map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
-            ${(o.mistakes || []).length ? `<p class="eyebrow mt-16 mb-8">需要修正</p>${o.mistakes.map(m => `<div class="issue"><div><span class="strike">${esc(m.wrong)}</span> → <span class="serif">${esc(m.right)}</span> ${speakBtn(m.right)}</div><div class="small muted">${esc(m.why)}</div></div>`).join("")}` : ""}
-            ${(o.phrases || []).length ? `<p class="eyebrow mt-16 mb-8">實用句子</p>${o.phrases.map(p => exampleRow([p.text, p.zh])).join("")}` : ""}
-            <div class="row mt-16"><button class="btn" data-action="chatBack">換個情境</button><button class="btn primary" data-action="chatAgain">同一情境再練一次</button></div>`;
-    } catch (e) {
-        showToast("整理失敗：" + e.message, "error", 5000);
-    } finally {
-        setBusy(btn, false);
-    }
-};
-
-Actions.chatBack = () => resetChat();
-Actions.chatAgain = () => {
-    Chat.messages = [];
-    hide("chat-summary");
-    show("chat-room");
-    $("chat-log").innerHTML = "";
-    chatTurn("(Start the conversation again with a slightly different opening.)", { hidden: true });
-};
 
 // ===================== AI 寫作批改 =====================
 const WRITE_TOPICS = {
