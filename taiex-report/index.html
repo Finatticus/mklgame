@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>台股玄學回測報告</title>
+<style>
+:root{
+  --bg:#ffffff; --fg:#1a1a1a; --muted:#666; --line:#e2e2e2; --soft:#f5f5f5; --card:#fafafa;
+  --myst:#7c3aed; --myst-soft:#ede5fc; --emp:#1d6fd6; --emp-soft:#e0ecfb; --base:#6b6b6b; --base-soft:#ececec;
+  --hit:#d5efd9; --hit-fg:#14532d; --miss:#f7d4d4; --miss-fg:#7f1d1d; --na:#ececec; --na-fg:#777;
+  --accent:#b45309; --accent-soft:#fdf1e2;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141414; --fg:#ececec; --muted:#a3a3a3; --line:#333; --soft:#1f1f1f; --card:#1b1b1b;
+    --myst:#a78bfa; --myst-soft:#2c2342; --emp:#60a5fa; --emp-soft:#1c2a3e; --base:#a3a3a3; --base-soft:#2a2a2a;
+    --hit:#1c4a2b; --hit-fg:#c9f2d5; --miss:#5a2222; --miss-fg:#fbd5d5; --na:#2a2a2a; --na-fg:#9a9a9a;
+    --accent:#f5a54a; --accent-soft:#3a2a17;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px 12px 48px}
+h1{font-size:22px;line-height:1.35;margin:4px 0 4px}
+h2{font-size:18px;margin:40px 0 8px;padding-top:12px;border-top:2px solid var(--fg)}
+h3{font-size:15px;margin:20px 0 6px}
+p{margin:6px 0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+@media (min-width:640px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--card);min-width:0}
+.card b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.card span{font-size:13px;color:var(--muted)}
+.card.myst b{color:var(--myst)} .card.base b{color:var(--base)}
+.verdict{border-left:4px solid var(--fg);padding:8px 12px;background:var(--soft);margin:10px 0}
+.verdict p{margin:2px 0}
+/* toggles */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.seg button{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+.sw-myst{background:var(--myst)} .sw-emp{background:var(--emp)} .sw-base{background:var(--base)}
+.sw-mix{background:var(--myst-soft);border:2px solid var(--myst)}
+.sw-hit{background:var(--hit);border:1px solid var(--hit-fg)} .sw-miss{background:var(--miss);border:1px solid var(--miss-fg)} .sw-na{background:var(--na);border:1px solid var(--na-fg)}
+.sw-line{width:0!important;height:12px;border-left:2px dashed var(--fg);border-radius:0!important}
+/* rank chart */
+.rank{margin:8px 0}
+.rrow{display:grid;grid-template-columns:104px minmax(0,1fr) 78px;align-items:center;gap:6px;padding:3px 0}
+.rlab{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rlab small{color:var(--muted)}
+.track{position:relative;height:20px;background:var(--soft);border-radius:3px}
+.bar{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.bar.myst{background:var(--myst)} .bar.emp{background:var(--emp)} .bar.base{background:var(--base)}
+.bar.mix{background:var(--myst-soft);border:2px solid var(--myst)}
+.bline{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--fg);z-index:2}
+.rval{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rval b{display:inline-block;min-width:34px}
+.rval span{color:var(--muted);font-size:12px}
+/* heat table */
+.heat{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-size:12px}
+.heat th{font-weight:600;font-size:11px;padding:2px 0;text-align:center;line-height:1.2}
+.heat th.t-myst{color:var(--myst)} .heat th.t-emp{color:var(--emp)}
+.heat td{text-align:center;padding:5px 0;border-radius:3px;font-variant-numeric:tabular-nums}
+.heat td.mo{text-align:left;color:var(--muted);padding-left:2px}
+.heat td.ret{text-align:right;padding-right:4px}
+.heat .c-hit{background:var(--hit);color:var(--hit-fg)}
+.heat .c-miss{background:var(--miss);color:var(--miss-fg)}
+.heat .c-na{background:var(--na);color:var(--na-fg)}
+.heat .sep{border-left:2px solid var(--muted)}
+.heat col.c-mo{width:36px} .heat col.c-ret{width:44px}
+.heat tfoot td{font-size:11px;color:var(--muted);padding-top:4px}
+/* details */
+details{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--card)}
+details>summary{cursor:pointer;padding:10px 12px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";font-size:18px;color:var(--muted);flex:none;width:14px;text-align:center}
+details[open]>summary::after{content:"−"}
+details>summary .sname{font-weight:600;min-width:0}
+details>summary .sname small{font-weight:400;color:var(--muted);margin-left:6px}
+details>summary .srate{margin-left:auto;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.dbody{padding:0 12px 12px}
+.dbody dl{margin:0}
+.dbody dt{font-size:12px;color:var(--muted);margin-top:8px}
+.dbody dd{margin:0}
+.yr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:4px}
+.yr div{background:var(--soft);border-radius:4px;padding:4px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+.yr div b{display:block;font-size:14px}
+.yr .w{outline:2px solid var(--hit-fg);outline-offset:-2px}
+.tagm{display:inline-block;font-size:11px;padding:0 6px;border-radius:3px;margin-left:4px;vertical-align:1px;font-weight:600}
+.tag-myst{background:var(--myst-soft);color:var(--myst)} .tag-emp{background:var(--emp-soft);color:var(--emp)}
+.tag-acc{background:var(--accent-soft);color:var(--accent)} .tag-gray{background:var(--na);color:var(--fg)}
+/* empirical */
+.lead{font-size:16px;font-weight:600;margin:8px 0}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+.box.emp{border-color:var(--emp)}
+details.key{border:2px solid var(--accent);background:var(--accent-soft)}
+details.key>summary .sname{color:var(--accent)}
+.cmp{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.cmp th,.cmp td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center;vertical-align:top}
+.cmp th:first-child,.cmp td:first-child{text-align:left;width:30%}
+.cmp thead th{font-size:12px;color:var(--muted);font-weight:600}
+.cmp tr.key td{font-weight:600;color:var(--accent)}
+.cmp.stat{font-size:12px;font-variant-numeric:tabular-nums}
+.cmp.stat th:first-child,.cmp.stat td:first-child{width:27%}
+.cmp.stat td small{color:var(--muted);display:block}
+.cmp.stat .champ{outline:2px solid var(--myst);outline-offset:-3px;border-radius:4px}
+.rrow.wide{grid-template-columns:104px minmax(0,1fr) 96px}
+.fci{position:absolute;top:8px;height:2px;background:var(--fg)}
+.fci::before,.fci::after{content:"";position:absolute;top:-3px;width:2px;height:8px;background:var(--fg)}
+.fci::before{left:0}.fci::after{right:0}
+/* dashboard */
+.dash{display:grid;gap:6px}
+.drow{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);min-width:0}
+.dtop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.dname{font-weight:600;font-size:14px}
+.lvl{font-size:12px;padding:1px 8px;border-radius:10px;background:var(--na);white-space:nowrap}
+.lvl.L{background:var(--emp-soft);color:var(--emp)} .lvl.M{background:var(--base-soft);color:var(--fg)} .lvl.H{background:var(--accent-soft);color:var(--accent)}
+.dval{font-size:18px;font-variant-numeric:tabular-nums;margin:2px 0}
+.dval small{font-size:12px;color:var(--muted)}
+.dmeta{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.dmeta input{font:inherit;font-size:13px;width:74px;padding:3px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}
+.dmeta input.wide{width:96px}
+.dmeta label{white-space:nowrap}
+.dval input{font:inherit;font-size:16px;width:110px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}
+ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
+/* future */
+.frow{display:grid;grid-template-columns:58px minmax(0,1fr) 112px;gap:6px;align-items:center;width:100%}
+.fmo{font-size:13px;font-variant-numeric:tabular-nums;line-height:1.2}
+.fmo small{display:block;color:var(--muted);font-size:11px}
+.ftrack{position:relative;height:18px;background:var(--soft);border-radius:3px}
+.ffill{position:absolute;left:0;top:0;bottom:0;background:var(--base);border-radius:3px}
+.f50{position:absolute;left:50%;top:-3px;bottom:-3px;border-left:2px dashed var(--fg)}
+.fpct{position:absolute;right:4px;top:0;font-size:12px;line-height:18px;font-variant-numeric:tabular-nums}
+.fvote{font-size:12px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+details.fut>summary{padding:8px 10px}
+details.fut>summary::after{display:none}
+.ftags{font-size:11px}
+.note{font-size:13px;background:var(--soft);border-radius:8px;padding:10px 12px;margin:10px 0}
+.note ul{margin:0;padding-left:18px}
+.ok{color:var(--hit-fg);background:var(--hit);padding:0 4px;border-radius:3px}
+.bad{color:var(--miss-fg);background:var(--miss);padding:0 4px;border-radius:3px}
+footer{font-size:13px;color:var(--muted);margin-top:40px;border-top:1px solid var(--line);padding-top:12px}
+footer h3{color:var(--fg)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="small muted" style="margin:0">回測期間 2023/12 – 2026/11・台灣加權指數月漲跌</p>
+  <h1>用 7 種玄學猜台股漲跌，三年下來誰贏了「每月都喊漲」？</h1>
+</header>
+
+<!-- 1. 數字卡 -->
+<section id="s1">
+  <div class="cards" id="cards"></div>
+  <div class="verdict" id="verdict"></div>
+</section>
+
+<!-- 2. 排行 -->
+<section id="s2">
+  <h2>命中率排行</h2>
+  <div class="seg" id="rankSeg" role="group" aria-label="期間"></div>
+  <div class="legend">
+    <span><i class="sw-myst"></i>玄學</span><span><i class="sw-mix"></i>三法多數決</span>
+    <span><i class="sw-emp"></i>實證（動能）</span><span><i class="sw-base"></i>基準</span>
+    <span><i class="sw-line"></i>基準命中率</span>
+  </div>
+  <div class="rank" id="rank"></div>
+  <p class="small muted" id="rankNote"></p>
+</section>
+
+<!-- 3. 熱力表 -->
+<section id="s3">
+  <h2>逐月對照</h2>
+  <div class="seg" id="heatSeg" role="group" aria-label="年度"></div>
+  <div class="legend">
+    <span><i class="sw-hit"></i>命中</span><span><i class="sw-miss"></i>沒中</span><span><i class="sw-na"></i>不表態（·）</span>
+    <span>漲跌只標 + −，不上色</span>
+  </div>
+  <table class="heat" id="heat"></table>
+</section>
+
+<!-- 3b. 統計檢驗 -->
+<section id="sx">
+  <h2>是實力還是運氣</h2>
+
+  <h3>1. 隨機檢驗</h3>
+  <p class="small muted">把同一組多空判斷隨機分配到各月份，算出純靠運氣的預期命中率。p 值＝靠運氣達到這個成績以上的機率，一般要小於 0.05 才算有東西。</p>
+  <div class="seg" id="statSeg" role="group" aria-label="期間"></div>
+  <table class="cmp stat" id="statTbl"></table>
+  <div class="note" id="multi"></div>
+
+  <h3>2. 分開看：喊多準，還是喊空準</h3>
+  <p class="small muted">基準永遠喊多，所以一個方法有沒有資訊，要看它喊空的時候準不準。三年合計。</p>
+  <div class="seg" id="sideSeg" role="group" aria-label="方向"></div>
+  <div class="rank" id="side"></div>
+  <p class="small muted" id="sideNote"></p>
+
+  <h3>3. 去年冠軍，今年如何</h3>
+  <table class="cmp stat" id="champTbl"></table>
+  <div class="note" id="champNote"></div>
+
+  <h3>4. 照著做，結果如何</h3>
+  <p class="small muted">試算：看多持有、看空空手、不表態維持持有。以月漲跌幅複利估算，未計股利、交易成本與稅。</p>
+  <div class="seg" id="simSeg" role="group" aria-label="指標"></div>
+  <div class="rank" id="sim"></div>
+  <p class="small muted" id="simNote"></p>
+</section>
+
+<!-- 4. 玄學介紹 -->
+<section id="s4">
+  <h2>七種玄學方法</h2>
+  <p class="small muted">右側為三年合計命中率。點開看規則與逐年成績。</p>
+  <div id="mystList"></div>
+</section>
+
+<!-- 5. 實證 -->
+<section id="s5">
+  <h2>比玄學有用的方法</h2>
+  <p class="lead">沒有方法能可靠預測單月漲跌。有效的方法是判斷風險高低，以及管理部位。</p>
+
+  <h3>A. 對照組：動能</h3>
+  <div class="box emp" id="momBox"></div>
+
+  <h3>B. 八種實證觀察方式</h3>
+  <div id="empCards"></div>
+
+  <h3>C. 對照表</h3>
+  <table class="cmp">
+    <thead><tr><th></th><th>能否預測單月漲跌</th><th>能否提示風險高低</th><th>是否有實證研究支持</th></tr></thead>
+    <tbody>
+      <tr><td>玄學 7 法</td><td>否</td><td>否</td><td>否</td></tr>
+      <tr><td>動能與趨勢</td><td>弱</td><td>可以</td><td>有</td></tr>
+      <tr><td>估值、籌碼、景氣</td><td>否</td><td>可以</td><td>有</td></tr>
+      <tr class="key"><td>風險管理</td><td>不預測</td><td>直接降低損失</td><td>有</td></tr>
+    </tbody>
+  </table>
+
+  <h3>D. 現在的風險溫度</h3>
+  <p class="small muted">已知數據截至 2026/11/30。「待填」欄位可自行輸入；低／中／高門檻也請自行設定（數值 ≤ 低門檻為低、≥ 高門檻為高，其餘為中）。輸入內容只存在本機瀏覽器。</p>
+  <div class="dash" id="dash"></div>
+
+  <h3>E. 結論</h3>
+  <ul class="tight">
+    <li>沒有任何方法能可靠預測下個月的漲跌，包含實證方法</li>
+    <li>實證方法的價值在於判斷風險高低，以及決定部位大小</li>
+    <li>與其問「哪一天會暴跌」，不如問「如果明天跌 20%，我的部位撐得住嗎」</li>
+  </ul>
+</section>
+
+<!-- 6. 未來 -->
+<section id="s6">
+  <h2>未來 36 個月：歷史上漲機率</h2>
+  <div class="note"><ul>
+    <li>每年同一個月的機率都一樣，因為沒有方法能分辨不同年份的同一個月</li>
+    <li>機率高不等於安全：10 月有 <span id="octP"></span>% 的年份上漲，但平均漲跌幅是 <span id="octA"></span>%</li>
+    <li>玄學票數只供對照，沒有通過回測</li>
+    <li id="ciNote"></li>
+  </ul></div>
+  <div class="seg" id="futSeg" role="group" aria-label="年度"></div>
+  <div class="legend"><span><i class="sw-base"></i>近 40 年同月上漲機率</span><span><i class="sw-line"></i>50%</span><span>細橫線：95% 區間</span><span>右側：機率與 7 種玄學票數</span></div>
+  <div id="fut"></div>
+</section>
+
+<!-- 7. 12/14 -->
+<section id="s7">
+  <h2>關於 12/14</h2>
+  <div class="box">
+    <p>2026/12/14 是壬戌日，不是沖日。同月理論上較凶的是 12/10（月破）與 12/16（沖太歲）。</p>
+    <p>12 月整體：歷史上漲機率 <b id="decP"></b>%，玄學票數 <b id="decV"></b>。</p>
+    <p class="muted small">日級別的說法沒有足夠資料可以回測。</p>
+  </div>
+</section>
+
+<footer>
+  <h3>限制</h3>
+  <ul class="tight">
+    <li>玄學規則是簡化版本，不同門派結果可能不同</li>
+    <li>以國曆月份近似節氣月，兩者差 5 到 7 天</li>
+    <li>36 個月樣本很小</li>
+    <li>命中率不看漲跌幅度；「照著做」的試算以月漲跌幅複利估算，未計股利、交易成本與稅</li>
+    <li>p 值假設各月互相獨立，僅供判斷量級</li>
+    <li>紫微斗數、卜卦、奇門遁甲、塔羅無法公平回測，未納入</li>
+    <li>本頁不是投資建議</li>
+  </ul>
+  <h3>資料來源</h3>
+  <ul class="tight">
+    <li>臺灣證券交易所年報（每日加權指數）</li>
+    <li>Goodinfo 加權指數各月份漲跌統計與月 K 線資料</li>
+    <li>Almanac、Farmers' Almanac 水星逆行日期</li>
+  </ul>
+  <details>
+    <summary><span class="sname">程式自我核對</span><span class="srate" id="chkSum"></span></summary>
+    <div class="dbody small" id="chk"></div>
+  </details>
+</footer>
+
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ========== 資料 ========== */
+const seq = s => s.replace(/[\s|]/g,"").split("");
+const RET = [2.9,
+  -0.2,6.0,7.0,0.5,3.8,8.8,-3.6,0.3,-0.2,2.7,-2.4,3.5,
+  2.1,-2.0,-10.2,-2.2,5.5,4.3,5.8,2.9,6.6,9.3,-2.1,4.8,
+  10.7,10.5,-10.4,22.7,14.9,3.1,-6.5,7.0,3.9,-5.7,-9.1];
+const START = {y:2023,m:12};          // 回測索引 0
+const FSTART = {y:2026,m:12};         // 未來索引 0
+
+const MYST = [
+ {k:"wr", name:"水星逆行", short:"水逆", school:"西洋占星",
+  bt:"D|UUUDUUUDUUUD|UUDUUUDDUUDU|UUDUUUDUUUD",
+  ft:"U|UDUUUDUUUDUU|UDUUDDUUDDUU|DUUUDUUUDUU",
+  yuan:"水星主管交易與通訊，逆行期間被認為容易出錯、反覆。",
+  rule:"水逆占當月 10 天以上看空，其餘月份看多。",
+  best:"2026 年三次水逆對應的 3、7、11 月全部下跌。",
+  worst:"2024 年三個水逆月（4、8、12 月）全部上漲，2025 年 7、8 月也漲。單看「水逆月喊空」三年只中 5/11。",
+  cmt:"過去一年是巧合。它實際上是「大多數月份喊多」的規則，靠多頭撐成績。"},
+ {k:"cs", name:"火的十二長生", short:"長生", school:"八字",
+  bt:"N|NUDUUUDDDDDN|NUDUUUDDDDDN|NUDUUUDDDDD",
+  ft:"N|NUDUUUDDDDDN|NUDUUUDDDDDN|NUDUUUDDDDD",
+  yuan:"把股市視為火，火在十二地支有一輪旺衰週期。",
+  rule:"長生（2 月）、冠帶（4 月）、臨官（5 月）、帝旺（6 月）看多；沐浴（3 月）與衰病死墓絕（7–11 月）看空；胎養（12、1 月）不表態。",
+  best:"2026 年 2 到 7 月連中六個月。",
+  worst:"2025 年 7 到 10 月連續喊空，台股連漲四個月。",
+  cmt:"規則每年一模一樣，等於一句季節口訣，跟當年干支無關。"},
+ {k:"xx", name:"十二消息卦", short:"消息", school:"易經",
+  bt:"U|UUUUUDDDDDDU|UUUUUDDDDDDU|UUUUUDDDDDD",
+  ft:"U|UUUUUDDDDDDU|UUUUUDDDDDDU|UUUUUDDDDDD",
+  yuan:"十二辟卦一月一卦，描述陰陽消長。",
+  rule:"復卦（12 月）到乾卦（5 月）看多；姤卦（6 月）到坤卦（11 月）看空。",
+  best:"2026 年 10、11 月連跌有中。",
+  worst:"2025 年 6 到 10 月連五個月喊空全錯。",
+  cmt:"實質上就是西方的「五月賣股」口訣。"},
+ {k:"yg", name:"月干生剋法", short:"月干", school:"八字",
+  bt:"D|DDDDDDDUUUUD|DDDDDUUUUDDD|DDDDDUUUUDD",
+  ft:"D|DDDUUUUDDDDD|DDDUUUUDDDDD|DUUUUDDDDDD",
+  yuan:"看每月天干對流年天干是幫忙還是消耗。",
+  rule:"生扶（印、比劫）看多；剋洩耗（官殺、食傷、財）看空。",
+  best:"2025 年 6–9 月連中，2026 年 8–11 月連中。",
+  worst:"2024 年 2–6 月連五個月喊空，台股一路漲。",
+  cmt:"每年固定 8 個月看空，天生偏空，三年剛好一半。"},
+ {k:"tz", name:"太歲合沖法", short:"太歲", school:"生肖",
+  bt:"D|NNDDNNNUUDNU|DDNNNNNNUNDN|UUDNNDUNNUN",
+  ft:"D|DNUNNUNNNDUD|DDNUNNNNNNDU|NNDUUNNNDDN",
+  yuan:"月支與年支（太歲）的關係決定吉凶。",
+  rule:"三合、六合看多；沖、刑、害、破看空；其餘不表態。",
+  best:"2025 年 11 月歲破喊空有中，2026 年 1–3 月連中。",
+  worst:"2024 年 10 月歲破喊空卻上漲；2026 年 7、10 月喊多都跌。",
+  cmt:"出手少，成績忽高忽低，樣本太小。"},
+ {k:"ln", name:"生命靈數", short:"靈數", school:"數字學",
+  bt:"U|DUNUDNNDUDUN|UNUDNNDUDUNU|NUDNNDUDUNU",
+  ft:"D|UDNNDUDUNUDN|DNNDUDUNUDNN|NNDUDUNUDNN",
+  yuan:"流年數加月份，化為個位數得到流月數。",
+  rule:"1、3、8 看多；4、7、9 看空；2、5、6 不表態。",
+  cmt:"三年每年都剛好中 4 次，標準的丟銅板。"},
+ {k:"wx", name:"五行季節法", short:"五行", school:"八字",
+  bt:"D|DUUNUUUDDDDD|DUUNUUUDDNDD|DUUNUUUDDND",
+  ft:"D|DUUNUUUDDNDD|DDUNUUUDDNDD|DUDNUUUDDND",
+  yuan:"股市屬火，看月支五行對火是生、助、耗還是剋。",
+  rule:"木月（2、3 月）與火月（5–7 月）看多；金月（8、9 月）與水月（11–1 月）看空；土月（4、10 月）不表態；歲破月一律看空。",
+  worst:"2025 年 12 月、2026 年 1 月連喊空，台股各漲 4.8%、10.7%。",
+  cmt:"過去一年最不準的方法。"}
+];
+MYST.forEach(m=>{m.type="myst"; m.calls=seq(m.bt); m.fut=seq(m.ft);});
+const byK = Object.fromEntries(MYST.map(m=>[m.k,m]));
+
+const MOM = {k:"mom", name:"動能", short:"動能", type:"emp", calls:seq("U|UDUUUUUDUDUD|UUDDDUUUUUUD|UUUDUUUDUUD")};
+const BASE = {k:"base", name:"每月都喊漲", short:"基準", type:"base", calls:Array(36).fill("U")};
+const majority = arr => arr.map(()=>0).map((_,i)=>{
+  const v=[byK.wr,byK.cs,byK.xx].map(m=>m.calls[i]);
+  const u=v.filter(x=>x==="U").length, d=v.filter(x=>x==="D").length;
+  return u>d?"U":d>u?"D":"N";
+});
+const MIX = {k:"mix", name:"三法多數決", short:"多數", type:"mix", calls:majority(RET)};
+
+/* 未來基準率（1–12 月） */
+const BR_P   = [58,68,65,52,50,50,52,52,52,58,58,77];
+const BR_CNT = ["23/40","27/40","26/40","21/40","20/40","20/40","21/40","21/40","21/40","23/40","23/40","30/39"];
+const BR_AVG = [3.21,3.92,0.94,2.55,0.60,-0.58,1.20,0.25,-0.71,-1.45,2.05,2.47];
+const SUIPO = ["2026/12","2028/1","2028/2","2029/3"];
+const GAN="甲乙丙丁戊己庚辛壬癸", ZHI="子丑寅卯辰巳午未申酉戌亥";
+
+/* ========== 工具 ========== */
+const ym = (s,i)=>{const t=s.y*12+(s.m-1)+i; return {y:Math.floor(t/12), m:t%12+1};};
+const ymStr = (s,i)=>{const d=ym(s,i); return d.y+"/"+d.m;};
+const ymShort = (s,i)=>{const d=ym(s,i); return String(d.y).slice(2)+"/"+d.m;};
+const sgn = (v,dp)=> (v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(dp);
+const pct = (h,n)=> n? Math.round(h/n*100) : 0;
+const RANGES = {y1:[0,12], y2:[12,24], y3:[24,36], all:[0,36]};
+const isHit = (c,r)=> (c==="U"&&r>0)||(c==="D"&&r<0);
+function score(m, rk){
+  const [a,b]=RANGES[rk]; let h=0,n=0;
+  for(let i=a;i<b;i++){ const c=m.calls[i]; if(c==="N") continue; n++; if(isHit(c,RET[i])) h++; }
+  return {h,n,p:pct(h,n),raw:n?h/n:0};
+}
+const fr = s => s.h+"/"+s.n;
+const el = (tag, attrs={}, html="")=>{const e=document.createElement(tag); for(const k in attrs) e.setAttribute(k,attrs[k]); e.innerHTML=html; return e;};
+function seg(container, opts, def, onPick){
+  const box=document.getElementById(container);
+  opts.forEach(([v,label])=>{
+    const b=el("button",{type:"button","aria-pressed":v===def?"true":"false"},label);
+    b.onclick=()=>{box.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); onPick(v);};
+    box.appendChild(b);
+  });
+  onPick(def);
+}
+
+/* ========== 1. 數字卡 ========== */
+const ALL = [...MYST, MOM, MIX, BASE];
+const S = {}; ALL.forEach(m=>{S[m.k]={}; for(const r in RANGES) S[m.k][r]=score(m,r);});
+const bestY3 = MYST.slice().sort((a,b)=>S[b.k].y3.raw-S[a.k].y3.raw)[0];
+const baseAll = S.base.all;
+const beat = MYST.filter(m=>S[m.k].all.raw>baseAll.raw).length;
+document.getElementById("cards").innerHTML = `
+  <div class="card myst"><b>${S[bestY3.k].y3.p}%</b><span>過去一年最準：${bestY3.name}（${fr(S[bestY3.k].y3)}）</span></div>
+  <div class="card myst"><b>${S[bestY3.k].all.p}%</b><span>同一方法拉長到三年（${fr(S[bestY3.k].all)}）</span></div>
+  <div class="card base"><b>${baseAll.p}%</b><span>基準「每月都喊漲」三年（${fr(baseAll)}）</span></div>
+  <div class="card"><b>${beat}/${MYST.length}</b><span>玄學方法三年贏過基準</span></div>`;
+const renderVerdict=()=>document.getElementById("verdict").innerHTML = `
+  <p>連實證上最常被驗證的動能法，三年也只有 <b>${S.mom.all.p}%</b>（${fr(S.mom.all)}）。</p>
+  <p>${S[bestY3.k].y3.p}% 單獨看很驚人，但 7 種方法 × 3 年共 ${window.__multi.N} 次嘗試，純靠運氣至少出現一次這種成績的機率約 <b>${Math.round(window.__multi.any*100)}%</b>。</p>
+  <p><b>過去一年的高命中率是巧合。</b>沒有方法能可靠預測單月漲跌，有用的是判斷風險高低和管理部位。</p>`;
+
+/* ========== 2. 排行 ========== */
+const RLAB = {y3:"過去一年",all:"三年合計",y1:"第 1 年",y2:"第 2 年"};
+seg("rankSeg", [["y3","過去一年"],["all","三年合計"],["y1","第 1 年"],["y2","第 2 年"]], "y3", rk=>{
+  const box=document.getElementById("rank"); box.innerHTML="";
+  const list=ALL.slice().sort((a,b)=>S[b.k][rk].raw-S[a.k][rk].raw || S[b.k][rk].h-S[a.k][rk].h);
+  const bl=S.base[rk].raw*100;
+  list.forEach(m=>{
+    const s=S[m.k][rk];
+    const tag = m.type==="emp"?' <small>實證</small>':"";
+    const star = (m.k==="mix"&&(rk==="y3"||rk==="all"))?"*":"";
+    const row=el("div",{class:"rrow"},`
+      <div class="rlab">${m.name}${star}${tag}</div>
+      <div class="track"><div class="bar ${m.type}" style="width:${(s.raw*100).toFixed(2)}%"></div><div class="bline" style="left:${bl.toFixed(2)}%"></div></div>
+      <div class="rval"><b>${s.p}%</b> <span>${fr(s)}</span></div>`);
+    box.appendChild(row);
+  });
+  document.getElementById("rankNote").textContent =
+    `${RLAB[rk]}基準命中率 ${S.base[rk].p}%（虛線）。* 三法多數決的成員是用第 3 年成績選出的，第 3 年（及含第 3 年的合計）不能算數。不表態的月份不計入出手數。`;
+});
+
+/* ========== 3. 熱力表 ========== */
+const HCOLS = [...MYST, MIX, MOM];
+seg("heatSeg", [["y1","第 1 年 23/12–24/11"],["y2","第 2 年 24/12–25/11"],["y3","第 3 年 25/12–26/11"]], "y3", rk=>{
+  const [a,b]=RANGES[rk];
+  let h = `<colgroup><col class="c-mo"><col class="c-ret">${HCOLS.map(()=>"<col>").join("")}</colgroup>`;
+  h += `<thead><tr><th>月份</th><th>漲跌%</th>${HCOLS.map(m=>{
+    const cls = m.type==="emp"?"t-emp":"t-myst"; const sep=(m.k==="mix"||m.k==="mom")?" sep":"";
+    return `<th class="${cls}${sep}">${m.short}</th>`;}).join("")}</tr></thead><tbody>`;
+  for(let i=a;i<b;i++){
+    h += `<tr><td class="mo">${ymShort(START,i)}</td><td class="ret">${sgn(RET[i],1)}</td>`;
+    HCOLS.forEach(m=>{
+      const c=m.calls[i]; const sep=(m.k==="mix"||m.k==="mom")?" sep":"";
+      const cls = c==="N"?"c-na":isHit(c,RET[i])?"c-hit":"c-miss";
+      const txt = c==="U"?"多":c==="D"?"空":"·";
+      const t = c==="N"?"不表態":(isHit(c,RET[i])?"命中":"沒中");
+      h += `<td class="${cls}${sep}" title="${m.name}：${t}">${txt}</td>`;
+    });
+    h += `</tr>`;
+  }
+  h += `</tbody><tfoot><tr><td colspan="2">命中</td>${HCOLS.map(m=>`<td>${fr(S[m.k][rk])}</td>`).join("")}</tr></tfoot>`;
+  document.getElementById("heat").innerHTML=h;
+});
+
+/* ========== 3b. 統計檢驗 ========== */
+const choose=(n,k)=>{if(k<0||k>n)return 0; let r=1; for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return r;};
+// 精確置換檢定：出手月份中，多空判斷與漲跌無關時的命中數分布（超幾何）
+function permTest(m, rk){
+  const [a0,b0]=RANGES[rk]; let n=0,a=0,k=0,obs=0;
+  for(let i=a0;i<b0;i++){const c=m.calls[i]; if(c==="N")continue; n++; if(RET[i]>0)a++; if(c==="U")k++; if(isHit(c,RET[i]))obs++;}
+  const tot=choose(n,k); let p=0, exp=0;
+  for(let x=Math.max(0,k-(n-a)); x<=Math.min(k,a); x++){
+    const pr=choose(a,x)*choose(n-a,k-x)/tot, hits=2*x+n-a-k;
+    exp+=pr*hits; if(hits>=obs) p+=pr;
+  }
+  return {n,obs,exp,p:Math.min(1,p)};
+}
+function wilson(h,n){ if(!n) return [0,0]; const z=1.96,ph=h/n,d=1+z*z/n,c=ph+z*z/(2*n),w=z*Math.sqrt(ph*(1-ph)/n+z*z/(4*n*n)); return [(c-w)/d,(c+w)/d]; }
+const pf = p => p<0.01?"&lt;0.01":p.toFixed(2);
+const YNAME={y1:"第 1 年",y2:"第 2 年",y3:"第 3 年",all:"三年合計"};
+const TESTED=[...MYST, MIX, MOM];
+seg("statSeg", [["all","三年合計"],["y3","過去一年"],["y1","第 1 年"],["y2","第 2 年"]], "all", rk=>{
+  let h=`<thead><tr><th>方法</th><th>命中率<br>（95% 區間）</th><th>運氣<br>預期</th><th>p 值</th></tr></thead><tbody>`;
+  TESTED.slice().sort((a,b)=>permTest(a,rk).p-permTest(b,rk).p).forEach(m=>{
+    const t=permTest(m,rk), s=S[m.k][rk], ci=wilson(s.h,s.n);
+    const nm = m.k==="mix"?m.name+"*":m.type==="emp"?m.name+"（實證）":m.name;
+    h+=`<tr><td>${nm}</td><td>${s.p}% <small>${Math.round(ci[0]*100)}–${Math.round(ci[1]*100)}%・${fr(s)}</small></td><td>${Math.round(t.exp/t.n*100)}%</td><td>${t.p<0.05?`<b>${pf(t.p)}</b>`:pf(t.p)}</td></tr>`;
+  });
+  document.getElementById("statTbl").innerHTML=h+"</tbody>";
+});
+{ // 多重比較：7 法 × 3 年
+  const tries=[]; MYST.forEach(m=>["y1","y2","y3"].forEach(r=>tries.push({m,r,t:permTest(m,r)})));
+  tries.sort((a,b)=>a.t.p-b.t.p);
+  const best=tries[0], sig=tries.filter(x=>x.t.p<0.05).length, N=tries.length;
+  const any=1-Math.pow(1-best.t.p,N);
+  window.__multi={best:best.m.k,r:best.r,p:best.t.p,any,sig,N}; renderVerdict();
+  const all3=MYST.map(m=>permTest(m,"all")).filter(t=>t.p<0.05).length;
+  document.getElementById("multi").innerHTML=`<ul>
+    <li>7 種方法 × 3 年＝${N} 次嘗試，最極端的一次是${best.m.name}${YNAME[best.r]}（${best.t.obs}/${best.t.n}），單獨看 p＝${pf(best.t.p)}。</li>
+    <li>但試了 ${N} 次，純靠運氣至少出現一次這種成績的機率約 <b>${Math.round(any*100)}%</b>（假設各次獨立）。${N} 次裡 p 小於 0.05 的有 ${sig} 次，純運氣的預期值就是 ${(N*0.05).toFixed(1)} 次。</li>
+    <li>三年合計，7 種玄學方法 p 小於 0.05 的有 <b>${all3}</b> 個。95% 區間都很寬：36 個月不足以分辨 50% 與 67%。</li>
+    <li>* 三法多數決的成員是事後挑的，它的 p 值不能當真。</li></ul>`;
+}
+function bars(boxId, rows, lineFrac, wide){
+  const box=document.getElementById(boxId); box.innerHTML="";
+  rows.forEach(r=>box.appendChild(el("div",{class:"rrow"+(wide?" wide":"")},`
+    <div class="rlab">${r.name}</div>
+    <div class="track"><div class="bar ${r.type}" style="width:${(Math.max(0,Math.min(1,r.frac))*100).toFixed(2)}%"></div>${lineFrac==null?"":`<div class="bline" style="left:${(lineFrac*100).toFixed(2)}%"></div>`}</div>
+    <div class="rval">${r.val}</div>`)));
+}
+const lab = m => m.name+(m.type==="emp"?" <small>實證</small>":"");
+seg("sideSeg", [["D","喊空的月份"],["U","喊多的月份"]], "D", side=>{
+  const up=RET.filter(r=>r>0).length, baseFrac = side==="U"? up/36 : (36-up)/36;
+  const rows=TESTED.map(m=>{let n=0,h=0; m.calls.forEach((c,i)=>{if(c!==side)return; n++; if(isHit(c,RET[i]))h++;});
+    return {name:lab(m),type:m.type,frac:n?h/n:0,n,val:`<b>${pct(h,n)}%</b> <span>${h}/${n}</span>`};})
+    .sort((a,b)=>b.frac-a.frac);
+  bars("side",rows,baseFrac);
+  const above=rows.filter(r=>r.frac>baseFrac).length;
+  document.getElementById("sideNote").textContent = side==="D"
+    ? `虛線＝${Math.round(baseFrac*100)}%：三年有 ${36-up}/36 個月下跌，閉著眼睛喊空也有這個命中率。${above} 個方法高於虛線，但出手次數少，參考上方 p 值。`
+    : `虛線＝${Math.round(baseFrac*100)}%：三年有 ${up}/36 個月上漲，等於基準的命中率。`;
+});
+{ // 去年冠軍
+  const yrs=["y1","y2","y3"];
+  const rank=(m,r)=>1+MYST.filter(o=>S[o.k][r].raw>S[m.k][r].raw).length;
+  const champ=r=>MYST.slice().sort((a,b)=>S[b.k][r].raw-S[a.k][r].raw||S[b.k][r].h-S[a.k][r].h)[0];
+  let h=`<thead><tr><th>方法</th>${yrs.map(r=>`<th>${YNAME[r]}<br>名次</th>`).join("")}</tr></thead><tbody>`;
+  MYST.forEach(m=>{h+=`<tr><td>${m.name}</td>${yrs.map(r=>`<td class="${champ(r)===m?"champ":""}">${rank(m,r)} <small>${S[m.k][r].p}%</small></td>`).join("")}</tr>`;});
+  document.getElementById("champTbl").innerHTML=h+"</tbody>";
+  const lines=[["y1","y2"],["y2","y3"]].map(([a,b])=>{const c=champ(a);
+    return `<li>${YNAME[a]}冠軍${c.name}（${S[c.k][a].p}%）→ ${YNAME[b]}只剩 <b>${S[c.k][b].p}%</b>（${fr(S[c.k][b])}），排第 ${rank(c,b)}，基準 ${S.base[b].p}%。</li>`;});
+  const c3=champ("y3");
+  document.getElementById("champNote").innerHTML=`<ul>${lines.join("")}
+    <li>${YNAME.y3}冠軍${c3.name}在前兩年排第 ${rank(c3,"y1")} 與第 ${rank(c3,"y2")}。名次每年大洗牌，「去年最準」沒有延續性。</li></ul>`;
+  window.__champ=[champ("y1").k,champ("y2").k,c3.k];
+}
+const SIM={}; [...TESTED,BASE].forEach(m=>{let eq=1,peak=1,mdd=0,held=0;
+  m.calls.forEach((c,i)=>{ if(c!=="D"){eq*=1+RET[i]/100; held++;} peak=Math.max(peak,eq); mdd=Math.min(mdd,eq/peak-1); });
+  SIM[m.k]={ret:(eq-1)*100,mdd:mdd*100,held};});
+const sim24=m=>{let eq=1; for(let i=0;i<24;i++) if(m.calls[i]!=="D") eq*=1+RET[i]/100; return (eq-1)*100;};
+seg("simSeg", [["ret","累積報酬"],["mdd","最大回落"]], "ret", mode=>{
+  const list=[...TESTED,BASE].map(m=>({m,v:SIM[m.k][mode]}));
+  const mx=Math.max(...list.map(x=>Math.abs(x.v)));
+  list.sort((a,b)=> mode==="ret"? b.v-a.v : b.v-a.v);
+  bars("sim", list.map(x=>({name:x.m.type==="base"?"一直持有":lab(x.m), type:x.m.type, frac:Math.abs(x.v)/mx,
+    val:`<b>${sgn(x.v,0)}%</b> <span>持有 ${SIM[x.m.k].held} 月</span>`})), Math.abs(SIM.base[mode])/mx, true);
+  const beatN=TESTED.filter(m=> mode==="ret"? SIM[m.k].ret>SIM.base.ret : SIM[m.k].mdd>SIM.base.mdd).length;
+  document.getElementById("simNote").textContent = mode==="ret"
+    ? `虛線＝一直持有（約 ${sgn(SIM.base.ret,0)}%）。${TESTED.length} 個方法中有 ${beatN} 個累積報酬高於一直持有。領先的${list[0].m.name}靠的是第 3 年：只算前兩年是 ${sgn(sim24(list[0].m),0)}%，輸給一直持有的 ${sgn(sim24(BASE),0)}%。命中率不看幅度，少數幾個大漲大跌月就決定了結果。`
+    : `以月底淨值計算，虛線＝一直持有（約 ${sgn(SIM.base.mdd,0)}%）。${TESTED.length} 個方法中有 ${beatN} 個回落比一直持有小。空手月份多，回落自然小，要跟上面的累積報酬一起看。僅三年樣本，不代表未來。`;
+});
+
+/* ========== 4. 玄學介紹 ========== */
+function yrGrid(m){
+  return `<div class="yr">${["y1","y2","y3","all"].map((r,j)=>{
+    const s=S[m.k][r], w = s.raw>S.base[r].raw ? " w":"";
+    return `<div class="${w}">${["第 1 年","第 2 年","第 3 年","三年"][j]}<b>${s.p}%</b>${fr(s)}</div>`;}).join("")}</div>
+    <p class="small muted" style="margin-top:4px">基準同期：${["y1","y2","y3","all"].map(r=>S.base[r].p+"%").join("、")}。外框＝贏過基準。</p>`;
+}
+const mystBox=document.getElementById("mystList");
+MYST.forEach(m=>{
+  const s=S[m.k].all;
+  const d=el("details",{},`
+    <summary><span class="sname">${m.name}<small>${m.school}</small></span><span class="srate">${s.p}%　${fr(s)}</span></summary>
+    <div class="dbody"><dl>
+      <dt>原理</dt><dd>${m.yuan}</dd>
+      <dt>規則</dt><dd>${m.rule}</dd>
+      <dt>逐年成績</dt><dd>${yrGrid(m)}</dd>
+      ${m.best?`<dt>最準</dt><dd>${m.best}</dd>`:""}
+      ${m.worst?`<dt>最慘</dt><dd>${m.worst}</dd>`:""}
+      <dt>評語</dt><dd><b>${m.cmt}</b></dd>
+    </dl></div>`);
+  mystBox.appendChild(d);
+});
+{ // 混合
+  const s=S.mix.all;
+  const m12={h:S.mix.y1.h+S.mix.y2.h, n:S.mix.y1.n+S.mix.y2.n};
+  const b12={h:S.base.y1.h+S.base.y2.h, n:S.base.y1.n+S.base.y2.n};
+  const d=el("details",{},`
+    <summary><span class="sname">混合：前三名多數決<small>水逆＋長生＋消息</small></span><span class="srate">${s.p}%*　${fr(s)}</span></summary>
+    <div class="dbody"><dl>
+      <dt>規則</dt><dd>水星逆行、十二長生、消息卦三票，多數決；平手不表態。</dd>
+      <dt>逐年成績</dt><dd>${yrGrid(MIX)}</dd>
+      <dt>評語</dt><dd><b>第 3 年的成績不能算，因為前三名就是用那一年選出來的。只看前兩年是 ${fr(m12)}（${pct(m12.h,m12.n)}%），輸給基準的 ${fr(b12)}（${pct(b12.h,b12.n)}%）。</b></dd>
+    </dl></div>`);
+  mystBox.appendChild(d);
+}
+
+/* ========== 5A. 動能 ========== */
+document.getElementById("momBox").innerHTML = `
+  <p><span class="tagm tag-emp">實證</span> <b>規則：</b>上個月上漲則本月看多，上個月下跌則本月看空（2023/11 為上漲）。</p>
+  <p><b>成績：</b>三年 ${S.mom.all.p}%（${fr(S.mom.all)}），基準 ${S.base.all.p}%（${fr(S.base.all)}）。</p>
+  ${yrGrid(MOM)}
+  <p><b>連學術上最常被驗證的動能，拿來猜單月方向也贏不了「每月都喊漲」。</b>這說明問題出在「猜單月漲跌」這件事本身。</p>`;
+
+/* ========== 5B. 方法卡片 ========== */
+const EMP = [
+ ["歷史基準率","長期持有的勝率與各月份的歷史表現。","台股近 40 年各月上漲機率在 50% 到 77% 之間，持有越久勝率越高。","任何尺度的起點。","只是平均值，無法告訴你這一次會怎樣。"],
+ ["估值","現在的價格相對於獲利或資產是貴還是便宜（本益比、股價淨值比、殖利率、市值對 GDP 比）。","估值越高，未來 5 到 10 年的平均報酬通常越低，下跌時跌幅也越深。","數年。","對未來幾個月幾乎沒有預測力，貴的可以繼續貴很久。"],
+ ["趨勢","指數在長期均線（季線、年線）之上還是之下。","研究顯示跌破長期均線後減碼，主要好處是降低大跌時的損失，而不是提高報酬。","數月。","盤整時會反覆被洗，訊號常落後。"],
+ ["籌碼","誰在買、用多少槓桿（融資餘額、融資維持率、外資買賣超、外資期貨未平倉）。","融資快速攀升代表散戶槓桿高，一旦下跌容易引發斷頭賣壓，放大跌幅。","數週到數月。","能提示「跌起來會多重」，不能提示「什麼時候跌」。"],
+ ["景氣與獲利","基本面是在加速還是減速（景氣對策信號、外銷訂單、PMI、半導體出口、企業財報）。","獲利預期下修通常伴隨股價修正。","一到數季。","數據公布時股價往往已先反應。"],
+ ["波動與情緒","市場願意花多少錢買保險（VIX、台指 VIX）。","波動飆高代表恐慌，歷史上常接近短期低點，但也可能持續惡化。","數日到數週。","反向指標只在極端值有參考性。"],
+ ["利率、匯率與事件","資金成本與外部衝擊（聯準會、美債殖利率、新台幣匯率、地緣政治、油價）。","利率上升與資金外流對高估值的科技股壓力最大。","不固定。","事件本身無法預測，只能事前控制曝險。"],
+ ["風險管理","不預測，而是限制猜錯時的損失。","定期定額分批進場、股債現金配置、定期再平衡、不用借來的錢、單一標的不過度集中。","長期。","無法讓你買在最低點，但能讓你不必猜對。"]
+];
+const empBox=document.getElementById("empCards");
+EMP.forEach((c,i)=>{
+  const key=i===EMP.length-1;
+  const d=el("details",{class:key?"key":""},`
+    <summary><span class="sname">${i+1}. ${c[0]}${key?'<span class="tagm tag-acc">最有效</span>':""}</span><span class="srate small muted">${c[3].replace("。","")}</span></summary>
+    <div class="dbody"><dl>
+      <dt>它看什麼</dt><dd>${c[1]}</dd>
+      <dt>${key?"做法":"怎麼解讀"}</dt><dd>${c[2]}</dd>
+      <dt>時間尺度</dt><dd>${c[3]}</dd>
+      <dt>限制</dt><dd>${c[4]}</dd>
+    </dl></div>`);
+  if(key) d.open=true;
+  empBox.appendChild(d);
+});
+
+/* ========== 5D. 儀表板 ========== */
+const STORE="taiexRiskDash.v1";
+let saved={}; try{saved=JSON.parse(localStorage.getItem(STORE)||"{}");}catch(e){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(saved));}catch(e){}};
+const HIGH=49822.55, CLOSE=41119.55;
+const DASH = [
+ {id:"close", name:"加權指數收盤", val:CLOSE, show:"41,119.55", date:"2026/11/30"},
+ {id:"dd", name:"距 2026/10/6 高點 49,822.55 回落", val:+((1-CLOSE/HIGH)*100).toFixed(1), show:"約 "+((1-CLOSE/HIGH)*100).toFixed(1)+"%", date:"2026/11/30"},
+ {id:"kbar", name:"月線連續收黑", show:"連 2 個月", sub:"10 月 −5.7%、11 月 −9.1%", date:"2026/11", noTh:true},
+ {id:"margin", name:"融資餘額", val:6235, show:"約 6,235 億元", sub:"4 月底約 4,500 億元", date:"2026/10 底"},
+ {id:"foreign", name:"外資賣超", val:9943, show:"約 9,943 億元", date:"2026/10"},
+ {id:"pe", name:"本益比", input:true},
+ {id:"dy", name:"殖利率（%）", input:true},
+ {id:"light", name:"景氣對策信號（分數）", input:true},
+ {id:"vix", name:"台指 VIX", input:true},
+ {id:"mm", name:"融資維持率（%）", input:true}
+];
+const dashBox=document.getElementById("dash");
+function level(row){
+  const s=saved[row.id]||{};
+  const v = row.input ? parseFloat(s.v) : row.val;
+  const lo=parseFloat(s.lo), hi=parseFloat(s.hi);
+  if(row.noTh) return ["—",""];
+  if(isNaN(v)) return ["待填",""];
+  if(isNaN(lo)||isNaN(hi)) return ["未設門檻",""];
+  if(v<=lo) return ["低","L"]; if(v>=hi) return ["高","H"]; return ["中","M"];
+}
+DASH.forEach(row=>{
+  const s=saved[row.id]||{};
+  const d=el("div",{class:"drow"});
+  const valHtml = row.input
+    ? `<input type="number" step="any" inputmode="decimal" placeholder="待填" data-f="v" value="${s.v??""}" aria-label="${row.name} 目前數值">`
+    : `${row.show}${row.sub?` <small>（${row.sub}）</small>`:""}`;
+  const dateHtml = row.input
+    ? `<label>日期 <input class="wide" type="text" placeholder="待填" data-f="d" value="${s.d??""}" aria-label="${row.name} 資料日期"></label>`
+    : `<span>資料日期 ${row.date}</span>`;
+  const thHtml = row.noTh ? "" :
+    `<label>低門檻 <input type="number" step="any" inputmode="decimal" placeholder="自訂" data-f="lo" value="${s.lo??""}"></label>
+     <label>高門檻 <input type="number" step="any" inputmode="decimal" placeholder="自訂" data-f="hi" value="${s.hi??""}"></label>`;
+  d.innerHTML = `<div class="dtop"><span class="dname">${row.name}</span><span class="lvl"></span></div>
+    <div class="dval">${valHtml}</div><div class="dmeta">${dateHtml}${thHtml}</div>`;
+  const upd=()=>{const [t,c]=level(row); const b=d.querySelector(".lvl"); b.textContent=t; b.className="lvl "+c;};
+  d.querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{
+    saved[row.id]=saved[row.id]||{}; saved[row.id][inp.dataset.f]=inp.value; save(); upd();
+  }));
+  upd(); dashBox.appendChild(d);
+});
+
+/* ========== 6. 未來 ========== */
+document.getElementById("octP").textContent=BR_P[9];
+document.getElementById("octA").textContent=sgn(BR_AVG[9],2);
+const BR_CI = BR_CNT.map(c=>{const [h,n]=c.split("/").map(Number); return wilson(h,n);});
+const ciAbove = BR_CI.map((c,i)=>c[0]>0.5?(i+1)+" 月":null).filter(Boolean);
+document.getElementById("ciNote").textContent = `40 年的樣本也不大：12 個月份中，上漲機率的 95% 區間整段高於 50% 的只有 ${ciAbove.length} 個（${ciAbove.join("、")}），其餘月份無法與丟銅板區分`;
+const FUT = [];
+for(let i=0;i<36;i++){
+  const d=ym(FSTART,i), key=d.y+"/"+d.m;
+  const pillar = GAN[(6+i)%10]+ZHI[(0+i)%12]; // 2026/12 庚子
+  const u=[],dn=[],n=[];
+  MYST.forEach(m=>{const c=m.fut[i]; (c==="U"?u:c==="D"?dn:n).push(m.name);});
+  FUT.push({i,key,m:d.m,pillar,u,dn,n,suipo:SUIPO.includes(key),retro:byK.wr.fut[i]==="D"});
+}
+seg("futSeg", [["0","26/12–27/11"],["12","27/12–28/11"],["24","28/12–29/11"]], "0", st=>{
+  const box=document.getElementById("fut"); box.innerHTML="";
+  FUT.slice(+st,+st+12).forEach(f=>{
+    const p=BR_P[f.m-1], ci=BR_CI[f.m-1];
+    const tags=(f.suipo?'<span class="tagm tag-acc">歲破</span>':"")+(f.retro?'<span class="tagm tag-gray">水逆</span>':"");
+    const d=el("details",{class:"fut"},`
+      <summary><div class="frow">
+        <div class="fmo">${f.key}<small>${f.pillar}</small></div>
+        <div class="ftrack"><div class="ffill" style="width:${p}%"></div><div class="f50"></div><div class="fci" style="left:${(ci[0]*100).toFixed(1)}%;width:${((ci[1]-ci[0])*100).toFixed(1)}%"></div></div>
+        <div class="fvote"><b>${p}%</b>　多 ${f.u.length}・空 ${f.dn.length}<div class="ftags">${tags}</div></div>
+      </div></summary>
+      <div class="dbody small"><dl>
+        <dt>月柱</dt><dd>${f.pillar}${f.suipo?"・歲破月":""}${f.retro?"・水逆月":""}</dd>
+        <dt>近 40 年同月</dt><dd>上漲 ${BR_CNT[f.m-1]} 次（${p}%），平均漲跌幅 ${sgn(BR_AVG[f.m-1],2)}%</dd>
+        <dt>上漲機率的 95% 區間</dt><dd>${Math.round(ci[0]*100)}%–${Math.round(ci[1]*100)}%${ci[0]>0.5?"（整段高於 50%）":"（涵蓋 50%，無法與丟銅板區分）"}</dd>
+        <dt>看多（${f.u.length}）</dt><dd>${f.u.join("、")||"無"}</dd>
+        <dt>看空（${f.dn.length}）</dt><dd>${f.dn.join("、")||"無"}</dd>
+        <dt>不表態（${f.n.length}）</dt><dd>${f.n.join("、")||"無"}</dd>
+      </dl></div>`);
+    box.appendChild(d);
+  });
+});
+
+/* ========== 7. 12/14 ========== */
+document.getElementById("decP").textContent=BR_P[11];
+document.getElementById("decV").textContent=`${FUT[0].u.length} 多 ${FUT[0].dn.length} 空`;
+
+/* ========== 自我核對 ========== */
+const EXP = {
+  wr:["5/12","7/12","11/12","23/36",64], cs:["7/10","4/10","8/10","19/30",63], xx:["8/12","4/12","8/12","20/36",56],
+  mom:["5/12","8/12","6/12","19/36",53], yg:["4/12","8/12","6/12","18/36",50], ln:["4/9","4/7","4/8","12/24",50],
+  wx:["7/11","4/10","4/10","15/31",48], tz:["1/6","4/5","3/6","8/17",47], mix:["8/11","5/11","10/12","23/34",68],
+  base:["8/12","8/12","8/12","24/36",67]
+};
+const out=[]; let okN=0, tot=0;
+const chk=(label,cond,detail)=>{tot++; if(cond) okN++; out.push(`<div>${cond?'<span class="ok">一致</span>':'<span class="bad">不符</span>'} ${label}${detail?`　<span class="muted">${detail}</span>`:""}</div>`); if(!cond) console.error("核對不符：",label,detail);};
+ALL.forEach(m=>{
+  const e=EXP[m.k], s=S[m.k];
+  const got=[fr(s.y1),fr(s.y2),fr(s.y3),fr(s.all),s.all.p];
+  chk(m.name, JSON.stringify(got)===JSON.stringify(e), got.slice(0,4).join("、")+`（${got[4]}%）`);
+});
+chk("序列長度皆為 36", [...MYST.flatMap(m=>[m.calls.length,m.fut.length]),MOM.calls.length,RET.length].every(x=>x===36));
+chk("2026/12 玄學票數 2 多 4 空", FUT[0].u.length===2&&FUT[0].dn.length===4);
+chk("2026/12 月柱為庚子", FUT[0].pillar==="庚子", `2027/1 ${FUT[1].pillar}、2027/2 ${FUT[2].pillar}`);
+chk("核心結論：一年最準水逆 92%／三年 64%／基準 67%／0 of 7／動能 53%",
+  bestY3.k==="wr"&&S.wr.y3.p===92&&S.wr.all.p===64&&S.base.all.p===67&&beat===0&&S.mom.all.p===53);
+{ const t=permTest(byK.wr,"y3");
+  chk("水星逆行第 3 年精確 p 值＝4/220", Math.abs(t.p-4/220)<1e-12, "p="+t.p.toFixed(4));
+  chk("一直持有 36 個月皆持有、玄學冠軍逐年不同", SIM.base.held===36 && new Set(window.__champ).size===3, window.__champ.join("→")); }
+document.getElementById("chk").innerHTML=out.join("");
+document.getElementById("chkSum").textContent=`${okN}/${tot} 一致`;
+console.log(`自我核對：${okN}/${tot} 一致`);
+})();
+</script>
+</body>
+</html>
