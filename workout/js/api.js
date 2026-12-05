@@ -6,10 +6,12 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) {} },
   };
 
+  // 後端網址固定用 config.js；以前「後端連線」存過的自訂網址一律清掉
+  // （只保留 'demo'：本機測試用的示範模式開關，沒有介面）
+  if (LS.get('wo.apiUrl', '') && LS.get('wo.apiUrl', '') !== 'demo') LS.del('wo.apiUrl');
   function apiUrl() {
-    const o = LS.get('wo.apiUrl', '');
-    if (o === 'demo') return ''; // 強制示範模式（本機測試用）
-    return o || (window.APP_CONFIG && window.APP_CONFIG.API_URL) || '';
+    if (LS.get('wo.apiUrl', '') === 'demo') return '';
+    return (window.APP_CONFIG && window.APP_CONFIG.API_URL) || '';
   }
   function isDemo() { return !apiUrl(); }
 
@@ -123,6 +125,10 @@
         notes: '示範模式：這是範例估算，不是真的 AI 結果。描述：' + (text || ''),
         model: 'demo',
       };
+    },
+    async 'ai.status'() {
+      return { provider: 'Claude', model: 'claude-opus-5-5', backup: 'Gemini', from: new Date().toISOString().slice(0, 8) + '01', resetDay: 1,
+        usage: { usd: 0.4213, claude: 12, gemini: 1, inTok: 26000, outTok: 15800 }, last: { provider: 'Claude', model: 'claude-opus-5-5', time: '示範資料' } };
     },
   };
 

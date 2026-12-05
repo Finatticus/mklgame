@@ -79,7 +79,6 @@
    * 我的
    * ========================================================= */
   function viewMe() {
-    const url = apiUrl();
     const st = W.S.data.settings || {};
     const d = W.S.data;
     const ib = W.latestInbody();
@@ -102,13 +101,8 @@
         <button class="act" id="syncBtn"><span class="act-ic">${icon('refresh')}</span><div><b>重新同步</b><span>InBody ${d.inbody.length}・體重 ${d.weight.length}・訓練 ${d.workout.length}・飲食 ${d.food.length}</span></div></button>
         <button class="act" id="csvBtn"><span class="act-ic">${icon('download')}</span><div><b>匯出 InBody CSV</b><span>${d.inbody.length} 筆</span></div></button>
       </div>
-      <div class="sec-head"><h2>後端連線</h2></div>
-      <div class="card">
-        <label class="field"><span>GAS 網頁應用程式網址</span>
-          <input id="apiInp" value="${esc(LS.get('wo.apiUrl', '') || '')}" placeholder="${esc(window.APP_CONFIG.API_URL || 'https://script.google.com/macros/s/…/exec')}" autocapitalize="off" spellcheck="false"></label>
-        <p class="muted sm">留空 = 使用預設網址。目前：${url ? '<code>…' + esc(url.slice(-24)) + '</code>' : '示範模式'}${W.S.backendOld ? '<br><b class="bad">後端是舊版，請更新部署</b>' : ''}</p>
-        <button class="btn ghost sm" id="apiSave">${icon('link')}儲存並重新登入</button>
-      </div>
+      <div class="sec-head"><h2>AI 拍照估算</h2></div>
+      <div class="card ai-card" id="aiCard"><p class="muted sm">讀取中…</p></div>
       <div class="card list-card">
         <button class="act" id="logoutBtn"><span class="act-ic">${icon('logout')}</span><div><b>登出</b></div></button>
       </div>
@@ -207,14 +201,36 @@
       const tv = $('#stTarget', v).value.trim();
       if (await W.saveSettings({ targetWeight: tv === '' ? '' : +tv, gym: $('#stGym', v).value.trim() })) toast('已儲存', 'ok');
     };
-    $('#apiSave', v).onclick = () => {
-      const val = $('#apiInp', v).value.trim();
-      if (val && val !== 'demo' && !/^https:\/\/script\.google(usercontent)?\.com\//.test(val)) { toast('網址看起來不是 GAS 網頁應用程式', 'err'); return; }
-      LS.set('wo.apiUrl', val);
-      toast('已更新，請重新登入');
-      W.logout();
-    };
+    loadAiStatus($('#aiCard', v));
   };
+
+  /** 「我的」頁：目前用哪個 AI、本月估計花費 */
+  async function loadAiStatus(box) {
+    let s;
+    try {
+      s = await call('ai.status');
+    } catch (e) {
+      if (!document.body.contains(box)) return;
+      box.innerHTML = `<p class="muted sm">${e.code === 'UNKNOWN_ACTION'
+        ? '後端還是舊版，請把新的 Code.gs 貼到 Apps Script，再用「管理部署作業 → 編輯 → 新版本」部署。'
+        : '讀取失敗：' + esc(e.message)}</p>`;
+      return;
+    }
+    if (!document.body.contains(box)) return;
+    const u = s.usage || {};
+    const usd = u.usd || 0;
+    const fmtUsd = usd < 0.01 && usd > 0 ? '< $0.01' : '$' + usd.toFixed(2);
+    const from = String(s.from || '').slice(5).replace('-', '/');
+    const tok = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n || 0));
+    box.innerHTML = s.provider ? `
+      <div class="ai-row"><span>目前使用</span><b>${esc(s.provider)}<small>${esc(s.model)}</small></b></div>
+      ${s.backup ? `<div class="ai-row"><span>備援</span><b>${esc(s.backup)}<small>Claude 失敗時自動改用</small></b></div>` : ''}
+      <div class="ai-row"><span>本月花費<small>${esc(from)} 起・估計</small></span><b class="ai-usd">${fmtUsd}</b></div>
+      <div class="ai-row"><span>使用次數</span><b>${u.claude || 0} 次 Claude${u.gemini ? `・${u.gemini} 次 Gemini（免費）` : ''}<small>輸入 ${tok(u.inTok)}・輸出 ${tok(u.outTok)} token</small></b></div>
+      ${s.last ? `<div class="ai-row"><span>上次使用</span><b>${esc(s.last.provider)}<small>${esc(s.last.time || '')}</small></b></div>` : ''}
+      <p class="hint">金額依 token 數和官方定價估算，只算這個 App 的用量；實際扣款以 Claude Console 的 Usage 為準。</p>`
+      : '<p class="muted sm">後端還沒有設定 AI 金鑰（ANTHROPIC_API_KEY 或 GEMINI_API_KEY）。</p>';
+  }
 
   function exportCsv() {
     const recs = W.S.data.inbody;
