@@ -1,9 +1,9 @@
 // ===================== 全域設定 =====================
 // 部署新的 GAS 後，把網址貼在這裡
-const GAS_URL = "https://script.google.com/macros/s/AKfycbyKlqB0wUOJkBv6mNiv9qEuPENlNa434XTIZuwvXgl-ZEzN6K4MtV8UwFrgosnR7WA/exec";
+const GAS_URL = "https://script.google.com/macros/s/AKfycbxvb6kwNgLJvYYFpDwY7cH4UU6qwpl_mg1IRxHyQsw4Mxr5z046AbApHjTR95mw7Pg/exec";
 // 測試用：localStorage.setItem("vocab_api_override", "其他後端網址") 可改連其他後端
 const API_URL = (() => { try { return localStorage.getItem("vocab_api_override") || GAS_URL; } catch (e) { return GAS_URL; } })();
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.5.1";
 const MIN_API_VERSION = 1;
 
 const DEFAULT_BOOK = "我的單字";
