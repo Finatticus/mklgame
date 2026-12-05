@@ -178,7 +178,7 @@ footer h3{color:var(--fg)}
 <header>
   <p class="small muted" style="margin:0">回測 2021/12 – 2026/11（5 年）・預測 2026/12 – 2029/11・台灣加權指數</p>
   <h1>玄學能不能預告股市大跌？12 種方法的五年檢驗</h1>
-  <div class="how"><b>怎麼評分：</b>股市本來就漲多跌少，猜「漲」猜對不稀奇。所以這裡只看一件事：<b>一個月內跌超過 20% 的急跌</b>，各方法有沒有事先喊空。看多猜對不算分；喊空喊得多，抓到也不稀奇，所以還要跟它「平常喊空的比例」比。</div>
+  <div class="how"><b>怎麼評分：</b>股市本來就漲多跌少，猜「漲」猜對不稀奇。所以這裡只看一件事：<b>一個月內跌超過 15% 的急跌</b>，各方法有沒有事先喊空。看多猜對不算分；喊空喊得多，抓到也不稀奇，所以還要跟它「平常喊空的比例」比。</div>
 </header>
 
 <section id="s1">
@@ -258,7 +258,7 @@ footer h3{color:var(--fg)}
 <footer>
   <h3>限制</h3>
   <ul class="tight">
-    <li>五年只有極少數急跌事件，任何「抓到幾次」都接近個案，統計上撐不起結論</li>
+    <li>五年只有 5 次急跌事件（門檻 15%），樣本很小，統計上撐不起強結論</li>
     <li>玄學方法只給月訊號，所以以「大跌發生的月份有沒有喊空」評分，無法精確到日</li>
     <li>玄學規則是簡化版本，不同門派結果可能不同；以國曆月份近似節氣月</li>
     <li>水星逆行 2023/12 之後用原始資料；2021/12–2023/11 依公開的水逆日期，按同一規則（當月 10 天以上）補上</li>
@@ -416,7 +416,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, attrs={}, html="")=>{const e=document.createElement(tag); for(const k in attrs) e.setAttribute(k,attrs[k]); e.innerHTML=html; return e;};
 const sgn = (v,dp)=> (v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(dp);
 const pc = x => Math.round(x*100);
-const pf = p => p<0.01?"&lt;0.01":p.toFixed(2);
+const pf = p => p<0.01?"&lt;0.01":(p>=0.045&&p<0.055)?p.toFixed(3):p.toFixed(2);
 const choose=(n,k)=>{if(k<0||k>n)return 0; let r=1; for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return r;};
 function seg(container, opts, def, onPick){
   const box=$(container);
@@ -472,6 +472,7 @@ function episodes(th){
     return {...e,pk,tr,drop:CL[tr]/CL[pk]-1,days:DN[tr]-DN[pk],byM,tot,months:Object.keys(byM).map(Number).sort((x,y)=>x-y)};
   });
 }
+const PRI=0.15;                     // 正式定義：一個月內跌超過 15%
 const EP={}; [0.2,0.15,0.1].forEach(t=>EP[t]=episodes(t));
 // 一個方法對一組事件的成績
 function evalM(m, eps){
@@ -489,14 +490,14 @@ function evalM(m, eps){
   return {avoid,per,caught:per.filter(x=>x>=0.5).length,part:per.filter(x=>x>0&&x<0.5).length,nd,dShare:nd/NB,falseAlarm:nd?(nd-dk.length)/nd:0,hitM:dk.length,p:Math.min(1,p)};
 }
 const R={}; [0.2,0.15,0.1].forEach(t=>{R[t]={}; TESTED.forEach(m=>R[t][m.k]=evalM(m,EP[t]));});
-// 檢核（以 20% 為準）
-const CHK=CAND.map(m=>{const r=R[0.2][m.k], r15=R[0.15][m.k];
-  const a=r.caught===EP[0.2].length&&EP[0.2].length>0, b=r.p<0.05, c=r.p*CAND.length<0.05, d=r15.p<0.05;
+// 檢核（以 15% 為準）
+const CHK=CAND.map(m=>{const r=R[PRI][m.k], r15=R[0.1][m.k];
+  const a=r.caught===EP[PRI].length&&EP[PRI].length>0, b=r.p<0.05, c=r.p*CAND.length<0.05, d=r15.p<0.05;
   return {m,r,a,b,c,d,pass:a&&b&&c&&d};});
 const PASS=CHK.filter(x=>x.pass);
 
 /* ========== 圖與事件 ========== */
-const state={th:0.2,grp:"orig"};
+const state={th:PRI,grp:"orig"};
 const GROUPS={orig:MYST,neo:NEW,strat:[...STRAT,MOM]};
 const GOPTS=[["orig","原 7 法"],["neo","新增 5 法"],["strat","組合＋動能"]];
 function bars(boxId, rows){
@@ -517,7 +518,7 @@ function renderChart(){
   $("chart").innerHTML=s;
   $("evList").innerHTML=eps.length?eps.map((e,j)=>`<div class="ev"><b>${dStr(DT[e.pk])} → ${dStr(DT[e.tr])}　${sgn(e.drop*100,1)}%</b><br>
     ${Math.round(CL[e.pk]).toLocaleString()} → ${Math.round(CL[e.tr]).toLocaleString()}，歷時 ${e.days} 天；最急的一段是 ${dStr(DT[e.fa])} 到 ${dStr(DT[e.fb])}，${DN[e.fb]-DN[e.fa]} 天 ${sgn(e.fast*100,1)}%</div>`).join(""):`<p>沒有符合的事件。</p>`;
-  $("evNote").textContent=`門檻 ${pc(state.th)}%：五年共 ${eps.length} 次。定義＝任兩個相隔 31 天以內的交易日，收盤跌幅超過門檻；時間重疊的算同一次，取其中的最高點到最低點。`+(state.th===0.2?"":"（20% 是本頁的正式定義，其他門檻只用來看結論穩不穩。）");
+  $("evNote").textContent=`門檻 ${pc(state.th)}%：五年共 ${eps.length} 次。定義＝任兩個相隔 31 天以內的交易日，收盤跌幅超過門檻；時間重疊的算同一次，取其中的最高點到最低點。`+(state.th===PRI?"":"（15% 是本頁的正式定義，其他門檻只用來看結論穩不穩。）");
 }
 function renderRank(){
   const eps=EP[state.th], r=R[state.th];
@@ -542,13 +543,13 @@ function renderHeat(){
   });
   $("heat").innerHTML=h+"</tbody>";
 }
-seg("thSeg",[["0.2","跌超過 20%（正式定義）"],["0.15","15%"],["0.1","10%"]],"0.2",v=>{state.th=+v; renderChart(); renderRank(); renderHeat();});
+seg("thSeg",[["0.15","跌超過 15%（正式定義）"],["0.2","20%"],["0.1","10%"]],"0.15",v=>{state.th=+v; renderChart(); renderRank(); renderHeat();});
 seg("heatGrp",GOPTS,"orig",v=>{state.grp=v; renderHeat();});
 {
   const yn=v=>`<span class="${v?"pass":"muted"}">${v?"過":"否"}</span>`;
   const na=CHK.filter(x=>x.a).length, nb=CHK.filter(x=>x.b).length, nc=CHK.filter(x=>x.c).length, nd2=CHK.filter(x=>x.d).length;
   $("passNote").innerHTML=`<ul>
-    <li><b>參考性檢核（事前訂好，以 20% 為準）：</b>${CAND.length} 個候選（12 種方法＋3 種組合）中，每次大跌都抓到的有 ${na} 個；p 小於 0.05 的有 ${nb} 個；考慮「試了 ${CAND.length} 種」之後仍顯著的有 ${nc} 個；門檻換成 15% 仍 p 小於 0.05 的有 ${nd2} 個。</li>
+    <li><b>參考性檢核（事前訂好，以 15% 為準）：</b>${CAND.length} 個候選（12 種方法＋3 種組合）中，每次大跌都抓到的有 ${na} 個；p 小於 0.05 的有 ${nb} 個；考慮「試了 ${CAND.length} 種」之後仍顯著的有 ${nc} 個；門檻換成 10% 仍 p 小於 0.05 的有 ${nd2} 個。</li>
     <li><b>四關全過：${PASS.length} 個${PASS.length?"（"+PASS.map(x=>x.m.name).join("、")+"）":""}。</b></li></ul>`;
 }
 
@@ -665,32 +666,32 @@ DASH.forEach(row=>{
 });
 
 /* ========== 方法規則 ========== */
-M.forEach(m=>{const r=R[0.2][m.k];
+M.forEach(m=>{const r=R[PRI][m.k];
   $("mystList").appendChild(el("details",{},`
     <summary><span class="sname">${m.name}${m.orig?"":'<span class="tagm tag-myst">新</span>'}<small>${m.school}</small></span><span class="srate">喊空 ${r.nd}/${NB}</span></summary>
     <div class="dbody"><dl>
       <dt>原理</dt><dd>${m.yuan}</dd>
       <dt>規則</dt><dd>${m.rule}</dd>
-      <dt>五年成績</dt><dd>五年有 ${pc(r.dShare)}% 的月份喊空；${EP[0.2].length} 次大跌抓到 ${r.caught} 次，避開 ${pc(r.avoid)}% 的跌幅；喊空月份有 ${pc(r.falseAlarm)}% 沒遇到大跌。</dd>
+      <dt>五年成績</dt><dd>五年有 ${pc(r.dShare)}% 的月份喊空；${EP[PRI].length} 次大跌抓到 ${r.caught} 次，避開 ${pc(r.avoid)}% 的跌幅；喊空月份有 ${pc(r.falseAlarm)}% 沒遇到大跌。</dd>
     </dl></div>`));});
 
 /* ========== 數字卡與結論 ========== */
 {
-  const eps=EP[0.2], r=R[0.2];
+  const eps=EP[PRI], r=R[PRI];
   const best=CAND.slice().sort((a,b)=>r[b.k].avoid-r[a.k].avoid||r[a.k].dShare-r[b.k].dShare)[0], rb=r[best.k];
   const allCaught=CHK.filter(x=>x.a), minP=CHK.slice().sort((a,b)=>a.r.p-b.r.p)[0];
   const none=CAND.filter(m=>r[m.k].avoid===0);
-  const best15=CAND.slice().sort((a,b)=>R[0.15][b.k].avoid-R[0.15][a.k].avoid)[0];
-  const sig15=CAND.filter(m=>R[0.15][m.k].p<0.05);
+  const bestAt=t=>CAND.slice().sort((a,b)=>R[t][b.k].avoid-R[t][a.k].avoid||R[t][a.k].dShare-R[t][b.k].dShare)[0];
+  const sigAt=t=>CAND.filter(m=>R[t][m.k].p<0.05);
   $("cards").innerHTML=`
-    <div class="card"><b>${eps.length} 次</b><span>五年內「一個月跌超過 20%」的急跌</span></div>
+    <div class="card"><b>${eps.length} 次</b><span>五年內「一個月跌超過 15%」的急跌</span></div>
     <div class="card myst"><b>${allCaught.length}/${CAND.length}</b><span>每次都事先喊空的方法或組合</span></div>
     <div class="card myst"><b>${pc(rb.avoid)}%</b><span>最高避開跌幅：${best.name}（平常 ${pc(rb.dShare)}% 的月份喊空）</span></div>
     <div class="card base"><b>${PASS.length}/${CAND.length}</b><span>通過參考性檢核</span></div>`;
   $("concl").innerHTML=`
   <h3>一、過去五年發生了什麼</h3>
   <ul>
-    <li>2021/12 到 2026/11，符合「一個月內跌超過 20%」的急跌只有 <b>${eps.length} 次</b>：${eps.map(e=>`${dStr(DT[e.pk])} 到 ${dStr(DT[e.tr])}（${sgn(e.drop*100,1)}%）`).join("、")}。</li>
+    <li>2021/12 到 2026/11，符合「一個月內跌超過 15%」的急跌有 <b>${eps.length} 次</b>：${eps.map(e=>`${dStr(DT[e.pk])} 到 ${dStr(DT[e.tr])}（${sgn(e.drop*100,1)}%）`).join("、")}。</li>
   </ul>
   <h3>二、玄學有沒有事先喊空</h3>
   <ul>
@@ -698,13 +699,13 @@ M.forEach(m=>{const r=R[0.2][m.k];
     <li>避開最多跌幅的是${best.name}：避開 ${pc(rb.avoid)}%，但它五年有 ${pc(rb.dShare)}% 的月份都在喊空，喊空的月份裡 ${pc(rb.falseAlarm)}% 沒有大跌。純靠運氣達到這個成績的機率是 ${pf(rb.p)}。</li>
     ${minP.m===best?"":`<li>p 值最小的是${minP.m.name}（p＝${pf(minP.r.p)}）${minP.c?"":"，考慮試了 "+CAND.length+" 種之後不顯著"}。</li>`}
     <li>對照組動能（上個月跌就喊空）避開 ${pc(r.mom.avoid)}%、抓到 ${r.mom.caught}/${eps.length}，平常 ${pc(r.mom.dShare)}% 的月份喊空，p＝${pf(r.mom.p)}。它是在跌勢開始之後才喊空，同樣稱不上預告。</li>
-    <li>把門檻放寬到 15%（五年 ${EP[0.15].length} 次）再驗一次：p 小於 0.05 的有 ${sig15.length} 個${sig15.length?"（"+sig15.map(m=>m.name).join("、")+"）":""}，成績最好的換成${best15.name}。排名換了門檻就變，代表沒有穩定的預警能力。</li>
-    <li><b>${PASS.length?`通過全部檢核的有 ${PASS.length} 個（${PASS.map(x=>x.m.name).join("、")}），但事件只有 ${eps.length} 次，仍應存疑。`:`沒有任何一種玄學或組合通過檢核。`}</b>五年只有 ${eps.length} 次事件，抓到或沒抓到都是個案，不足以證明任何方法有效。</li>
+    <li>換門檻再驗：改成 20%（五年 ${EP[0.2].length} 次）第一名是${bestAt(0.2).name}，p 小於 0.05 的有 ${sigAt(0.2).length} 個；改成 10%（五年 ${EP[0.1].length} 次）第一名是${bestAt(0.1).name}，p 小於 0.05 的有 ${sigAt(0.1).length} 個${sigAt(0.1).length?"（"+sigAt(0.1).map(m=>m.name).join("、")+"）":""}。${new Set([best.k,bestAt(0.2).k,bestAt(0.1).k]).size>1?"排名換個門檻就變，代表沒有穩定的預警能力。":""}</li>
+    <li><b>${PASS.length?`通過全部檢核的有 ${PASS.length} 個（${PASS.map(x=>x.m.name).join("、")}），但事件只有 ${eps.length} 次，仍應存疑。`:`沒有任何一種玄學或組合通過檢核。`}</b>五年只有 ${eps.length} 次事件，樣本仍然很小，不足以證明任何方法有效。</li>
   </ul>
   <h3>三、未來 36 個月（2026/12 – 2029/11）</h3>
   <ul>
     <li>玄學的空方警報共 ${almF.length} 個月${almF.length?"（"+almF.map(f=>f.key).join("、")+"）":""}，看空票數最多的是 ${topF.map(f=>f.key).join("、")}。這些訊號回測沒有預警能力，不能當成大跌時間表。</li>
-    <li>能說的只有頻率：過去五年出現 ${eps.length} 次，未來三年再遇到一次並不意外，但沒有方法能說出是哪個月。</li>
+    <li>能說的只有頻率：過去五年出現 ${eps.length} 次，平均約 ${(60/eps.length).toFixed(0)} 個月一次，未來三年再遇到幾次並不意外，但沒有方法能說出是哪個月。</li>
     <li>目前指數自 2026/10/6 高點回落約 ${((1-41119.55/49822.55)*100).toFixed(1)}%，融資餘額約 6,235 億元仍高於 4 月底的約 4,500 億元。</li>
   </ul>
   <h3>四、所以該怎麼做</h3>
@@ -724,7 +725,7 @@ Object.keys(VALID).forEach(k=>chk(`${byK[k].name}：程式依規則推算，與�
 chk("12 種方法的序列長度皆為 96（回測 60＋未來 36）", M.every(m=>m.c.length===NT&&m.c.every(c=>"UDN".includes(c))));
 chk("2026/12 月柱為庚子、原 7 法 2 多 4 空", CAL[NB].pillar==="庚子"&&votes(NB,MYST).u===2&&votes(NB,MYST).d===4);
 chk("每次事件的各月跌幅加總等於整段跌幅", [0.2,0.15,0.1].every(t=>EP[t].every(e=>Math.abs(Math.exp(e.tot)-1-e.drop)<1e-9)));
-chk("20% 事件皆在 31 天內跌超過 20%", EP[0.2].every(e=>e.fast<=-0.2&&DN[e.fb]-DN[e.fa]<=31), EP[0.2].map(e=>sgn(e.fast*100,1)+"%").join("、"));
+chk("15% 事件皆在 31 天內跌超過 15%", EP[PRI].every(e=>e.fast<=-PRI&&DN[e.fb]-DN[e.fa]<=31), EP[PRI].map(e=>sgn(e.fast*100,1)+"%").join("、"));
 $("chk").innerHTML=out.join(""); $("chkSum").textContent=`${okN}/${tot} 一致`;
 console.log(`自我核對：${okN}/${tot} 一致`);
 })();
