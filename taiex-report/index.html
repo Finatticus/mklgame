@@ -176,115 +176,76 @@ footer h3{color:var(--fg)}
 .al{display:grid;grid-template-columns:118px minmax(0,1fr);gap:2px 8px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
 .al b{font-variant-numeric:tabular-nums}
 .al.multi b{color:var(--accent)}
+.ev{padding:4px 10px;margin:4px 0}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 </style>
 </head>
 <body>
 <main>
 
 <header>
-  <p class="small muted" style="margin:0">回測 2016/12 – 2026/11（10 年，逐日）・預測 2026/12 – 2029/11・台灣加權指數</p>
-  <h1>玄學的「警示」有沒有對上股市大跌？12 種方法的十年檢驗</h1>
-  <div class="how"><b>怎麼評分：</b>不看平常的小吉小凶，只看每種方法裡最極端的「警示」訊號（例如歲破、五黃、日月食、水星逆行）。
-    <ul>
-      <li><b>警示發出幾次、中幾次：</b>十年裡每一段警示期間，有沒有對上大跌。</li>
-      <li><b>大跌總共幾次、抓到幾次：</b>大跌＝任意連續 31 天內，盤中最高點到之後最低點跌 15% 以上。</li>
-      <li><b>「中」的定義：</b>該次大跌有三分之一以上的跌幅，發生在這段警示期間裡。</li>
-    </ul>
-    警示的定義由本頁依各門派最常見的說法選定，選的時候沒有看回測結果。</div>
+  <p class="small muted" style="margin:0">台灣加權指數・回測 2016/12 – 2026/11・逐日</p>
+  <h1>玄學能預告股市大跌嗎？</h1>
 </header>
 
 <section id="s1">
   <div class="cards" id="cards"></div>
   <div class="concl" id="concl"></div>
+  <details>
+    <summary><span class="sname">怎麼評分</span><span class="srate small muted">3 條規則</span></summary>
+    <div class="dbody small"><ul class="tight">
+      <li><b>大跌：</b>31 天內，從最高點到之後最低點跌 15% 以上。</li>
+      <li><b>警示：</b>每種方法只取最極端的那個訊號（例如歲破、五黃、日月食），平常的小吉小凶不算。</li>
+      <li><b>中：</b>那次大跌有三分之一以上的跌幅，發生在警示期間裡。</li>
+    </ul></div>
+  </details>
 </section>
 
 <section id="s2">
   <h2>十年裡的大跌</h2>
-  <div class="seg" id="thSeg" role="group" aria-label="跌幅門檻"></div>
-  <div class="legend"><span><i class="sw-band"></i>大跌期間（最高點到最低點）</span><span>線為每日收盤</span></div>
   <svg class="chart" id="chart" viewBox="0 0 360 150" role="img" aria-label="加權指數十年走勢與大跌期間"></svg>
+  <p class="small muted" style="margin:0 0 6px">線＝每日收盤；色塊＝大跌期間</p>
   <div id="evList"></div>
-  <p class="small muted" id="evNote"></p>
 </section>
 
 <section id="s3">
-  <h2>警示發了幾次，中了幾次</h2>
-  <p class="small muted">「警示」欄＝十年發出的次數與其中對上大跌的次數。「大跌」欄＝全部大跌中被這個方法抓到的次數。p 值＝把同樣的警示期間整段平移到別的時間，抓到一樣多或更多的比例；小於 0.05 才算不像運氣。</p>
+  <h2>每種方法的成績</h2>
+  <p class="small muted">警示發出幾次、其中幾次對上大跌；以及全部大跌裡抓到幾次。</p>
   <table class="cmp stat" id="mainTbl"></table>
-  <details>
-    <summary><span class="sname">每次大跌是誰抓到的</span><span class="srate small muted">逐次對照</span></summary>
-    <div class="dbody">
-      <div class="seg" id="heatGrp" role="group" aria-label="方法群組"></div>
-      <div class="legend"><span><i class="sw-hit"></i>中＝抓到</span><span><i class="sw-na"></i>數字＝落在警示期間的跌幅 %（不到三分之一）</span><span><i class="sw-miss"></i>—＝完全沒對上</span></div>
-      <table class="heat" id="heat"></table>
-    </div>
-  </details>
-  <div class="note" id="passNote"></div>
-</section>
-
-<section id="s4">
-  <h2>警示期間，市場到底怎麼走</h2>
-  <p class="small muted">就算沒對上大跌，警示期間市場有沒有比較弱？長條＝警示期間的交易日換算成一年的漲跌幅；直線＝十年全部交易日的水準。向左超過中線才是真的下跌。</p>
-  <div class="legend"><span><i class="sw-myst"></i>玄學方法</span><span><i class="sw-mix"></i>多重警示</span><span><i class="sw-emp"></i>實證對照</span><span><i class="sw-mk"></i>十年平均</span></div>
-  <div class="rank" id="weak"></div>
-  <details>
-    <summary><span class="sname">每段警示期間的漲跌統計</span><span class="srate small muted">平均、下跌比例</span></summary>
-    <div class="dbody"><table class="cmp stat" id="perTbl"></table></div>
-  </details>
-</section>
-
-<section id="s5">
-  <h2>哪一個比較可信</h2>
-  <div class="best" id="bestBox"></div>
+  <p class="small muted" id="mainNote"></p>
 </section>
 
 <section id="s6">
-  <h2>未來 36 個月的警示時間表</h2>
-  <div class="note" id="futNote"></div>
+  <h2>未來 36 個月的警示</h2>
+  <p class="small muted">長條＝當月最多同時幾種方法發出警示，點開看日期。這些警示過去對不上大跌，只供對照。</p>
   <div class="seg" id="futSeg" role="group" aria-label="年度"></div>
-  <div class="legend"><span><i class="sw-base"></i>當月最多同時幾種方法警示</span><span>點開看每種方法的日期</span></div>
   <div id="fut"></div>
+  <div class="box" style="margin-top:10px"><b>關於 12/14：</b>當天是壬戌日，不是沖日。處於警示期間的方法：<span id="decV"></span>。</div>
 </section>
 
 <section id="s7">
   <h2>12 種方法的警示定義</h2>
-  <p class="small muted">右側為十年裡警示日的比例。干支類方法的月份以節氣為界；節氣、水星逆行、日月食都由程式用天文公式推算。</p>
   <div id="mystList"></div>
 </section>
 
 <section id="s8">
   <h2>比玄學有用的做法</h2>
-  <p class="lead">沒有方法能預告哪一天大跌。有效的是判斷風險高低，以及管理部位。</p>
+  <p class="lead">沒有方法能預告哪一天大跌。有用的是判斷風險高低，以及控制部位。</p>
   <div id="empCards"></div>
-  <h3>現在的風險溫度</h3>
-  <p class="small muted">已知數據截至 2026/11/30。「待填」欄位可自行輸入；低／中／高門檻也請自行設定（數值 ≤ 低門檻為低、≥ 高門檻為高，其餘為中）。輸入內容只存在本機瀏覽器。</p>
-  <div class="dash" id="dash"></div>
-</section>
-
-<section id="s9">
-  <h2>關於 12/14</h2>
-  <div class="box">
-    <p>2026/12/14 是壬戌日，不是沖日。同月理論上較凶的是 12/10（月破）與 12/16（沖太歲）。</p>
-    <p>12/14 當天處於警示的方法：<b id="decV"></b>。</p>
-    <p class="muted small">本頁的警示都是「一段期間」的訊號；日柱吉凶這類單日的說法沒有納入。</p>
-  </div>
 </section>
 
 <footer>
   <h3>限制</h3>
   <ul class="tight">
-    <li>十年只有 7 次急跌（門檻 15%），「抓到幾次」的樣本很小</li>
-    <li>警示的定義是本頁從各門派常見說法中選的，不同門派會有不同選法；選定後沒有依回測結果調整</li>
-    <li>節氣、水星逆行、日月食由程式推算（台北時間），交界當天可能差一天；接近邊界的小偏食可能有出入</li>
-    <li>干支曆法以原始 72 個月資料逐月核對過；水星逆行以推算的逆行日與原始資料核對（見自我核對）</li>
-    <li>鬼月、金星與火星逆行、日柱吉凶、紫微斗數、卜卦、奇門遁甲、塔羅未納入</li>
+    <li>十年只有 7 次大跌，樣本很小</li>
+    <li>警示的定義是本頁依各門派常見說法選的，選定後沒有依回測結果調整</li>
+    <li>節氣、水星逆行、日月食由程式推算，交界當天可能差一天</li>
     <li>本頁不是投資建議</li>
   </ul>
   <h3>資料來源</h3>
   <ul class="tight">
     <li>加權指數每日最高、最低、收盤：Yahoo Finance（^TWII），與臺灣證券交易所月資料核對</li>
-    <li>Goodinfo 加權指數月 K 線資料</li>
-    <li>Almanac、Farmers' Almanac 水星逆行日期（原始月資料）</li>
+    <li>Goodinfo 加權指數月 K 線；Almanac、Farmers' Almanac 水星逆行日期</li>
   </ul>
   <details>
     <summary><span class="sname">程式自我核對</span><span class="srate" id="chkSum"></span></summary>
@@ -576,11 +537,9 @@ const CHK=TESTED.map(m=>{const x=X[PRI][m.k], w=W[m.k];
   return {m,x,w,a,b,c,d,e,n:[a,b,c,d,e].filter(Boolean).length,pass:a&&b&&c&&d&&e};});
 const cs=CHK.filter(x=>x.m.type!=="emp"), PASS=cs.filter(x=>x.pass);
 
-/* ========== 畫面：事件 ========== */
-const state={th:PRI,grp:"g1"};
-const GROUPS={g1:M.slice(0,6),g2:M.slice(6),g3:[...COMBO,TREND]};
-function renderChart(){
-  const eps=EP[state.th], x0=4,x1=356,y0=8,y1=128;
+/* ========== 畫面：大跌與成績 ========== */
+{
+  const eps=EP[PRI], x0=4,x1=356,y0=8,y1=128;
   const lo=Math.min(...CL.slice(I0)), hi=Math.max(...CL.slice(I0));
   const Xp=i=>x0+(i-I0)/(N-1)*(x1-x0), Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
   let s=eps.map(e=>`<rect class="band" x="${Xp(e.pk).toFixed(1)}" y="${y0}" width="${Math.max(2,Xp(e.tr)-Xp(e.pk)).toFixed(1)}" height="${y1-y0}"/>`).join("");
@@ -588,39 +547,13 @@ function renderChart(){
   for(let y=2017;y<=2026;y++){const i=DT.findIndex(d=>d>=y*10000+101); s+=`<text x="${Xp(i).toFixed(1)}" y="142">${String(y).slice(2)}</text>`;}
   s+=`<text x="${x0}" y="${Y(lo)-2}">${Math.round(lo).toLocaleString()}</text><text x="${x1}" y="${Y(hi)+10}" text-anchor="end">${Math.round(hi).toLocaleString()}</text>`;
   $("chart").innerHTML=s;
-  $("evList").innerHTML=eps.map(e=>`<div class="ev"><b>${dStr(DT[e.pk])} → ${dStr(DT[e.tr])}　${sgn(e.drop*100,1)}%</b><br>
-    盤中最高 ${Math.round(HI[e.pk]).toLocaleString()} → 盤中最低 ${Math.round(LO[e.tr]).toLocaleString()}，歷時 ${e.days} 天</div>`).join("");
-  $("evNote").textContent=`門檻 ${pc(state.th)}%：十年共 ${eps.length} 次。滾動計算，不按月份切；時間重疊的算同一次。`+(state.th===PRI?"":"（15% 是本頁的正式定義，其他門檻只用來看結論穩不穩。）");
-}
-function renderMain(){
-  const x=X[state.th], nE=EP[state.th].length;
-  const list=TESTED.slice().sort((a,b)=>x[b.k].caught-x[a.k].caught||x[a.k].p-x[b.k].p||x[a.k].dShare-x[b.k].dShare);
-  $("mainTbl").innerHTML=`<thead><tr><th>方法與警示定義</th><th>警示<br>發出→中</th><th>大跌<br>抓到</th><th>p 值</th></tr></thead><tbody>`+
-    list.map(m=>{const r=x[m.k]; return `<tr><td>${lab(m)}<small>${m.ext}・佔 ${pc(r.dShare)}% 的日子</small></td><td><b class="big">${r.nA} → ${r.hit}</b><small>${r.nA?pc(r.hit/r.nA)+"% 命中":"十年沒出現"}</small></td><td><b class="big">${r.caught}/${nE}</b></td><td>${r.p<0.05?"<b>"+pf(r.p)+"</b>":pf(r.p)}</td></tr>`;}).join("")+"</tbody>";
-}
-function renderHeat(){
-  const eps=EP[state.th], cols=GROUPS[state.grp];
-  let h=`<colgroup><col class="c-ev">${cols.map(()=>"<col>").join("")}</colgroup><thead><tr><th>起跌日</th>${cols.map(m=>`<th class="${m.type==="emp"?"t-emp":"t-myst"}">${m.short}</th>`).join("")}</tr></thead><tbody>`;
-  eps.forEach((e,j)=>{h+=`<tr><td class="mo">${String(dY(DT[e.pk])).slice(2)}/${mdStr(DT[e.pk])}</td>`+cols.map(m=>{const v=X[state.th][m.k].best[j];
-    return `<td class="${v>=MATCH?"c-hit":v>0.005?"c-na":"c-miss"}" title="${m.name}">${v>=MATCH?"中":v>0.005?pc(v):"—"}</td>`;}).join("")+"</tr>";});
-  $("heat").innerHTML=h+"</tbody>";
-}
-seg("thSeg",[["0.15","跌 15% 以上（正式定義）"],["0.2","20%"],["0.1","10%"]],"0.15",v=>{state.th=+v; renderChart(); renderMain(); renderHeat();});
-seg("heatGrp",[["g1","方法 1–6"],["g2","方法 7–12"],["g3","多重＋對照"]],"g1",v=>{state.grp=v; renderHeat();});
-$("passNote").innerHTML=`<ul>
-  <li><b>可信度檢核（事前訂好，五關）：</b>${CAND.length} 個玄學候選（12 種方法＋2 種多重警示）中，p 小於 0.05 的有 ${cs.filter(x=>x.a).length} 個；考慮「試了 ${CAND.length} 種」之後仍顯著的有 ${cs.filter(x=>x.b).length} 個；前五年、後五年都至少抓到一次的有 ${cs.filter(x=>x.c).length} 個；門檻換成 10% 仍 p 小於 0.05 的有 ${cs.filter(x=>x.d).length} 個；警示期間明顯比平常弱（p 小於 0.05）的有 ${cs.filter(x=>x.e).length} 個。</li>
-  <li><b>五關全過：${PASS.length} 個${PASS.length?"（"+PASS.map(x=>x.m.name).join("、")+"）":""}。</b></li></ul>`;
-
-/* ========== 畫面：警示期間的市場 ========== */
-{
-  const all=ann(W[M[0].k].mAll), list=TESTED.filter(m=>X[PRI][m.k].nA).sort((a,b)=>W[a.k].mD-W[b.k].mD);
-  const mx=Math.max(...list.map(m=>Math.abs(ann(W[m.k].mD))),Math.abs(all))*1.05, pos=v=>50+v/mx*50;
-  list.forEach(m=>{const v=ann(W[m.k].mD), L=Math.min(pos(v),50), wd=Math.abs(pos(v)-50);
-    $("weak").appendChild(el("div",{class:"rrow wide"},`<div class="rlab">${lab(m)}</div>
-      <div class="track"><div class="zero"></div><div class="bar ${m.type}" style="left:${L.toFixed(1)}%;width:${wd.toFixed(1)}%"></div><div class="mk" style="left:${pos(all).toFixed(1)}%"></div></div>
-      <div class="rval"><b>${sgn(v,0)}%</b> <span>p ${pf(W[m.k].p)}</span></div>`));});
-  $("perTbl").innerHTML=`<thead><tr><th>方法</th><th>警示<br>次數</th><th>期間平均<br>漲跌</th><th>期間下跌<br>的次數</th><th>最差<br>一次</th></tr></thead><tbody>`+
-    list.map(m=>{const w=W[m.k]; return `<tr><td>${lab(m)}</td><td>${w.per.length}</td><td>${sgn(w.avg,1)}%</td><td>${w.neg}/${w.per.length}</td><td>${sgn(w.worst,1)}%</td></tr>`;}).join("")+"</tbody>";
+  $("evList").innerHTML=eps.map(e=>`<div class="ev"><b>${sgn(e.drop*100,1)}%</b>　${dStr(DT[e.pk])} → ${mdStr(DT[e.tr])}（${e.days} 天）</div>`).join("");
+  const x=X[PRI], nE=eps.length;
+  const list=TESTED.slice().sort((a,b)=>(a.type==="emp")-(b.type==="emp")||x[b.k].caught-x[a.k].caught||x[b.k].hit/x[b.k].nA-x[a.k].hit/x[a.k].nA||x[a.k].nA-x[b.k].nA);
+  $("mainTbl").innerHTML=`<thead><tr><th>方法</th><th>警示<br>發出 → 中</th><th>大跌<br>抓到</th></tr></thead><tbody>`+
+    list.map(m=>{const r=x[m.k]; return `<tr><td>${m.type==="emp"?"對照：跌破季線":m.name}<small>${m.type==="emp"?"不是玄學":m.ext}</small></td><td><b class="big">${r.nA} → ${r.hit}</b></td><td><b class="big">${r.caught}/${nE}</b></td></tr>`;}).join("")+"</tbody>";
+  const t=x.trd;
+  $("mainNote").innerHTML=`跌破季線雖然 ${t.caught}/${nE} 都抓到，但它是跌了才亮燈，${t.nA} 次裡有 ${t.nA-t.hit} 次後來沒事，也排不出未來日期。`;
 }
 
 /* ========== 未來 ========== */
@@ -635,19 +568,15 @@ function renderFut(){
       <summary><div class="frow">
         <div class="fmo">${f.y}/${f.m}</div>
         <div class="ftrack"><div class="ffill" style="width:${Math.min(100,f.mx/6*100).toFixed(1)}%"></div></div>
-        <div class="fvote"><b>${f.mx} 種</b>同時<div class="ftags">${f.mx>=3?'<span class="tagm tag-acc">三重警示</span>':f.mx===2?'<span class="tagm tag-gray">雙重</span>':""}</div></div>
+        <div class="fvote"><b>${f.mx} 種</b>同時<div class="ftags">${f.mx>=3?'<span class="tagm tag-acc">三重</span>':f.mx===2?'<span class="tagm tag-gray">雙重</span>':""}</div></div>
       </div></summary>
       <div class="dbody small">${f.who.length?f.who.map(x=>`<div class="al"><b>${x.r.map(r=>span(r)).join("、")}</b><span>${x.m.name}：${x.m.ext}</span></div>`).join(""):"這個月沒有任何方法警示。"}</div>`));
   });
 }
 seg("futSeg",[["0","26/12–27/11"],["12","27/12–28/11"],["24","28/12–29/11"]],"0",v=>{futState.st=+v; renderFut();});
 const whoAt=(a,b)=>M.filter(m=>m.k!=="gz"&&runsOf(m.f,a,b+1).length).map(m=>m.short);
-const F3=runsOf(COMBO[1].f,LB,LT), F2=runsOf(COMBO[0].f,LB,LT);
-$("futNote").innerHTML=`<ul>
-  <li><b>三重警示</b>（同一天 3 種以上方法警示）未來三年共 ${F3.length} 段：${F3.map(r=>`${span(r,true)}（${whoAt(r[0],r[1]).join("＋")}）`).join("、")||"無"}。</li>
-  <li><b>雙重警示</b>共 ${F2.length} 段，合計 ${F2.reduce((a,r)=>a+r[1]-r[0]+1,0)} 天。各月的日期點開下方查看。</li>
-  <li>這份時間表沒有通過檢核，只供對照，不能當成大跌預告。</li></ul>`;
-{ const i=CD.indexOf(20261214), w=M.filter(m=>m.f[i]); $("decV").textContent=w.length?w.map(m=>`${m.name}（${m.ext}）`).join("、"):"沒有"; }
+const F3=runsOf(COMBO[1].f,LB,LT);
+{ const i=CD.indexOf(20261214), w=M.filter(m=>m.f[i]); $("decV").textContent=w.length?w.map(m=>m.name).join("、"):"沒有"; }
 
 /* ========== 5B. 方法卡片 ========== */
 const EMP = [
@@ -671,115 +600,35 @@ EMP.forEach((c,i)=>{
       <dt>時間尺度</dt><dd>${c[3]}</dd>
       <dt>限制</dt><dd>${c[4]}</dd>
     </dl></div>`);
-  if(key) d.open=true;
+  
   empBox.appendChild(d);
 });
 
-/* ========== 5D. 儀表板 ========== */
-const STORE="taiexRiskDash.v1";
-let saved={}; try{saved=JSON.parse(localStorage.getItem(STORE)||"{}");}catch(e){}
-const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(saved));}catch(e){}};
-const HIGH=49822.55, CLOSE=41119.55;
-const DASH = [
- {id:"close", name:"加權指數收盤", val:CLOSE, show:"41,119.55", date:"2026/11/30"},
- {id:"dd", name:"距 2026/10/6 高點 49,822.55 回落", val:+((1-CLOSE/HIGH)*100).toFixed(1), show:"約 "+((1-CLOSE/HIGH)*100).toFixed(1)+"%", date:"2026/11/30"},
- {id:"kbar", name:"月線連續收黑", show:"連 2 個月", sub:"10 月 −5.7%、11 月 −9.1%", date:"2026/11", noTh:true},
- {id:"margin", name:"融資餘額", val:6235, show:"約 6,235 億元", sub:"4 月底約 4,500 億元", date:"2026/10 底"},
- {id:"foreign", name:"外資賣超", val:9943, show:"約 9,943 億元", date:"2026/10"},
- {id:"pe", name:"本益比", input:true},
- {id:"dy", name:"殖利率（%）", input:true},
- {id:"light", name:"景氣對策信號（分數）", input:true},
- {id:"vix", name:"台指 VIX", input:true},
- {id:"mm", name:"融資維持率（%）", input:true}
-];
-const dashBox=document.getElementById("dash");
-function level(row){
-  const s=saved[row.id]||{};
-  const v = row.input ? parseFloat(s.v) : row.val;
-  const lo=parseFloat(s.lo), hi=parseFloat(s.hi);
-  if(row.noTh) return ["—",""];
-  if(isNaN(v)) return ["待填",""];
-  if(isNaN(lo)||isNaN(hi)) return ["未設門檻",""];
-  if(v<=lo) return ["低","L"]; if(v>=hi) return ["高","H"]; return ["中","M"];
-}
-DASH.forEach(row=>{
-  const s=saved[row.id]||{};
-  const d=el("div",{class:"drow"});
-  const valHtml = row.input
-    ? `<input type="number" step="any" inputmode="decimal" placeholder="待填" data-f="v" value="${s.v??""}" aria-label="${row.name} 目前數值">`
-    : `${row.show}${row.sub?` <small>（${row.sub}）</small>`:""}`;
-  const dateHtml = row.input
-    ? `<label>日期 <input class="wide" type="text" placeholder="待填" data-f="d" value="${s.d??""}" aria-label="${row.name} 資料日期"></label>`
-    : `<span>資料日期 ${row.date}</span>`;
-  const thHtml = row.noTh ? "" :
-    `<label>低門檻 <input type="number" step="any" inputmode="decimal" placeholder="自訂" data-f="lo" value="${s.lo??""}"></label>
-     <label>高門檻 <input type="number" step="any" inputmode="decimal" placeholder="自訂" data-f="hi" value="${s.hi??""}"></label>`;
-  d.innerHTML = `<div class="dtop"><span class="dname">${row.name}</span><span class="lvl"></span></div>
-    <div class="dval">${valHtml}</div><div class="dmeta">${dateHtml}${thHtml}</div>`;
-  const upd=()=>{const [t,c]=level(row); const b=d.querySelector(".lvl"); b.textContent=t; b.className="lvl "+c;};
-  d.querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{
-    saved[row.id]=saved[row.id]||{}; saved[row.id][inp.dataset.f]=inp.value; save(); upd();
-  }));
-  upd(); dashBox.appendChild(d);
-});
-
 /* ========== 方法與警示定義 ========== */
-M.forEach(m=>{const x=X[PRI][m.k], w=W[m.k];
+M.forEach(m=>{const x=X[PRI][m.k];
   $("mystList").appendChild(el("details",{},`
-    <summary><span class="sname">${m.name}<small>${m.school}</small></span><span class="srate">警示 ${pc(x.dShare)}%</span></summary>
+    <summary><span class="sname">${m.name}<small>${m.school}</small></span><span class="srate small muted">${x.nA} → ${x.hit}</span></summary>
     <div class="dbody"><dl>
-      <dt>原理</dt><dd>${m.yuan}</dd>
-      <dt>警示的定義</dt><dd><b>${m.ext}。</b>${m.why}</dd>
-      <dt>十年成績</dt><dd>${x.nA?`發出 ${x.nA} 次，對上大跌 ${x.hit} 次；${x.eps.length} 次大跌抓到 ${x.caught} 次（${peq(x.p)}）。警示期間平均漲跌 ${sgn(w.avg,1)}%，${w.per.length} 次裡有 ${w.neg} 次下跌。`:"十年裡沒有出現。"}</dd>
-      <dt>十年裡的警示期間</dt><dd class="small">${x.runs.map((r,j)=>(x.hitRun[j]?"<b>":"")+span(r,true)+(x.hitRun[j]?"（中）</b>":"")).join("、")||"無"}</dd>
+      <dt>警示</dt><dd><b>${m.ext}。</b>${m.why}</dd>
+      <dt>十年成績</dt><dd>${x.nA?`發出 ${x.nA} 次，對上大跌 ${x.hit} 次；${x.eps.length} 次大跌抓到 ${x.caught} 次。${x.caught?`把同樣的警示隨機挪到別的時間，有 ${pc(x.p)}% 的機會抓到一樣多。`:""}`:"十年裡沒有出現。"}</dd>
     </dl></div>`));});
 
 /* ========== 數字卡與結論 ========== */
 {
-  const eps=EP[PRI], x=X[PRI], all=ann(W[M[0].k].mAll);
+  const eps=EP[PRI], x=X[PRI];
   const totA=M.reduce((a,m)=>a+x[m.k].nA,0), totH=M.reduce((a,m)=>a+x[m.k].hit,0);
-  const top=cs.slice().sort((a,b)=>b.x.caught-a.x.caught||a.x.p-b.x.p)[0], minP=cs.slice().sort((a,b)=>a.x.p-b.x.p)[0];
-  const zero=M.filter(m=>x[m.k].caught===0), anyCaught=eps.map((_,j)=>M.some(m=>x[m.k].got[j])).filter(Boolean).length;
-  const weakOnes=cs.filter(c=>c.w.mD<0&&c.x.nA), trd=CHK.find(c=>c.m.k==="trd"), m3=x.m3, m2=x.m2;
-  const trendNow=CL[CL.length-1]<ma60(CL.length-1);
+  const top=cs.slice().sort((a,b)=>b.x.caught-a.x.caught||a.x.p-b.x.p)[0], m3=x.m3;
   $("cards").innerHTML=`
-    <div class="card"><b>${eps.length} 次</b><span>十年內「一個月跌 15% 以上」的大跌</span></div>
-    <div class="card myst"><b>${totA} → ${totH}</b><span>12 種方法十年共發出的警示次數 → 對上大跌的次數（${pc(totH/totA)}%）</span></div>
-    <div class="card myst"><b>${top.x.caught}/${eps.length}</b><span>抓到最多的方法：${top.m.name}（${peq(top.x.p)}）</span></div>
-    <div class="card base"><b>${PASS.length}/${CAND.length}</b><span>玄學方法與多重警示通過可信度檢核</span></div>`;
-  $("bestBox").innerHTML=`<h3>結論：${PASS.length?PASS.map(c=>c.m.name).join("、")+"通過五關":"玄學的警示沒有一個站得住"}</h3>
-    <p><b>玄學裡抓到最多的是${top.m.name}：</b>十年發出 ${top.x.nA} 次警示，對上大跌 ${top.x.hit} 次；${eps.length} 次大跌抓到 ${top.x.caught} 次。把同樣的期間隨便平移，有 ${pc(top.x.p)}% 的機會抓到一樣多（${peq(top.x.p)}）。${top.b?"":"考慮試了 "+CAND.length+" 種之後不顯著。"}前五年抓到 ${H1[top.m.k].caught}/${H1[top.m.k].eps.length}，後五年 ${H2[top.m.k].caught}/${H2[top.m.k].eps.length}。</p>
-    <p><b>多種方法同時警示有沒有比較準：</b>雙重警示發出 ${m2.nA} 次、中 ${m2.hit} 次，抓到 ${m2.caught}/${eps.length}（${peq(m2.p)}）；三重警示發出 ${m3.nA} 次、中 ${m3.hit} 次，抓到 ${m3.caught}/${eps.length}（${peq(m3.p)}）。</p>
-    <p><b>實證對照「趨勢（季線）」：</b>跌破季線的期間共 ${trd.x.nA} 段、中 ${trd.x.hit} 段，抓到 ${trd.x.caught}/${eps.length}（${peq(trd.x.p)}）；期間換算一年 ${sgn(ann(trd.w.mD),0)}%，平常 ${sgn(ann(trd.w.mO),0)}%（${peq(trd.w.p)}）。${trd.a?"它抓到的比任何玄學都多，":""}但它是跌破之後才亮燈，${trd.x.nA} 段裡多數是假警報，也排不出未來日期。</p>`;
-  $("concl").innerHTML=`
-  <h3>一、過去十年發生了什麼</h3>
+    <div class="card"><b>${eps.length} 次</b><span>十年內的大跌（一個月內跌 15% 以上）</span></div>
+    <div class="card myst"><b>${totA} → ${totH}</b><span>12 種玄學方法發出的警示 → 對上大跌的次數</span></div>
+    <div class="card base"><b>${PASS.length} 種</b><span>方法比碰運氣好</span></div>`;
+  $("concl").innerHTML=`<h3>結論</h3>
   <ul>
-    <li>2016/12 到 2026/11，一個月內跌 15% 以上的大跌有 <b>${eps.length} 次</b>，平均約 ${(120/eps.length).toFixed(0)} 個月一次。</li>
-  </ul>
-  <h3>二、警示有沒有對上大跌</h3>
-  <ul>
-    <li>12 種方法十年共發出 <b>${totA} 次</b>警示，對上大跌的只有 <b>${totH} 次</b>（${pc(totH/totA)}%）。也就是每 ${Math.round(totA/Math.max(1,totH))} 次警示，大約 1 次真的遇到大跌。</li>
-    <li>${eps.length} 次大跌中，至少被一種方法抓到的有 ${anyCaught} 次；但 12 種方法輪流喊，總會有人碰上。</li>
-    <li>抓到最多的是${top.m.name}：發出 ${top.x.nA} 次、中 ${top.x.hit} 次，抓到 ${top.x.caught}/${eps.length} 次大跌，${peq(top.x.p)}${top.b?"":"，考慮試了 "+CAND.length+" 種之後不顯著"}。${minP.m!==top.m?`p 值最小的是${minP.m.name}（${minP.x.caught}/${eps.length}，${peq(minP.x.p)}）。`:""}</li>
-    <li>一次都沒抓到的有 ${zero.length} 種${zero.length?"（"+zero.map(m=>m.name).join("、")+"）":""}。</li>
-    <li>多種方法同時警示也沒有比較準：三重警示發出 ${m3.nA} 次、中 ${m3.hit} 次，抓到 ${m3.caught}/${eps.length}（${peq(m3.p)}）。</li>
-    <li>警示期間市場有沒有比較弱：十年平均換算一年約 ${sgn(all,0)}%；警示期間真的是下跌的有 ${weakOnes.length} 個${weakOnes.length?"（"+weakOnes.map(c=>`${c.m.name} ${sgn(ann(c.w.mD),0)}%，${peq(c.w.p)}`).join("；")+"）":""}，其中 p 小於 0.05 的有 ${weakOnes.filter(c=>c.w.p<0.05).length} 個。一次試 ${CAND.length} 種，本來就容易有 1 個碰巧過關。</li>
-  </ul>
-  <h3>三、比較可信的方法</h3>
-  <ul>
-    <li><b>${PASS.length?`通過五關的有 ${PASS.length} 個（${PASS.map(c=>c.m.name).join("、")}），但大跌只有 ${eps.length} 次，仍應存疑。`:`沒有任何一種警示通過五關檢核。`}</b></li>
-    <li>實證對照「趨勢（季線）」抓到 ${trd.x.caught}/${eps.length}（${peq(trd.x.p)}），${trd.x.caught>top.x.caught?"比所有玄學都多":"沒有比玄學多"}；但 ${trd.x.nA} 段裡只有 ${trd.x.hit} 段對上大跌，而且是跌破後才亮燈。它是減震器，不是預告。</li>
-  </ul>
-  <h3>四、未來 36 個月（2026/12 – 2029/11）</h3>
-  <ul>
-    <li>三重警示（同一天 3 種以上方法警示）共 ${F3.length} 段，最近一段是 ${F3.length?span(F3[0],true)+"（"+whoAt(F3[0][0],F3[0][1]).join("＋")+"）":"無"}；完整日期見下方時間表。</li>
-    <li>現在這個月：2026/12/7 起是歲破月，同時是天剋地沖與水最旺的月份。過去十年的歲破月發出 ${x.tz.nA} 次、對上大跌 ${x.tz.hit} 次。</li>
-    <li>這些日期排得出來，但回測顯示它們跟大跌沒有可靠的關係，不能當成時間表。</li>
-    <li>趨勢訊號目前是「<b>${trendNow?"亮燈":"沒亮"}</b>」（2026/11/30 收盤${trendNow?"低於":"高於"} 60 日均線）。指數自高點回落約 ${((1-41119.55/49822.55)*100).toFixed(1)}%，融資餘額約 6,235 億元仍高於 4 月底的約 4,500 億元。</li>
-  </ul>
-  <h3>五、所以該怎麼做</h3>
-  <ul>
-    <li>不要等任何方法告訴你「要跌了」。大跌平均 ${(120/eps.length).toFixed(0)} 個月一次，沒有方法說得出是哪個月；管用的是部位大小：確保「明天跌 20% 也撐得住」。</li>
+    <li>12 種方法十年共發出 <b>${totA} 次</b>警示，只有 <b>${totH} 次</b>對上大跌（${pc(totH/totA)}%）。</li>
+    <li>${PASS.length?`通過統計檢驗的有 ${PASS.length} 種（${PASS.map(c=>c.m.name).join("、")}），但樣本很小，仍應存疑。`:`<b>沒有一種方法比碰運氣好。</b>成績最好的${top.m.name}，${eps.length} 次大跌也只抓到 ${top.x.caught} 次。`}</li>
+    <li>多種方法同時警示也沒有比較準：三重警示 ${m3.nA} 次，中 ${m3.hit} 次。</li>
+    <li>未來的警示日期排得出來${F3.length?`（最近一次三重警示：${span(F3[0],true)}）`:""}，但不能當成大跌預告。</li>
+    <li>管用的不是猜時間，是控制部位：確保「明天跌 20% 也撐得住」。</li>
   </ul>`;
 }
 
