@@ -570,7 +570,12 @@
                         <label class="field"><span>程度</span><select id="chat-level"></select></label>
                         <button class="btn primary" data-action="chatStart">開始對話</button>
                     </div>
-                    <label class="check mt-12"><input type="checkbox" id="chat-handsfree"> <span>免動手模式：AI 說完自動開麥克風，不用每次按（你說完都會自動送出）</span></label>
+                    <label class="check mt-12"><input type="checkbox" id="chat-handsfree"> <span>AI 說完自動開麥克風，不用每次按</span></label>
+                    <label class="field mt-12"><span>我說完之後</span><select id="chat-autosend">
+                        <option value="0">自己按「說完了」才送出</option>
+                        <option value="3">停頓 3 秒自動送出</option>
+                        <option value="5">停頓 5 秒自動送出</option>
+                    </select></label>
                 </div>
                 <div id="chat-room" hidden>
                     <div class="row mb-8">

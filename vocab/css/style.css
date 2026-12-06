@@ -485,6 +485,8 @@ ul.plain { padding-left: 18px; font-size: 0.9rem; }
 .check { display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; color: var(--ink-2); cursor: pointer; }
 .check input { width: auto; margin-top: 3px; }
 .chat-status { font-size: 0.85rem; color: var(--accent); padding: 4px 0 6px; min-height: 1.4em; }
+.chat-heard { font-size: 0.95rem; color: var(--ink); line-height: 1.5; padding: 2px 0 8px; }
+.chat-rec-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .issue-top { display: flex; align-items: flex-start; gap: 4px; }
 .fix .line-tools { display: inline-flex; vertical-align: middle; }
 

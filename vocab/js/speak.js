@@ -6,7 +6,7 @@ const Speak = {
     // 離開口說頁：停掉麥克風、朗讀與計時
     leave() {
         Chat.token++;
-        Chat.listening = false;
+        chatStopListen();
         Talk.cancel(true);
         Cards.token++;
         Speech.stop();
@@ -159,7 +159,7 @@ Actions.weakDrill = () => { Actions.speakTab("cards"); $("cards-source").value =
 
 // ---------- 口說頁 ----------
 Actions.speakTab = (tab) => {
-    if (Speak.tab !== tab) { Chat.token++; Speech.stop(); TTS.stop(); Talk.cancel(true); Cards.token++; }
+    if (Speak.tab !== tab) { Chat.token++; Speech.stop(); chatStopListen(); TTS.stop(); Talk.cancel(true); Cards.token++; }
     Speak.tab = tab;
     document.querySelectorAll("#speak-tabs button").forEach(b => b.classList.toggle("on", b.dataset.arg === tab));
     ["chat", "talk", "cards", "shadow", "weak"].forEach(t => show("speak-" + t, t === tab));
@@ -181,6 +181,8 @@ function renderSpeakPage() {
     $("chat-text").placeholder = `用${L().label}說或打字…`;
     $("chat-handsfree").checked = ok && lsGet("vocab_chat_hf", true);
     $("chat-handsfree").disabled = !ok;
+    $("chat-autosend").value = String(chatAutoSec());
+    $("chat-autosend").disabled = !ok;
     show("chat-mic", ok);
     if (Chat.lang !== S.lang) resetChat();
     if (Talk.lang !== S.lang) { Talk.lang = S.lang; Talk.topic = null; Talk.prev = null; Talk.cancel(true); }
@@ -217,7 +219,7 @@ function updateHandsBtn() { $("chat-hf-btn").textContent = Chat.hands ? "免動�
 
 function resetChat() {
     Chat.token++;
-    Speech.stop();
+    Speech.stop(); chatStopListen();
     Object.assign(Chat, { lang: S.lang, scene: "", messages: [], busy: false, listening: false });
     show("chat-setup");
     hide("chat-room");
@@ -235,6 +237,7 @@ $("chat-scenarios").addEventListener("click", (e) => {
 });
 $("chat-custom").addEventListener("input", () => document.querySelectorAll("#chat-scenarios .chip").forEach(c => c.classList.remove("on")));
 $("chat-handsfree").addEventListener("change", (e) => lsSet("vocab_chat_hf", e.target.checked));
+$("chat-autosend").addEventListener("change", (e) => lsSet("vocab_chat_autosend", Number(e.target.value) || 0));
 
 function chatSystem() {
     const l = L();
@@ -268,7 +271,7 @@ Actions.chatHandsFree = () => {
     Chat.hands = !Chat.hands;
     lsSet("vocab_chat_hf", Chat.hands);
     updateHandsBtn();
-    if (!Chat.hands) { Chat.token++; Speech.stop(); chatStatus(""); }
+    if (!Chat.hands) { Chat.token++; Speech.stop(); chatStopListen(); chatStatus(""); }
     else showToast("AI 說完會自動開麥克風，你說完會自動送出");
 };
 
@@ -303,7 +306,7 @@ function chatRoomActive() { return App.current === "sec-speak" && Speak.tab === 
 async function chatTurn(text, { hidden = false } = {}) {
     if (Chat.busy) return;
     const token = ++Chat.token;
-    Speech.stop();
+    Speech.stop(); chatStopListen();
     Chat.messages.push({ role: "user", content: text, hidden });
     Chat.busy = true;
     if (!hidden) SpeakLog.add("said");
@@ -335,45 +338,95 @@ async function chatTurn(text, { hidden = false } = {}) {
     }
 }
 
-// 聽使用者說一句，說完停頓一下就自動送出（聽的時候再按一次麥克風＝說完了，立刻送出）
-const CHAT_CANCEL = ' <button class="link small muted" data-action="chatCancelListen">取消</button>';
-async function chatListen(auto) {
+// 聽使用者說話：連續收音，中間停頓不會被截斷，按「說完了」才送出。
+// 設定了「停頓自動送出」時，安靜超過那個秒數也會送出。
+function chatAutoSec() { return Number(lsGet("vocab_chat_autosend", 0)) || 0; }
+
+function chatHeardHtml(text) {
+    const auto = chatAutoSec();
+    return `<div class="chat-heard">${text ? esc(text) : '<span class="muted"><i class="icon-mic"></i> 請說話…慢慢說，中間停頓沒關係</span>'}</div>
+        <div class="chat-rec-row"><button class="btn primary sm" data-action="chatDone"><i class="icon-send"></i> 說完了，送出</button>
+        <button class="link small" data-action="chatEditHeard">聽錯了，我改一下</button>
+        <button class="link small muted" data-action="chatCancelListen">取消</button>
+        ${auto ? `<span class="tiny muted">或停頓 ${auto} 秒自動送出</span>` : ""}</div>`;
+}
+
+function chatStopListen() {
+    clearTimeout(Chat.autoTimer);
+    Chat.dict = null;
+    Chat.listening = false;
+    $("chat-mic").classList.remove("rec");
+}
+
+function chatListen(auto) {
     if (Chat.busy || Chat.listening) return;
     const token = ++Chat.token;
     Chat.listening = true;
     $("chat-mic").classList.add("rec");
-    chatStatus('<i class="icon-mic"></i> 請說話…<span class="muted">說完停一下會自動送出</span>' + CHAT_CANCEL);
+    chatStatus(chatHeardHtml(""));
+    const sec = chatAutoSec();
     try {
-        const alts = await Speech.listen(L().tts, { silenceMs: 1800, onInterim: (t) => { if (token === Chat.token) chatStatus(`<i class="icon-mic"></i> ${esc(t)}` + CHAT_CANCEL); } });
-        if (token !== Chat.token) return;
-        if (!alts.length) { chatStatus('<span class="muted">沒有聽到聲音。按麥克風再說一次。</span>'); return; }
-        // 輸入框裡已經打的字一起送出
-        const text = ($("chat-text").value + " " + alts[0]).trim();
-        $("chat-text").value = "";
-        chatStatus("");
-        Chat.listening = false;
-        $("chat-mic").classList.remove("rec");
-        chatTurn(text);
-        return;
+        Chat.dict = Speech.dictate(L().tts, (text) => {
+            if (token !== Chat.token) return;
+            chatStatus(chatHeardHtml(text));
+            clearTimeout(Chat.autoTimer);
+            if (sec && text) Chat.autoTimer = setTimeout(() => { if (token === Chat.token && Chat.listening) Actions.chatDone(); }, sec * 1000);
+        }, (err) => {
+            if (token !== Chat.token) return;
+            Speech.stop();
+            chatStopListen();
+            // 自動開麥克風被系統擋下（iPhone 常見）時，請使用者按一下
+            chatStatus(`<span class="hint">${auto ? "請按麥克風開始說。" : esc(Speech.errorText(new Error(err)))}</span>`);
+        });
     } catch (e) {
-        if (token !== Chat.token) return;
-        const msg = Speech.errorText(e);
-        // 自動開麥克風被系統擋下（iPhone 常見）時，請使用者按一下
-        chatStatus(auto && e.message !== "no-speech" ? '<span class="hint">請按麥克風開始說。</span>' : (msg ? `<span class="hint">${esc(msg)}</span>` : ""));
-    } finally {
-        if (token === Chat.token || !Chat.listening) { /* 由新的動作接手 */ }
-        Chat.listening = false;
-        $("chat-mic").classList.remove("rec");
+        chatStopListen();
+        chatStatus(`<span class="hint">${esc(Speech.errorText(e))}</span>`);
     }
 }
 
+// 說完了：結束收音並送出（輸入框裡已經打的字一起送）
+Actions.chatDone = async () => {
+    const d = Chat.dict;
+    if (!Chat.listening || !d) return;
+    const token = Chat.token;
+    clearTimeout(Chat.autoTimer);
+    Chat.dict = null;
+    chatStatus('<span class="muted">整理中…</span>');
+    const heard = await d.stop();
+    Speech.stop();
+    if (token !== Chat.token) return;
+    chatStopListen();
+    const text = ($("chat-text").value + " " + heard).trim();
+    if (!heard) { chatStatus('<span class="muted">沒有聽到聲音。按麥克風再說一次。</span>'); return; }
+    $("chat-text").value = "";
+    chatStatus("");
+    chatTurn(text);
+};
+
+// 聽錯了：停止收音，把聽到的文字放進輸入框讓使用者修改後再送
+Actions.chatEditHeard = async () => {
+    const d = Chat.dict;
+    if (!Chat.listening || !d) return;
+    const token = ++Chat.token;
+    clearTimeout(Chat.autoTimer);
+    Chat.dict = null;
+    const heard = await d.stop();
+    Speech.stop();
+    if (token !== Chat.token) return;
+    chatStopListen();
+    chatStatus("");
+    const box = $("chat-text");
+    box.value = (box.value + " " + heard).trim();
+    box.focus();
+};
+
 Actions.chatMic = () => {
-    if (Chat.listening) { Speech.finish(); return; }   // 再按一次＝說完了，立刻送出
+    if (Chat.listening) { Actions.chatDone(); return; }   // 再按一次＝說完了
     TTS.stop();
     chatListen(false);
 };
 
-Actions.chatCancelListen = () => { Chat.token++; Speech.stop(); Chat.listening = false; $("chat-mic").classList.remove("rec"); chatStatus(""); };
+Actions.chatCancelListen = () => { Chat.token++; Speech.stop(); chatStopListen(); chatStatus(""); };
 
 Actions.chatSend = () => {
     const text = $("chat-text").value.trim();
@@ -399,7 +452,7 @@ function chatTranscript() {
 // 不知道怎麼回：給兩個可以說的句子
 Actions.chatHint = async (arg, btn) => {
     if (!Chat.messages.length || Chat.busy) return;
-    Chat.token++; Speech.stop(); chatStatus("");
+    Chat.token++; Speech.stop(); chatStopListen(); chatStatus("");
     setBusy(btn, true, "想想看…");
     try {
         const o = await Svc.aiJSON(`Scenario: ${Chat.scene}. Conversation so far:\n${chatTranscript()}\n\nSuggest 2 different short replies the learner could SAY next in ${L().name}, at CEFR ${Chat.level}. Return ONLY JSON: {"options": [{"text": "...", "zh": "Traditional Chinese translation"}]}`, { maxTokens: 2000, fast: true });
@@ -415,7 +468,7 @@ Actions.chatHint = async (arg, btn) => {
 };
 
 Actions.chatEnd = async (arg, btn) => {
-    Chat.token++; Speech.stop(); TTS.stop(); chatStatus("");
+    Chat.token++; Speech.stop(); chatStopListen(); TTS.stop(); chatStatus("");
     if (Chat.messages.filter(m => m.role === "user" && !m.hidden).length < 1) { resetChat(); return; }
     setBusy(btn, true, "整理中…");
     try {

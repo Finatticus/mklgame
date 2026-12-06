@@ -222,7 +222,7 @@ const Speech = {
     },
 
     // 連續聽寫（口說題用）：瀏覽器中途自己停下來時會自動接著聽，stop() 回傳全部文字
-    dictate(lang, onUpdate) {
+    dictate(lang, onUpdate, onError) {
         const R = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!R) throw new Error("unsupported");
         TTS.stop();
@@ -230,6 +230,7 @@ const Speech = {
         // Android Chrome 的連續模式會重複輸出，改成一句一句接
         const continuous = !/Android/i.test(navigator.userAgent);
         const st = { committed: "", session: "", interim: "", running: true, r: null, error: "" };
+        Speech.dict = st;
         const text = () => [st.committed, st.session, st.interim].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
         const start = () => {
             const r = new R();
@@ -246,7 +247,7 @@ const Speech = {
                 st.session = fin; st.interim = tmp;
                 if (onUpdate) onUpdate(text(), !!tmp);
             };
-            r.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { st.error = e.error; st.running = false; } };
+            r.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { st.error = e.error; st.running = false; if (onError) onError(e.error); } };
             r.onend = () => {
                 st.committed = [st.committed, st.session, st.interim].filter(Boolean).join(" ");
                 st.session = ""; st.interim = "";
@@ -255,7 +256,7 @@ const Speech = {
                 else if (st.done) st.done();
             };
             Speech.active = r;
-            try { r.start(); } catch (err) { st.running = false; }
+            try { r.start(); } catch (err) { st.running = false; st.error = "error"; if (onError) onError("error"); }
         };
         start();
         return {
@@ -273,7 +274,10 @@ const Speech = {
         };
     },
 
-    stop() { const r = Speech.active; if (r) { try { r.abort ? r.abort() : r.stop(); } catch (e) { /* 已經停了 */ } } },
+    stop() {
+        if (Speech.dict) { Speech.dict.running = false; Speech.dict = null; }   // 連續聽寫不要再自動接著聽
+        const r = Speech.active; if (r) { try { r.abort ? r.abort() : r.stop(); } catch (e) { /* 已經停了 */ } }
+    },
     // 說完了：結束收音，但保留已經聽到的內容
     finish() { const r = Speech.active; if (r) { try { r.stop(); } catch (e) { /* 已經停了 */ } } },
 
