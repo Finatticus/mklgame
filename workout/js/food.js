@@ -19,6 +19,12 @@
     const m = +hm.slice(0, 2) * 60 + +hm.slice(3, 5);
     return m < 630 ? '早餐' : m < 870 ? '午餐' : m < 1020 ? '點心' : m < 1260 ? '晚餐' : '宵夜';
   }
+  const AI_TAG = '【AI 建議】';
+  /** AI 減脂建議：一行一點，做成清單 */
+  function adviceHtml(a) {
+    const lines = String(a).split('\n').map((x) => x.trim()).filter(Boolean);
+    return `<ul class="adv-list">${lines.map((l) => `<li>${esc(l.replace(/^[・•\-]\s*/, ''))}</li>`).join('')}</ul>`;
+  }
   /** 把品項整理成一筆飲食紀錄（含合計） */
   function buildRecord(items, meta) {
     const rec = Object.assign({ id: '', note: '' }, meta, {
@@ -391,7 +397,7 @@
       const day = q.d || W.today();
       D = { id: '', date: day, time: day === W.today() ? t : '', meal: q.meal || mealByTime(t), items: [], note: '' };
     }
-    D.aiNotes = '';
+    D.aiNotes = ''; D.aiAdvice = '';
     // 匯入連結：#/food/new?import=<base64url JSON>，預先填好品項，按儲存才會寫入
     if (!id && q.import) {
       try {
@@ -447,7 +453,14 @@
       drawTot();
     };
     draw();
-    const showAiNote = () => { $('#aiNote', v).innerHTML = D.aiNotes ? `<div class="notice">${icon('sparkle')}<div><b>AI 估算說明</b><br>${esc(D.aiNotes)}<br><span class="muted sm">數值為估計，可直接修改。</span></div></div>` : ''; };
+    const showAiNote = () => {
+      $('#aiNote', v).innerHTML = (D.aiNotes ? `<div class="notice">${icon('sparkle')}<div><b>AI 估算說明</b><br>${esc(D.aiNotes)}<br><span class="muted sm">數值為估計，可直接修改。</span></div></div>` : '') +
+        (D.aiAdvice ? `<div class="notice ok ai-advice">${icon('target')}<div><b>減脂建議</b>${adviceHtml(D.aiAdvice)}<span class="muted sm">已一併寫進下方備註，會跟著這筆紀錄存起來。</span></div></div>` : '');
+    };
+    const noteBox = $('textarea[data-k=note]', v);
+    const fitNote = () => { noteBox.rows = Math.min(8, Math.max(2, (noteBox.value.match(/\n/g) || []).length + 1)); };
+    fitNote();
+    noteBox.addEventListener('input', fitNote);
     showAiNote();
     v.addEventListener('input', (e) => {
       const t = e.target;
@@ -468,6 +481,13 @@
     const onAi = (res) => {
       res.items.forEach((it) => D.items.push(Object.assign({}, it, { src: 'AI' })));
       D.aiNotes = res.notes || '';
+      if (res.advice) {
+        // 備註裡只保留最新一次的 AI 建議（同一餐再估一次時換掉舊的）
+        D.aiAdvice = res.advice;
+        const own = (D.note || '').replace(/\n*【AI 建議】[\s\S]*$/, '').trim();
+        D.note = (own ? own + '\n' : '') + AI_TAG + '\n' + res.advice;
+        noteBox.value = D.note; fitNote();
+      }
       showAiNote(); draw();
     };
     $('#addSearch', v).onclick = () => searchFood((it) => { D.items.push(it); draw(); }, onAi);
@@ -554,6 +574,23 @@
   }
 
   /** AI 估算（照片 / 文字）：最多 4 張，可拍便當或營養標示 */
+  /** 給 AI 寫減脂建議用的今天狀況：目標、這餐之前已吃、運動消耗 */
+  function foodCtx() {
+    if (!D) return null;
+    const tg = W.nutritionTargets();
+    const ws = W.weightSeries();
+    const ib = W.latestInbody();
+    const weight = ws.length ? ws[ws.length - 1].value : ib && ib.weight;
+    const tw = W.targetWeight();
+    // 這筆以外、同一天的紀錄，加上編輯中已經加入的品項
+    const others = dayEntries(D.date).filter((f) => f.id !== D.id);
+    const eaten = { count: others.length };
+    NUT.forEach(([k]) => (eaten[k] = W.sum(others, (f) => f[k]) + W.sum(D.items, (i) => +i[k] || 0)));
+    const goal = weight && tw ? (weight > tw + 0.5 ? '減脂' : weight < tw - 0.5 ? '增肌' : '維持') : '減脂';
+    return { goal, meal: D.meal, time: D.time || '', weight: weight || '', targetWeight: tw || '', exercise: Math.round(exExtra(D.date)) || 0,
+      target: { kcal: tg.kcal, protein: tg.protein, carb: tg.carb, fat: tg.fat, fiber: tg.fiber }, eaten };
+  }
+
   function aiEstimate(onDone, preset) {
     const photos = [];
     sheet(`<div class="sheet-body">
@@ -588,7 +625,7 @@
         const text = $('#aiText', w).value.trim();
         if (!text && !photos.length) { toast('請拍照或輸入描述', 'err'); return; }
         const images = photos.map((p) => ({ data: p.data, mimeType: p.mimeType }));
-        const res = await act('AI 估算中…', () => call('food.estimate', { text, images, image: images[0] || null }));
+        const res = await act('AI 估算中…', () => call('food.estimate', { text, images, image: images[0] || null, ctx: foodCtx() }));
         if (!res) return;
         if (!res.items || !res.items.length) { toast('AI 沒有辨識出食物，請補充描述', 'err'); return; }
         close();

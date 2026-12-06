@@ -3,5 +3,5 @@
    留空 = 示範模式（資料只存在這支手機的瀏覽器裡）。 */
 window.APP_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbyPSCbWodgb2mvzfuRLK1btGfk2LhvGXg3krFui0vnskmmaDqiAtW8Gn59BuCfFOE5c/exec',
-  VERSION: '2.15.0',
+  VERSION: '2.16.0',
 };

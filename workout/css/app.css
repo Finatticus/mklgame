@@ -129,6 +129,10 @@ body.no-tab .view { padding-bottom: calc(110px + var(--safe-b)); }
 .notice { display: flex; gap: 10px; align-items: flex-start; padding: 13px 14px; border-radius: 14px; background: var(--surface-2); font-size: 13.5px; margin: 12px 0; line-height: 1.55; }
 .notice .ic { width: 19px; height: 19px; margin-top: 1px; }
 .notice.ok { background: var(--good-bg); color: var(--accent); }
+.ai-advice { color: var(--ink); }
+.ai-advice b { color: var(--accent); }
+.adv-list { margin: 4px 0 6px; padding-left: 18px; }
+.adv-list li { margin: 2px 0; }
 .notice.err { background: var(--high-bg); color: var(--high-strong); }
 
 .good { color: var(--accent) !important; }
