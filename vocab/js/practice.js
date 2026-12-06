@@ -170,8 +170,9 @@ const Speech = {
     active: null,
     supported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
 
-    // 聽一句話：回傳辨識出的幾種可能（最多 5 個）；onInterim 會收到說到一半的文字
-    listen(lang, { onInterim = null, alternatives = 5 } = {}) {
+    // 聽一句話：回傳辨識出的幾種可能（最多 5 個）；onInterim 會收到說到一半的文字。
+    // 說完停頓 silenceMs 毫秒就自動結束（iPhone 常常不會自己結束，也不一定給最終結果）
+    listen(lang, { onInterim = null, alternatives = 5, silenceMs = 2000 } = {}) {
         return new Promise((resolve, reject) => {
             const R = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!R) { reject(new Error("unsupported")); return; }
@@ -179,17 +180,42 @@ const Speech = {
             Speech.stop();
             const r = new R();
             r.lang = lang;
-            r.interimResults = !!onInterim;
+            r.interimResults = true;
             r.maxAlternatives = alternatives;
-            let done = false;
-            r.onresult = (e) => {
-                const res = e.results[e.results.length - 1];
-                if (!res.isFinal) { if (onInterim) onInterim(res[0].transcript); return; }
-                done = true;
-                resolve([...res].map(a => a.transcript.trim()).filter(Boolean));
+            let done = false, heard = "", timer = null;
+            const quiet = () => {
+                clearTimeout(timer);
+                if (silenceMs > 0) timer = setTimeout(() => { if (!done) { try { r.stop(); } catch (err) { /* 已經停了 */ } } }, silenceMs);
             };
-            r.onerror = (e) => { if (!done) { done = true; reject(new Error(e.error || "error")); } };
-            r.onend = () => { if (Speech.active === r) Speech.active = null; if (!done) { done = true; resolve([]); } };
+            r.onresult = (e) => {
+                if (done) return;
+                const res = e.results[e.results.length - 1];
+                if (!res.isFinal) {
+                    // 有些瀏覽器把一句話拆成好幾段，全部接起來
+                    heard = [...e.results].map(x => x[0].transcript.trim()).filter(Boolean).join(" ");
+                    if (onInterim) onInterim(heard);
+                    quiet();
+                    return;
+                }
+                done = true;
+                clearTimeout(timer);
+                const alts = [...res].map(a => a.transcript.trim()).filter(Boolean);
+                resolve(alts.length ? alts : (heard ? [heard] : []));
+                try { r.stop(); } catch (err) { /* 已經停了 */ }
+            };
+            r.onerror = (e) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                // 已經聽到內容時（例如按了結束），就用聽到的
+                if (heard && e.error !== "not-allowed" && e.error !== "service-not-allowed") resolve([heard]);
+                else reject(new Error(e.error || "error"));
+            };
+            r.onend = () => {
+                clearTimeout(timer);
+                if (Speech.active === r) Speech.active = null;
+                if (!done) { done = true; resolve(heard ? [heard] : []); }
+            };
             Speech.active = r;
             try { r.start(); } catch (err) { done = true; Speech.active = null; reject(new Error("error")); }
         });
@@ -248,6 +274,8 @@ const Speech = {
     },
 
     stop() { const r = Speech.active; if (r) { try { r.abort ? r.abort() : r.stop(); } catch (e) { /* 已經停了 */ } } },
+    // 說完了：結束收音，但保留已經聽到的內容
+    finish() { const r = Speech.active; if (r) { try { r.stop(); } catch (e) { /* 已經停了 */ } } },
 
     errorText(e) {
         const m = e && e.message;

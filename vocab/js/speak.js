@@ -335,24 +335,31 @@ async function chatTurn(text, { hidden = false } = {}) {
     }
 }
 
-// 聽使用者說一句；免動手模式聽完直接送出，否則放進輸入框讓使用者確認
+// 聽使用者說一句，說完停頓一下就自動送出（聽的時候再按一次麥克風＝說完了，立刻送出）
+const CHAT_CANCEL = ' <button class="link small muted" data-action="chatCancelListen">取消</button>';
 async function chatListen(auto) {
     if (Chat.busy || Chat.listening) return;
     const token = ++Chat.token;
     Chat.listening = true;
     $("chat-mic").classList.add("rec");
-    chatStatus('<i class="icon-mic"></i> 請說話…');
+    chatStatus('<i class="icon-mic"></i> 請說話…<span class="muted">說完停一下會自動送出</span>' + CHAT_CANCEL);
     try {
-        const alts = await Speech.listen(L().tts, { onInterim: (t) => { if (token === Chat.token) chatStatus(`<i class="icon-mic"></i> ${esc(t)}`); } });
+        const alts = await Speech.listen(L().tts, { silenceMs: 1800, onInterim: (t) => { if (token === Chat.token) chatStatus(`<i class="icon-mic"></i> ${esc(t)}` + CHAT_CANCEL); } });
         if (token !== Chat.token) return;
-        if (!alts.length) { chatStatus(Chat.hands ? '<span class="muted">沒有聽到聲音。按麥克風再說一次。</span>' : ""); return; }
-        if (Chat.hands || auto) { chatStatus(""); Chat.listening = false; $("chat-mic").classList.remove("rec"); chatTurn(alts[0]); return; }
-        $("chat-text").value = ($("chat-text").value + " " + alts[0]).trim();
+        if (!alts.length) { chatStatus('<span class="muted">沒有聽到聲音。按麥克風再說一次。</span>'); return; }
+        // 輸入框裡已經打的字一起送出
+        const text = ($("chat-text").value + " " + alts[0]).trim();
+        $("chat-text").value = "";
         chatStatus("");
+        Chat.listening = false;
+        $("chat-mic").classList.remove("rec");
+        chatTurn(text);
+        return;
     } catch (e) {
         if (token !== Chat.token) return;
         const msg = Speech.errorText(e);
-        chatStatus(msg ? `<span class="hint">${esc(msg)}</span>` : "");
+        // 自動開麥克風被系統擋下（iPhone 常見）時，請使用者按一下
+        chatStatus(auto && e.message !== "no-speech" ? '<span class="hint">請按麥克風開始說。</span>' : (msg ? `<span class="hint">${esc(msg)}</span>` : ""));
     } finally {
         if (token === Chat.token || !Chat.listening) { /* 由新的動作接手 */ }
         Chat.listening = false;
@@ -361,10 +368,12 @@ async function chatListen(auto) {
 }
 
 Actions.chatMic = () => {
-    if (Chat.listening) { Chat.token++; Speech.stop(); chatStatus(""); return; }   // 再按一次取消
+    if (Chat.listening) { Speech.finish(); return; }   // 再按一次＝說完了，立刻送出
     TTS.stop();
     chatListen(false);
 };
+
+Actions.chatCancelListen = () => { Chat.token++; Speech.stop(); Chat.listening = false; $("chat-mic").classList.remove("rec"); chatStatus(""); };
 
 Actions.chatSend = () => {
     const text = $("chat-text").value.trim();
