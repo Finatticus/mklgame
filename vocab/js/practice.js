@@ -397,7 +397,9 @@ function aiUsageHtml(r) {
             <p class="tiny muted mt-8">Gemini 用的是免費額度，不計費；每天的次數上限請看 Google AI Studio。</p>`;
     }
     const money = (n) => "US$" + (Number(n) || 0).toFixed(2);
-    return `<div class="usage"><div><b>${money(u.usd)}</b><span>${month}已用（估算）</span></div><div><b>${u.calls}</b><span>次呼叫</span></div><div><b>${u.calls ? money(u.usd / u.calls * 100) : "–"}</b><span>每 100 次</span></div></div>
+    // 單次花費通常不到一美分，多顯示一位小數
+    const each = (n) => n > 0 && n < 0.001 ? "&lt; US$0.001" : "US$" + n.toFixed(3);
+    return `<div class="usage"><div><b>${money(u.usd)}</b><span>${month}已用（估算）</span></div><div><b>${u.calls}</b><span>次呼叫</span></div><div><b>${u.calls ? each(u.usd / u.calls) : "–"}</b><span>平均每次</span></div></div>
         ${u.users > 1 ? `<p class="small hint mt-8">這個月有 ${u.users} 個帳號用過 AI，其中你用了 ${money(u.myUsd)}（${u.myCalls} 次）。如果不是你認識的人，建議在 Console 設花費上限或更換金鑰。</p>` : ""}
         <p class="tiny muted mt-8">金額是依每次回覆的 token 數和模型定價估算的，實際扣款以 Anthropic Console 的 Billing 為準。每月 1 號重新計算。</p>`;
 }

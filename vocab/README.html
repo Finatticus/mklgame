@@ -45,7 +45,7 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <body>
 <div class="wrap">
 
-<p class="sub">說明書 · v1.5.1 · 2026-12-05</p>
+<p class="sub">說明書 · v1.5.2 · 2026-12-06</p>
 <h1>Vocab，<i>英文與法文</i>單字學習</h1>
 <p class="sub">一個帳號、兩種語言。英文和法文各自有自己的單字本、複習進度、設定、文章與遊戲紀錄，用右上角的 EN / FR 切換。</p>
 
@@ -141,7 +141,7 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <tr><td><code>AI_PROVIDER</code></td><td>選填，<code>claude</code> 或 <code>gemini</code>。沒填時：有 <code>ANTHROPIC_API_KEY</code> 就用 Claude，否則用 Gemini。</td></tr>
 </table></div>
 <p class="note">Claude 請求有開啟伺服器端備援（fallbacks）：如果請求被安全分類器擋下，會自動改用其他模型重試，不需要另外處理。建議在 Anthropic Console 設定每月花費上限。</p>
-<p><b>本月用量：</b>「更多 → AI」會顯示這個月估算的花費（美元）、呼叫次數和每 100 次的平均花費。金額是後端依每次回覆的 token 數和模型定價算出來的，存在指令碼屬性 <code>usage_年-月</code>，實際扣款以 Anthropic Console 的 Billing 為準。如果這個月有不只一個帳號用過 AI，會出現提醒。用 Gemini 時只顯示呼叫次數。</p>
+<p><b>本月用量：</b>「更多 → AI」會顯示這個月估算的花費（美元）、呼叫次數和平均每次的花費。金額是後端依每次回覆的 token 數和模型定價算出來的，存在指令碼屬性 <code>usage_年-月</code>，實際扣款以 Anthropic Console 的 Billing 為準。如果這個月有不只一個帳號用過 AI，會出現提醒。用 Gemini 時只顯示呼叫次數。</p>
 <p><b>申請 Claude API 金鑰：</b></p>
 <ol>
   <li>到 <code>console.anthropic.com</code> 註冊或登入（和 claude.ai 是不同的帳戶系統，可以用同一個 Email）。</li>
@@ -269,7 +269,7 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <li>Google 翻譯免費端點若失效，會改用 GAS 翻譯（較慢、有每日配額）。</li>
 </ul>
 
-<footer>Vocab v1.5.1。之後調整功能時請一併更新本文件。</footer>
+<footer>Vocab v1.5.2。之後調整功能時請一併更新本文件。</footer>
 </div>
 </body>
 </html>
