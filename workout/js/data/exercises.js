@@ -37,4 +37,16 @@ window.EXERCISE_LIB = [
   ['跑步機', '有氧', 'c', 'Treadmill'], ['飛輪', '有氧', 'c', 'Spin Bike|腳踏車'], ['臥式腳踏車', '有氧', 'c', 'Recumbent Bike'], ['滑步機', '有氧', 'c', 'Elliptical|Cross Trainer 交叉訓練機'],
   ['划船機', '有氧', 'c', 'Rower|Rowing'], ['樓梯機', '有氧', 'c', 'Stair Climber|StairMaster 登山機'], ['戶外跑步', '有氧', 'c', 'Run'], ['游泳', '有氧', 'c', 'Swim'],
   ['跳繩', '有氧', 'c', 'Jump Rope'], ['快走', '有氧', 'c', 'Walk'],
+  // 其他運動（記分鐘＋累的程度）
+  ['籃球', '其他', 'c', 'Basketball|鬥牛 投籃'], ['羽球', '其他', 'c', 'Badminton|羽毛球'], ['桌球', '其他', 'c', 'Table Tennis|乒乓球'], ['網球', '其他', 'c', 'Tennis'],
+  ['匹克球', '其他', 'c', 'Pickleball'], ['排球', '其他', 'c', 'Volleyball|沙灘排球'], ['足球', '其他', 'c', 'Soccer|Football 五人制'], ['壁球', '其他', 'c', 'Squash'],
+  ['棒壘球', '其他', 'c', 'Baseball|Softball 棒球 壘球 打擊練習'], ['躲避球', '其他', 'c', 'Dodgeball'], ['飛盤', '其他', 'c', 'Ultimate Frisbee|極限飛盤'],
+  ['保齡球', '其他', 'c', 'Bowling'], ['撞球', '其他', 'c', 'Billiards|Pool 台球'],
+  ['高爾夫（步行下場）', '其他', 'c', 'Golf|揹桿 推車 18洞'], ['高爾夫（坐球車）', '其他', 'c', 'Golf Cart|坐球車'], ['高爾夫練習場', '其他', 'c', 'Golf Driving Range|打練習球'],
+  ['登山健行', '其他', 'c', 'Hiking|爬山 健走 步道'], ['自行車（戶外）', '其他', 'c', 'Cycling|公路車 腳踏車 Ubike'], ['攀岩', '其他', 'c', 'Climbing|抱石 Bouldering'],
+  ['直排輪', '其他', 'c', 'Inline Skating|滑輪'], ['溜冰', '其他', 'c', 'Ice Skating'], ['滑雪', '其他', 'c', 'Skiing|單板 雙板 Snowboard'],
+  ['衝浪', '其他', 'c', 'Surfing'], ['划獨木舟／SUP', '其他', 'c', 'Kayak|SUP 立槳 划船'], ['水中有氧', '其他', 'c', 'Aqua Aerobics|水中健走'],
+  ['瑜伽', '其他', 'c', 'Yoga|空中瑜伽'], ['皮拉提斯', '其他', 'c', 'Pilates|核心床'], ['伸展／滾筒', '其他', 'c', 'Stretching|Foam Roller 筋膜放鬆'], ['太極拳', '其他', 'c', 'Tai Chi|氣功'],
+  ['有氧舞蹈', '其他', 'c', 'Zumba|Aerobic Dance 韻律 Body Combat'], ['跳舞', '其他', 'c', 'Dance|街舞 國標舞 社交舞'], ['HIIT／循環訓練', '其他', 'c', 'HIIT|Circuit CrossFit Tabata 間歇'],
+  ['拳擊', '其他', 'c', 'Boxing|打沙包 拳擊有氧'], ['泰拳／踢拳', '其他', 'c', 'Muay Thai|Kickboxing'], ['武術', '其他', 'c', 'Martial Arts|柔道 跆拳道 巴西柔術 空手道 劍道'],
 ].map(([n, c, k, a]) => ({ n, c, k, a: a || '' }));

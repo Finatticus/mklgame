@@ -76,7 +76,21 @@
     '飛輪': [4.0, 6.8, 8.8, 11.0], '滑步機': [4.0, 5.0, 6.5, 8.0], '划船機': [4.8, 7.0, 8.5, 12.0], '樓梯機': [6.0, 8.0, 9.0, 11.0],
     '跳繩': [8.3, 10.0, 11.8, 12.3], '游泳': [5.3, 7.0, 8.3, 10.0], '跑步機': [4.3, 7.0, 9.0, 11.0], '戶外跑步': [6.0, 8.3, 9.8, 11.5],
     '快走': [3.5, 4.3, 5.0, 6.0],
+    // 其他運動（Compendium 各運動的一般／比賽數值，依累的程度分四級）
+    '籃球': [4.5, 6.5, 8.0, 9.3], '羽球': [4.5, 5.5, 7.0, 8.5], '桌球': [3.0, 4.0, 5.0, 6.5], '網球': [5.0, 6.0, 7.3, 8.0],
+    '匹克球': [3.5, 4.5, 5.5, 6.5], '排球': [3.0, 4.0, 6.0, 8.0], '足球': [5.0, 7.0, 8.5, 10.0], '壁球': [6.0, 7.3, 9.5, 12.0],
+    '棒壘球': [3.0, 4.0, 5.0, 6.0], '躲避球': [4.0, 5.0, 6.0, 7.0], '飛盤': [3.0, 5.0, 6.5, 8.0], '保齡球': [3.0, 3.8, 4.5, 5.0], '撞球': [2.0, 2.5, 3.0, 3.3],
+    '高爾夫（步行下場）': [4.3, 4.8, 5.3, 6.0], '高爾夫（坐球車）': [3.0, 3.5, 4.0, 4.5], '高爾夫練習場': [2.5, 3.0, 3.5, 4.0],
+    '登山健行': [4.0, 5.3, 6.5, 7.8], '自行車（戶外）': [4.0, 6.8, 8.0, 10.0], '攀岩': [5.0, 5.8, 7.5, 8.0],
+    '直排輪': [5.5, 7.0, 8.5, 9.8], '溜冰': [4.0, 5.5, 7.0, 9.0], '滑雪': [4.3, 5.3, 6.5, 8.0], '衝浪': [3.0, 4.0, 5.0, 6.0],
+    '划獨木舟／SUP': [3.5, 5.0, 6.0, 7.0], '水中有氧': [4.0, 5.3, 6.0, 7.0],
+    '瑜伽': [2.3, 2.8, 3.5, 4.0], '皮拉提斯': [2.8, 3.0, 3.8, 4.5], '伸展／滾筒': [2.0, 2.3, 2.8, 3.0], '太極拳': [2.0, 3.0, 4.0, 4.5],
+    '有氧舞蹈': [4.5, 5.5, 6.5, 7.5], '跳舞': [3.0, 4.5, 6.0, 7.5], 'HIIT／循環訓練': [4.3, 6.0, 8.0, 9.0],
+    '拳擊': [5.5, 7.0, 7.8, 9.5], '泰拳／踢拳': [5.5, 7.3, 9.0, 10.3], '武術': [4.0, 5.3, 7.5, 10.3],
   };
+  // 「其他」分類的運動只記分鐘＋累的程度；登山、自行車可以另外填距離
+  const noDist = (e) => (e.cat || exInfo(e.name).c) === '其他' && !/登山|健行|自行車/.test(e.name);
+  const kindLabel = (k, c) => (k === 'c' && c === '其他' ? '運動' : KIND_LABEL[k]);
   const DEFAULT_MET = [4.0, 5.5, 7.5, 9.5];
   const effortFromRpe = (rpe) => (rpe >= 9 ? 4 : rpe >= 7 ? 3 : rpe >= 5 ? 2 : 1);
   function bodyAt(date) {
@@ -673,19 +687,19 @@
     const k = e.kind || exInfo(e.name).k;
     const lp = lastPerf(e.name, D.id);
     const ls = lp ? lp.e.sets : [];
-    const cols = k === 'w' ? [['w', 'kg'], ['r', '次']] : k === 'b' ? [['w', '+kg'], ['r', '次']] : k === 't' ? [['t', '秒']] : [['m', '分鐘'], ['d', 'km'], ['g', '坡度%'], ['e', '累的程度']];
+    const cols = k === 'w' ? [['w', 'kg'], ['r', '次']] : k === 'b' ? [['w', '+kg'], ['r', '次']] : k === 't' ? [['t', '秒']] : noDist(e) ? [['m', '分鐘'], ['e', '累的程度']] : /自行車/.test(e.name) ? [['m', '分鐘'], ['d', 'km'], ['e', '累的程度']] : [['m', '分鐘'], ['d', 'km'], ['g', '坡度%'], ['e', '累的程度']];
     const cell = (s, j, f) => f === 'e'
       ? `<select class="inp eff" data-j="${j}" data-f="e"><option value="">依 RPE</option>${EFFORT.map(([v, l]) => `<option value="${v}" ${+s.e === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`
       : `<input class="inp num" inputmode="decimal" data-j="${j}" data-f="${f}" value="${has(s[f]) ? s[f] : ''}" placeholder="${ls[j] && has(ls[j][f]) ? ls[j][f] : ls.length && has(ls[ls.length - 1][f]) ? ls[ls.length - 1][f] : ''}">`;
     return `<div class="card ex-card${k === 'c' ? ' cardio' : ''}" data-i="${i}">
-      <div class="ex-h">${figBtn(e.name)}<div class="grow"><b>${esc(e.name)}</b><span class="muted sm">${esc(e.cat || '')}・${KIND_LABEL[k]}</span></div>
+      <div class="ex-h">${figBtn(e.name)}<div class="grow"><b>${esc(e.name)}</b><span class="muted sm">${esc(e.cat || '')}・${kindLabel(k, e.cat)}</span></div>
         <div class="ex-tools">${i > 0 ? `<button type="button" data-up="${i}" aria-label="上移">${icon('back', 'rot90')}</button>` : ''}<button type="button" data-delex="${i}" aria-label="移除">${icon('trash')}</button></div></div>
       ${lp ? `<div class="ex-last"><span>上次 ${W.fmtDate(lp.w.date, 'short')}：${ls.map((s) => setStr(s, k)).join('、')}</span><button type="button" data-fill="${i}">照上次</button></div>` : ''}
       <table class="set-tbl"><thead><tr><th>組</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th></th></tr></thead><tbody>
       ${e.sets.map((s, j) => `<tr><td class="si">${j + 1}</td>${cols.map(([f]) => `<td>${cell(s, j, f)}</td>`).join('')}
         <td><button type="button" class="x" data-delset="${i}:${j}">${icon('close')}</button></td></tr>`).join('')}
       </tbody></table>
-      ${k === 'c' ? `<p class="muted sm eff-hint">跑步、走路有填距離（和坡度）會用速度公式，最準。其他機器靠「累的程度」判斷強度：${EFFORT.map(([, l, d]) => `<b>${l}</b> ${d}`).join('・')}。</p>` : ''}
+      ${k === 'c' ? `<p class="muted sm eff-hint">${noDist(e) || /自行車/.test(e.name) ? '依「累的程度」估算熱量（沒選就用整體 RPE）' : '跑步、走路有填距離（和坡度）會用速度公式，最準。其他機器靠「累的程度」判斷強度'}：${EFFORT.map(([, l, d]) => `<b>${l}</b> ${d}`).join('・')}。</p>` : ''}
       <div class="ex-f"><button type="button" class="btn ghost sm" data-addset="${i}">${icon('plus')}加一組</button>
         <input class="inp sm grow" data-en="${i}" value="${esc(e.note || '')}" placeholder="備註：座椅高度、握法…"></div>
     </div>`;
@@ -729,7 +743,7 @@
       const item = (e) => {
         const i = hasFig(e.n) ? FIG.info(e.n) : null;
         return `<button class="pick${i ? ' has-fig' : ''}" data-n="${esc(e.n)}">${i ? `<span class="pick-fig">${FIG.svg(e.n)}</span>` : ''}
-          <span class="pick-t"><b>${esc(e.n)}${e.a ? ` <small>${esc(e.a.split('|')[0])}</small>` : ''}</b>${i ? `<em>${esc(i.m)}</em>` : ''}</span><span class="pick-k">${e.c}・${KIND_LABEL[e.k]}</span></button>`;
+          <span class="pick-t"><b>${esc(e.n)}${e.a ? ` <small>${esc(e.a.split('|')[0])}</small>` : ''}</b>${i ? `<em>${esc(i.m)}</em>` : ''}</span><span class="pick-k">${e.c}・${kindLabel(e.k, e.c)}</span></button>`;
       };
       $('#pq', w).oninput = (e) => { q = e.target.value; draw(); };
       $$('#pcat .chip', w).forEach((b) => (b.onclick = () => { cat = b.dataset.c; $$('#pcat .chip', w).forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
@@ -745,9 +759,11 @@
     })).filter((e) => e.sets.length || e.note);
     if (!exercises.length && !D.isCoach && !D.note) { toast('至少新增一個動作', 'err'); return; }
     const tags = D.tags.length ? D.tags : [...new Set(exercises.map((e) => e.cat).filter((c) => c && c !== '其他'))];
+    // 只做了「其他」分類的運動（籃球、高爾夫…）時，標題用運動名稱
+    const sports = [...new Set(exercises.filter((e) => e.cat === '其他').map((e) => e.name.replace(/（.*?）/g, '')))].slice(0, 3);
     const rec = {
       id: D.id || '', date: D.date, tags: tags.join(','),
-      title: D.title.trim() || (D.isCoach && D.focus ? D.focus : tags.length ? tags.join('＋') : D.isCoach ? '教練課' : '訓練'),
+      title: D.title.trim() || (D.isCoach && D.focus ? D.focus : tags.length ? tags.join('＋') : sports.length ? sports.join('＋') : D.isCoach ? '教練課' : '訓練'),
       duration: has(D.duration) ? +D.duration : '', rpe: D.rpe || '', location: D.location || '', note: (D.note || '').trim(),
       exercises,
       volume: Math.round(W.sum(exercises, exVol)),
