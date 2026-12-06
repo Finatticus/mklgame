@@ -622,14 +622,18 @@ function openBook(bookName, search = "") {
 Actions.backToBook = () => openBook(currentViewBook);
 
 function updateSortButton() {
-    $("sort-order-btn").innerHTML = wordSortOrder === "desc" ? '<i class="icon-arrow-down"></i>' : '<i class="icon-arrow-up"></i>';
-    $("sort-order-btn").title = wordSortOrder === "desc" ? "新的在前" : "舊的在前";
+    const icon = { desc: "icon-arrow-down", asc: "icon-arrow-up", freq: "icon-trending-up" }[wordSortOrder];
+    $("sort-order-btn").innerHTML = `<i class="${icon}"></i>`;
+    $("sort-order-btn").title = { desc: "新的在前", asc: "舊的在前", freq: "常用的在前" }[wordSortOrder];
+    $("sort-order-btn").style.color = wordSortOrder === "freq" ? "var(--ink)" : "";
     $("btn-compact").style.color = isCompactView ? "var(--ink)" : "";
 }
 
 Actions.toggleWordSortOrder = () => {
-    wordSortOrder = wordSortOrder === "desc" ? "asc" : "desc";
+    // 新的在前 → 舊的在前 → 常用的在前
+    wordSortOrder = { desc: "asc", asc: "freq", freq: "desc" }[wordSortOrder];
     updateSortButton();
+    showToast({ desc: "新的在前", asc: "舊的在前", freq: "常用的在前" }[wordSortOrder], "success", 1200);
     renderWordList();
 };
 
@@ -651,6 +655,13 @@ function sortedBookWords() {
     }
     const ts = (w) => { const t = new Date(w.timestamp).getTime(); return isNaN(t) ? 0 : t; };
     const indexed = list.map((w, i) => ({ w, i }));
+    if (wordSortOrder === "freq" && Freq.ready()) {
+        // 常用的在前；片語和查不到的字排最後
+        const rk = (w) => Freq.rank(w.term) || 1e9;
+        indexed.forEach(x => { x.r = rk(x.w); });
+        indexed.sort((a, b) => a.r - b.r || ts(b.w) - ts(a.w) || a.i - b.i);
+        return indexed.map(x => x.w);
+    }
     indexed.sort((a, b) => {
         const d = ts(a.w) - ts(b.w) || a.i - b.i;
         return wordSortOrder === "desc" ? -d : d;
@@ -674,7 +685,7 @@ function renderWordList() {
                 <input type="checkbox" class="select-box" data-select="${esc(w.id)}" ${selectedWords.has(w.id) ? "checked" : ""}>
                 <div class="grow">
                     <div class="word-term">${esc(w.term)}</div>
-                    <div class="word-sub">${posLabel(w.pos)}${w.phonetic || w.lang === "en" ? `<span class="phon" data-phon="${esc(w.id)}">${esc(w.phonetic)}</span>` : ""}</div>
+                    <div class="word-sub">${posLabel(w.pos)}${w.phonetic || w.lang === "en" ? `<span class="phon" data-phon="${esc(w.id)}">${esc(w.phonetic)}</span>` : ""}${Freq.tag(w.term)}</div>
                     <div class="word-meaning">${esc(w.meaning)}</div>
                 </div>
                 <div class="word-actions">
@@ -689,6 +700,8 @@ function renderWordList() {
             <div class="word-detail" hidden></div>
         </div>`).join("")}</div>`;
     Phon.fillVisible(list);
+    // 詞頻資料第一次用到才下載；依常用度排序時載入後要重排
+    if (!Freq.ready()) Freq.load().then(ok => { if (!ok) return; if (wordSortOrder === "freq") renderWordList(); else Freq.fill(list); });
 }
 
 $("words-list").addEventListener("click", (e) => {

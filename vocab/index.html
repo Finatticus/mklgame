@@ -96,6 +96,19 @@
                 <button class="btn primary block mt-16" id="btn-save" data-action="saveWord">儲存</button>
             </div>
 
+            <div class="block" id="rec-block">
+                <div class="block-head">
+                    <h2>推薦單字</h2>
+                    <div class="links">
+                        <select id="rec-level" class="mini-select" title="推薦的程度"></select>
+                        <button class="link" id="rec-add-all" data-action="recAddAll"><i class="icon-plus"></i> 全部加入</button>
+                        <button class="link" id="rec-more" data-action="recMore">換一批</button>
+                    </div>
+                </div>
+                <div id="rec-list"></div>
+                <p class="tiny muted mt-8" id="rec-note"></p>
+            </div>
+
             <div class="block recent">
                 <div class="block-head">
                     <h2>最近加入</h2>
@@ -313,6 +326,11 @@
                     <div class="list-row" data-action="go" data-arg="sec-class">
                         <i class="icon-graduation-cap row-icon"></i>
                         <div class="grow"><div class="title">教室</div><div class="meta" id="more-class-meta">課程、文法、主題單字、發音</div></div>
+                        <i class="icon-chevron-right chev"></i>
+                    </div>
+                    <div class="list-row" data-action="openPlacement">
+                        <i class="icon-gauge row-icon"></i>
+                        <div class="grow"><div class="title">程度檢測</div><div class="meta" id="more-place-meta">字彙、文法、聽力、閱讀，測出你的程度</div></div>
                         <i class="icon-chevron-right chev"></i>
                     </div>
                     <div class="list-row" data-action="openPractice" data-arg="write">
@@ -651,6 +669,14 @@
             <div id="speak-weak" hidden></div>
         </section>
 
+        <section id="sec-level">
+            <div class="back-row"><button class="icon-btn" data-action="go" data-arg="sec-more" title="返回"><i class="icon-arrow-left"></i></button></div>
+            <div class="page-head"><p class="eyebrow" id="place-lang"></p><h1>程度檢測</h1></div>
+            <div id="place-home"></div>
+            <div id="place-quiz" hidden></div>
+            <div id="place-result" hidden></div>
+        </section>
+
         <section id="sec-practice">
             <div class="back-row"><button class="icon-btn" data-action="go" data-arg="sec-more" title="返回"><i class="icon-arrow-left"></i></button></div>
             <div class="page-head"><p class="eyebrow" id="practice-lang"></p><h1>練習</h1></div>
@@ -931,6 +957,7 @@
     <script src="js/api.js"></script>
     <script src="js/store.js"></script>
     <script src="js/services.js"></script>
+    <script src="js/freq.js"></script>
     <script src="js/words.js"></script>
     <script src="js/srs.js"></script>
     <script src="js/dict.js"></script>
@@ -948,9 +975,13 @@
     <script src="js/classroom/wordbank-fr.js"></script>
     <script src="js/classroom/wordbank-en.js"></script>
     <script src="js/classroom/recaps.js"></script>
+    <script src="js/classroom/wordbank-extra.js"></script>
+    <script src="js/classroom/placement-data.js"></script>
     <script src="js/classroom/classroom.js"></script>
     <script src="js/practice.js"></script>
     <script src="js/speak.js"></script>
+    <script src="js/recommend.js"></script>
+    <script src="js/placement.js"></script>
     <script src="js/io.js"></script>
     <script src="js/app.js"></script>
 </body>

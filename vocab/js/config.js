@@ -3,7 +3,7 @@
 const GAS_URL = "https://script.google.com/macros/s/AKfycbxvb6kwNgLJvYYFpDwY7cH4UU6qwpl_mg1IRxHyQsw4Mxr5z046AbApHjTR95mw7Pg/exec";
 // 測試用：localStorage.setItem("vocab_api_override", "其他後端網址") 可改連其他後端
 const API_URL = (() => { try { return localStorage.getItem("vocab_api_override") || GAS_URL; } catch (e) { return GAS_URL; } })();
-const APP_VERSION = "1.5.4";
+const APP_VERSION = "1.6.0";
 const MIN_API_VERSION = 1;
 
 const DEFAULT_BOOK = "我的單字";

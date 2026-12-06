@@ -6,7 +6,7 @@ async function renderDictEntry(word, container, { compact = false, wordId = "" }
     const lang = S.lang;
     container.innerHTML = '<p class="muted small">查詢中…</p>';
     // 意思與詞性用和「新增單字」相同的判斷，兩邊不會不一致
-    const [info, rich] = await Promise.all([Svc.lookup(word, lang), lang === "en" ? Svc.translateRich(word, lang) : Promise.resolve(null)]);
+    const [info, rich] = await Promise.all([Svc.lookup(word, lang), lang === "en" ? Svc.translateRich(word, lang) : Promise.resolve(null), Freq.load(lang)]);
     const entry = info.entry;
     if (!entry && !info.meaning) {
         container.innerHTML = `<p class="muted">找不到「${esc(word)}」，請確認拼字。</p>`;
@@ -32,6 +32,7 @@ async function renderDictEntry(word, container, { compact = false, wordId = "" }
         </div>`;
     }
     if (info.meaning) html += `<div class="dict-basic">${esc(info.meaning)}${compact && pos ? ` <span class="small">${posLabel(pos)}</span>` : ""}</div>`;
+    html += Freq.detail(info.lemma || word);
     if (info.lemma) html += `<div class="note-line mt-8">這是 <span class="cw serif" data-word="${esc(info.lemma)}">${esc(info.lemma)}</span> 的變化形</div>`;
 
     if (info.senses && info.senses.length > 1) {

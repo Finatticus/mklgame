@@ -143,6 +143,12 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .gender-m { color: #2E5A7A; }
 .gender-f { color: #9A4A5A; }
 .phon { font-family: var(--serif); color: var(--muted); }
+.freq { display: inline-flex; align-items: baseline; gap: 4px; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+.freq:empty { display: none; }
+.freq-dots { font-size: 0.5rem; letter-spacing: 1px; color: var(--accent); position: relative; top: -1px; }
+.freq.f0 .freq-dots, .freq.f1 .freq-dots { color: var(--line-strong); }
+.freq.f4, .freq.f5 { color: var(--ink-2); }
+.freq-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 6px; }
 .select-box { width: 18px; height: 18px; accent-color: var(--ink); margin-top: 6px; display: none; flex-shrink: 0; }
 .managing .select-box { display: block; }
 .managing .word-actions { display: none; }
@@ -536,3 +542,35 @@ details summary { cursor: pointer; }
 .usage > div { display: flex; flex-direction: column; }
 .usage b { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; line-height: 1.15; }
 .usage span { font-size: 0.72rem; color: var(--muted); }
+
+/* ---------- 推薦單字 ---------- */
+.mini-select { width: auto; padding: 2px 22px 2px 8px; font-size: 0.8rem; min-height: 0; height: 26px; }
+.rec-row { padding: 7px 0; }
+.rec-term { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.rec-term .serif { font-size: 1.08rem; }
+.rec-row .meta { white-space: normal; }
+.rec-add { color: var(--accent); }
+
+/* ---------- 程度檢測 ---------- */
+.place-resume { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
+.place-title { font-size: 1.4rem; font-weight: 500; margin-top: 6px; }
+.place-word { font-size: 1.9rem; line-height: 1.2; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+.place-q { font-size: 1.25rem; line-height: 1.5; margin-top: 4px; }
+.place-blank { display: inline-block; width: 3.2em; border-bottom: 1.5px solid var(--ink); margin: 0 2px; transform: translateY(2px); }
+.place-zhq { font-weight: 500; margin-top: 12px; }
+.place-listen { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.place-passage { font-size: 1.02rem; line-height: 1.7; padding: 10px 12px; border-left: 2px solid var(--line-strong); background: var(--surface); margin-top: 6px; }
+.place-level { font-size: 3.2rem; line-height: 1.05; letter-spacing: -0.02em; margin: 2px 0 4px; }
+.place-size { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.place-size b { font-family: var(--serif); font-size: 1.5rem; font-weight: 500; }
+.place-parts { border-top: 1px solid var(--line); }
+.place-part { display: flex; align-items: flex-end; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.place-part .title b { font-family: var(--serif); font-size: 1.15rem; font-weight: 500; margin-left: 6px; color: var(--accent); }
+.place-bars { display: flex; align-items: flex-end; gap: 4px; }
+.pb { width: 22px; height: 38px; display: flex; flex-direction: column; justify-content: flex-end; position: relative; background: var(--accent-soft); border-radius: 2px 2px 0 0; margin-bottom: 14px; }
+.pb div { background: var(--accent); border-radius: 2px 2px 0 0; min-height: 0; }
+.pb.assumed div { opacity: 0.35; }
+.pb span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-size: 0.58rem; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+.place-tips { padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.92rem; }
+.place-review { padding: 9px 0; border-bottom: 1px solid var(--line); display: grid; gap: 3px; }
+.place-ans { color: var(--good); font-weight: 600; }

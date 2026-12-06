@@ -45,12 +45,12 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <body>
 <div class="wrap">
 
-<p class="sub">說明書 · v1.5.4 · 2026-12-06</p>
+<p class="sub">說明書 · v1.6.0 · 2026-12-06</p>
 <h1>Vocab，<i>英文與法文</i>單字學習</h1>
 <p class="sub">一個帳號、兩種語言。英文和法文各自有自己的單字本、複習進度、設定、文章與遊戲紀錄，用右上角的 EN / FR 切換。</p>
 
 <nav class="toc">
-  <a href="#setup">部署（全新開始）</a><a href="#lang">兩種語言的差異</a><a href="#speak">口說</a><a href="#class">教室</a><a href="#practice">練習與 AI</a><a href="#ai">AI 設定（Claude / Gemini）</a><a href="#accuracy">單字判斷</a><a href="#pages">各頁面</a>
+  <a href="#setup">部署（全新開始）</a><a href="#lang">兩種語言的差異</a><a href="#level">程度與推薦單字</a><a href="#speak">口說</a><a href="#class">教室</a><a href="#practice">練習與 AI</a><a href="#ai">AI 設定（Claude / Gemini）</a><a href="#accuracy">單字判斷</a><a href="#pages">各頁面</a>
   <a href="#srs">複習規則</a><a href="#design">設計原則</a><a href="#data">資料結構</a><a href="#api">後端 API</a>
   <a href="#files">檔案</a><a href="#update">日常更新</a><a href="#limits">已知限制</a>
 </nav>
@@ -78,6 +78,31 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <tr><td>文章斷字</td><td>一般斷字</td><td>自動拆開 l'、d'、qu' 等縮寫，點 <i>l'homme</i> 會查 <i>homme</i></td></tr>
 <tr><td>朗讀 / 拍照</td><td>en-US / 英文辨識</td><td>fr-FR / 法文辨識</td></tr>
 </table></div>
+
+<h2 id="level">程度與推薦單字</h2>
+<h3>常用度</h3>
+<p>每個單字旁邊的五個圓點是常用度：極常用、很常用、常用、偶爾用到、少用，查不到的是「罕見」。出現在單字列表、字典、推薦單字和程度檢測的結果裡。字典裡會多一行說明大約是第幾名、值不值得優先背。單字列表右上角的排序按鈕可以切換成「常用的在前」。</p>
+<p class="note">資料是約 5 萬個字的詞頻表（<code>data/freq-en.txt</code>、<code>data/freq-fr.txt</code>），來源是影視字幕（OpenSubtitles 2018，hermitdave/FrequencyWords，CC BY-SA 4.0），第一次用到時才下載。字幕偏口語，所以「常用」指的是日常說話會不會用到；有些書面常見的字（例如 procrastinate）會被標成少用或罕見。片語和句子不標。</p>
+<h3>推薦單字（今日頁）</h3>
+<p>依你的程度，從課程單字、主題單字庫和補充字表（<code>js/classroom/wordbank-extra.js</code>：英文 C1、C2，法文 B2、C1）裡挑出還沒收進單字本的字，一次顯示 5 個。常用的先推薦；對這個程度來說太常用、多半已經會的字排到最後。每個字可以聽發音、加入（進預設單字本，備註「推薦單字＋程度」）或跳過（已經會了或不需要，之後不再出現）。「換一批」看下一組，右上角可以改程度。跳過的紀錄存在這台裝置；程度存在雲端。</p>
+<h3>程度檢測（更多 → 學習）</h3>
+<p>分成「完整檢測」（字彙、文法、聽力、閱讀，約 75 題、15 分鐘）和「只測字彙量」（約 30 題、4 分鐘）。中途可以暫停，下次從同一題繼續。</p>
+<div class="tbl"><table>
+<tr><th>部分</th><th>題目</th><th>層級</th></tr>
+<tr><td>字彙</td><td>看單字選中文意思，每個層級 10 個字，誘答選項是同詞性、難度相近的其他字</td><td>7 級：依詞頻由常用到罕見，對應 A1 到 C2 以上</td></tr>
+<tr><td>文法</td><td>選出填進空格的答案，每級 6 題，結果頁附解釋</td><td>A1 到 C1</td></tr>
+<tr><td>聽力</td><td>聽一句話回答中文問題，每級 3 題，每題最多聽三次（用裝置的朗讀功能）</td><td>A1 到 C1</td></tr>
+<tr><td>閱讀</td><td>讀一小段文字回答中文問題，每級一篇、2 題</td><td>A1 到 C1</td></tr>
+</table></div>
+<ul>
+  <li><b>出題方式</b>：每個部分由淺入深，先從每一級抽幾題；連續兩級幾乎都不會就停止往上，再把「會一半」的層級和交界的兩級剩下的題目問完。聽力和閱讀從文法已掌握的層級再往下一級開始。</li>
+  <li><b>計分</b>：每一級算出「會多少」（0 到 1）。答錯倒扣三分之一題以抵銷亂猜，選「不知道」不扣。各級相加得到能力值，換算成程度：掌握到八成算過一級，往下一級走了一半以上加「+」（例如 B1+）。</li>
+  <li><b>整體程度</b>：字彙 35%、文法 30%、閱讀 20%、聽力 15% 加權。</li>
+  <li><b>字彙量</b>：各級「會多少」乘上那一級的字數（600、600、1300、2000、3500、6000、8000，累計 22,000）相加，四捨五入到百位。是粗略的估計。</li>
+  <li><b>結果頁</b>：整體程度、估計字彙量、各部分的程度與每一級的長條、和上次的比較、最需要加強的部分與做法、不認得的字（附常用度，可以一鍵加入適合程度的字）、文法／聽力／閱讀答錯的題目與解釋。</li>
+  <li><b>測完之後</b>：推薦單字的程度會自動設成「建議學習」的那一級；AI 練習的程度要按按鈕才會改。歷次結果（最多 8 筆）存在雲端設定 <code>placement</code>。</li>
+</ul>
+<p class="note">這是自我檢測，不是正式檢定；題數有限，前後測可能差半級。口說和寫作不在檢測範圍內。題庫在 <code>js/classroom/placement-data.js</code>。</p>
 
 <h2 id="speak">口說</h2>
 <p>底部導覽列的「口說」分頁，五種練法。「聽你說」和「唸給你聽」用的是手機或瀏覽器內建的語音辨識與朗讀，不花 AI 額度；只有對話和口說題的批改會用到 AI。頁面最上面的「今日練習」顯示今天的進度（跟讀 5 句、對話 8 句、口說題 1 題），紀錄存在這台裝置。</p>
@@ -170,7 +195,7 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <div class="cols">
 <div>
 <h3>今日</h3>
-<p>今天要複習的字數與「開始複習」、每日目標，下面直接新增單字（輸入後自動翻譯、判斷詞性；可切換成輸入中文找外文），還有拍照辨識與 AI 主題單字包，以及最近加入的字。</p>
+<p>今天要複習的字數與「開始複習」、每日目標，下面直接新增單字（輸入後自動翻譯、判斷詞性；可切換成輸入中文找外文），還有拍照辨識與 AI 主題單字包、依程度推薦的單字，以及最近加入的字。</p>
 <h3>單字</h3>
 <p>單字本清單、全域搜尋、複習全部、循環播放、複習時間表、拖曳排序。點進單字本可以搜尋、排序、緊湊顯示、批次搬移或刪除、看字典、造句。刪除會先進垃圾桶，可以復原。</p>
 <h3>口說</h3>
@@ -182,7 +207,7 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <h3>閱讀</h3>
 <p>新聞，以及「我的文章」：貼上文章後逐段翻譯（翻好會存起來，下次不用重翻）、朗讀、書籤、群組。段落以空行分隔，整篇沒有空行時改用換行分段；一篇最多 40,000 字元（試算表一格的上限是 50,000），太長請分成幾篇。</p>
 <h3>更多</h3>
-<p>學習入口（教室、AI 寫作批改、AI 小故事、錯題本）、學習紀錄（收錄、熟練、連續天數、30 天答對率與每日長條圖）、兩個遊戲、每日新字上限、預設單字本、匯出／匯入／備份、底色、字體與朗讀速度、提醒、登出。</p>
+<p>學習入口（教室、程度檢測、AI 寫作批改、AI 小故事、錯題本）、學習紀錄（收錄、熟練、連續天數、30 天答對率與每日長條圖）、兩個遊戲、每日新字上限、預設單字本、匯出／匯入／備份、底色、字體與朗讀速度、提醒、登出。</p>
 <h3>複習</h3>
 <p>看單字想意思、看中文想單字、聽寫三種模式。鍵盤可用空白鍵翻面、1–4 評分、左右鍵切換。</p>
 </div>
@@ -246,6 +271,9 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <tr><td><code>js/classroom/classroom.js</code></td><td>教室畫面、練習批改、測驗、動詞練習、進度</td></tr>
 <tr><td><code>js/practice.js</code></td><td>每日目標、錯題本、句子卡、語音辨識、跟讀視窗、AI 寫作／故事</td></tr>
 <tr><td><code>js/speak.js</code></td><td>口說：對話、一分鐘口說、說出來、跟讀清單、發音弱點</td></tr>
+<tr><td><code>js/freq.js</code>、<code>data/freq-*.txt</code></td><td>常用度：詞頻資料與標示</td></tr>
+<tr><td><code>js/recommend.js</code>、<code>js/classroom/wordbank-extra.js</code></td><td>今日頁的推薦單字與補充字表</td></tr>
+<tr><td><code>js/placement.js</code>、<code>js/classroom/placement-data.js</code></td><td>程度檢測的流程、計分與題庫</td></tr>
 <tr><td><code>sw.js</code>、<code>manifest.json</code>、<code>icons/</code></td><td>PWA</td></tr>
 <tr><td><code>GAS.gs</code></td><td>後端</td></tr>
 </table></div>
@@ -269,7 +297,7 @@ footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <li>Google 翻譯免費端點若失效，會改用 GAS 翻譯（較慢、有每日配額）。</li>
 </ul>
 
-<footer>Vocab v1.5.4。之後調整功能時請一併更新本文件。</footer>
+<footer>Vocab v1.6.0。之後調整功能時請一併更新本文件。</footer>
 </div>
 </body>
 </html>
