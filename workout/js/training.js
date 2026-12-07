@@ -49,8 +49,15 @@
   // 估計 1RM（Epley）：只在 1–12 下有參考價值，超過 12 下不估（例如 54kg×100 會被放大成 234kg）
   const E1RM_MAX_REPS = 12;
   const e1rm = (s) => (n(s.w) > 0 && n(s.r) > 0 && n(s.r) <= E1RM_MAX_REPS ? (n(s.r) === 1 ? n(s.w) : n(s.w) * (1 + n(s.r) / 30)) : 0);
-  // 沒填總時長時，每組時間：每下約 3 秒（計時組用實際秒數）＋ 休息 1.5 分，最少 2.5 分
+  // 動作沒填時間時，每組時間：每下約 3 秒（計時組用實際秒數）＋ 休息 1.5 分，最少 2.5 分
   const setMinutes = (s, k) => Math.max(2.5, (k === 't' ? n(s.t) : n(s.r) * 3) / 60 + 1.5);
+  const setFilled = (s) => ['w', 'r', 't', 'm', 'd', 'g', 'e'].some((f) => has(s[f]));
+  const kindOf = (e) => e.kind || exInfo(e.name).k;
+  const estMinutes = (e) => W.sum((e.sets || []).filter(setFilled), (s) => setMinutes(s, kindOf(e)));
+  /** 一個動作花的分鐘：有氧＝各組分鐘加總；其他＝自己填的時間（e.min），沒填就依組數估 */
+  const exMinutes = (e) => (kindOf(e) === 'c' ? W.sum(e.sets || [], (s) => n(s.m)) : n(e.min) || estMinutes(e));
+  /** 舊紀錄：當時填的是總時長，動作沒有 min 欄位 → 維持「總時長扣掉有氧」的算法 */
+  const isLegacyTime = (w) => has(w.duration) && !(w.exercises || []).some((e) => 'min' in e);
   const setVol = (s) => n(s.w) * n(s.r);
   const exVol = (e) => W.sum(e.sets || [], setVol);
   const woVol = (w) => W.sum(w.exercises || [], exVol);
@@ -62,7 +69,7 @@
    * 每組有氧：
    *   1. 跑步/走路有距離 → ACSM 代謝公式（速度＋坡度），客觀、不需要主觀感受
    *   2. 其他 → 2024 Adult Compendium MET，強度依「累的程度」（談話測試）；沒選就用整體 RPE
-   * 重訓：Compendium 阻力訓練 MET，依整體 RPE。
+   * 重訓：Compendium 阻力訓練 MET，依整體 RPE；時間逐個動作計算（自己填的，沒填依組數估）。
    * 淨消耗 = 總消耗 − 同時段的靜態代謝（BMR 優先用 InBody 實測值）。 */
   // 累的程度（談話測試）：1 輕鬆 2 適中 3 吃力 4 很累
   const EFFORT = [
@@ -163,16 +170,23 @@
     });
     const strEx = (w.exercises || []).filter((e) => (e.kind || exInfo(e.name).k) !== 'c');
     const strengthSets = W.sum(strEx, (e) => (e.sets || []).length);
-    const estMin = W.sum(strEx, (e) => W.sum(e.sets || [], (s) => setMinutes(s, e.kind || exInfo(e.name).k)));
-    let strengthMin = has(w.duration) ? Math.max(+w.duration - cardioMin, 0) : estMin;
-    if (!strengthSets) strengthMin = has(w.duration) ? Math.max(+w.duration - cardioMin, 0) : 0;
+    const legacy = isLegacyTime(w);
+    const strengthMin = legacy ? Math.max(+w.duration - cardioMin, 0) : W.sum(strEx, exMinutes);
     const strengthMet = [3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 5.0, 5.0, 6.0, 6.0, 6.0][Math.min(10, Math.max(0, Math.round(rpe)))];
     const strengthKcal = metKcal(strengthMet) * strengthMin;
-    if (strengthMin > 0) {
+    const rpeNote = `整體 RPE ${rpe}（${RPE_TXT[Math.round(rpe)] || ''}${has(w.rpe) && +w.rpe ? '' : '・沒填，預設 6'}）→ MET ${strengthMet}`;
+    if (!legacy) {
+      rows.unshift(...strEx.filter((e) => exMinutes(e) > 0).map((e) => ({
+        name: e.name + ((e.sets || []).length ? `（${e.sets.length} 組）` : ''),
+        method: 'Compendium MET', formula: 'MET × 3.5 × 體重 ÷ 200 × 分鐘',
+        detail: `${n(e.min) ? '自己填的時間' : `沒填時間，依組數估：${kindOf(e) === 't' ? '實際秒數' : '每下 3 秒'}＋每組休息 1.5 分`}・${rpeNote}`,
+        min: f1(exMinutes(e)), kcal: Math.round(metKcal(strengthMet) * exMinutes(e)),
+      })));
+    } else if (strengthMin > 0) {
       rows.unshift({
         name: strEx.length ? `重量訓練（${strEx.length} 個動作・${strengthSets} 組）` : '其他時間',
         method: 'Compendium MET', formula: 'MET × 3.5 × 體重 ÷ 200 × 分鐘',
-        detail: `整體 RPE ${rpe}（${RPE_TXT[Math.round(rpe)] || ''}${has(w.rpe) && +w.rpe ? '' : '・沒填，預設 6'}）→ MET ${strengthMet}${has(w.duration) ? `・總時長 ${w.duration} 分扣掉有氧` : '・沒填總時長，依次數估：每下 3 秒＋每組休息 1.5 分（填總時長會更準）'}`,
+        detail: `${rpeNote}・舊紀錄：總時長 ${w.duration} 分扣掉有氧`,
         min: Math.round(strengthMin), kcal: Math.round(strengthKcal),
       });
     }
@@ -399,7 +413,8 @@
         <div class="card-h">${figBtn(e.name)}<a href="#/training/ex/${encodeURIComponent(e.name)}" class="ex-name"><h3>${esc(e.name)}</h3>${icon('chevron', 'chev')}</a>
           ${pr ? `<span class="pill pr">${icon('trophy')}新紀錄</span>` : `<span class="pill">${esc(e.cat || info.c)}</span>`}</div>
         <table class="sets"><tbody>${(e.sets || []).map((s, i) => `<tr class="${k === 'w' && e1rm(s) === bestScore && bestScore ? 'best' : ''}"><td>${i + 1}</td><td>${setStr(s, k)}</td><td class="muted">${k === 'w' && e1rm(s) ? '1RM≈' + num(e1rm(s), 1) : ''}</td></tr>`).join('')}</tbody></table>
-        ${k === 'w' && exVol(e) ? `<div class="ex-foot"><span>訓練量 <b>${Math.round(exVol(e)).toLocaleString()} kg</b></span>${bestScore ? `<span>最佳 1RM≈<b>${num(bestScore, 1)}</b></span>` : '<span class="muted">超過 12 下不估 1RM</span>'}</div>` : ''}
+        ${k === 'w' && exVol(e) ? `<div class="ex-foot"><span>訓練量 <b>${Math.round(exVol(e)).toLocaleString()} kg</b></span>${n(e.min) ? `<span>時間 <b>${num(e.min)} 分</b></span>` : ''}${bestScore ? `<span>最佳 1RM≈<b>${num(bestScore, 1)}</b></span>` : '<span class="muted">超過 12 下不估 1RM</span>'}</div>` : ''}
+        ${k !== 'c' && n(e.min) && !(k === 'w' && exVol(e)) ? `<div class="ex-foot"><span>時間 <b>${num(e.min)} 分</b></span></div>` : ''}
         ${e.note ? `<p class="ex-note">${icon('note')}${esc(e.note)}</p>` : ''}
       </div>`;
     }).join('');
@@ -525,7 +540,7 @@
     d.exercises = d.exercises || [];
     if (copy) {
       Object.assign(d, { id: '', date: W.today(), note: '', isCoach: false, cues: [], focus: '', homework: '', nextDate: '', sessionNo: '' });
-      d.exercises.forEach((e) => (e.sets = e.sets.map(() => ({})))); // 保留組數，數值顯示為上次提示
+      d.exercises.forEach((e) => { e.sets = e.sets.map(() => ({})); delete e.min; }); // 保留組數，數值顯示為上次提示
     }
     return d;
   }
@@ -548,6 +563,8 @@
       D = w ? fromRecord(w, true) : blankDraft();
     } else D = blankDraft({ date: q.date, coach: q.coach === '1' });
     D._key = key;
+    const orig = id && workouts().find((x) => x.id === id);
+    D._legacy = !!orig && isLegacyTime(orig);
     if (D.isCoach && !D.sessionNo) D.sessionNo = defaultSessionNo();
     const coachHint = '例如：深蹲時膝蓋對準腳尖方向；或：每天蛋白質至少 120g';
     return W.pageHead(isNew ? (D.isCoach ? '記錄教練課' : '記錄訓練') : '編輯訓練', isNew ? '' : W.fmtDate(D.date, 'mdw'), { back: id ? '#/training/w/' + id : D.isCoach ? '#/coach' : '#/training' }) + `
@@ -555,7 +572,6 @@
         <div class="frow"><label>日期</label><input type="date" class="inp" data-k="date" value="${D.date}" max="${W.today()}"></div>
         <div class="frow"><label>標題</label><input class="inp" data-k="title" value="${esc(D.title)}" placeholder="例如：胸＋三頭（可留空自動產生）"></div>
         <div class="frow col"><label>部位</label><div class="chips wrap" id="tagChips">${CATS.map((c) => `<button type="button" class="chip sm ${D.tags.includes(c) ? 'on' : ''}" data-tag="${c}">${c}</button>`).join('')}</div></div>
-        <div class="frow"><label>時長<small>分鐘</small></label><div class="inline"><div class="quick">${[45, 60, 90].map((m) => `<button type="button" class="chip sm" data-dur="${m}">${m}</button>`).join('')}</div><input class="inp num w70" inputmode="numeric" data-k="duration" value="${esc(D.duration)}" placeholder="–"></div></div>
         <div class="frow col"><label>整體強度 RPE <span class="muted sm" id="rpeTxt">${D.rpe ? D.rpe + '・' + RPE_TXT[D.rpe] : '1 很輕鬆 – 10 極限'}</span></label>
           <div class="rpe">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-rpe="${i + 1}" class="${+D.rpe === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div></div>
         <div class="frow"><label>地點</label><input class="inp" data-k="location" value="${esc(D.location)}" list="locList"></div>
@@ -577,6 +593,7 @@
       </div>
 
       <div class="sec-head"><h2>動作</h2><span class="muted sm" id="exCount"></span></div>
+      ${D._legacy ? `<p class="hint">這筆舊紀錄是用總時長 ${esc(D.duration)} 分計算。只要填了任何一個動作的時間，就會改成逐個動作計算。</p>` : ''}
       <div id="exList"></div>
       <button type="button" class="btn ghost block add-ex" id="addEx">${icon('plus')}新增動作</button>
 
@@ -595,9 +612,15 @@
   viewEditor.mount = (v) => {
     if (!D) return;
     const exList = $('#exList', v), cueList = $('#cueList', v);
+    // 輸入時只更新文字，不重畫欄位（避免游標跳掉）
+    const drawTime = () => {
+      const min = keepTotal() ? +D.duration : Math.round(W.sum(D.exercises, exMinutes));
+      $('#exCount', v).textContent = D.exercises.length ? `${D.exercises.length} 個動作・${W.sum(D.exercises, (e) => e.sets.length)} 組${min ? `・${min} 分` : ''}` : '';
+      $$('[data-est]', exList).forEach((el) => (el.textContent = minHint(D.exercises[+el.dataset.est])));
+    };
     const renderEx = () => {
       exList.innerHTML = D.exercises.length ? D.exercises.map(exCard).join('') : `<div class="card empty-mini">還沒有動作，點下方「新增動作」</div>`;
-      $('#exCount', v).textContent = D.exercises.length ? `${D.exercises.length} 個動作・${W.sum(D.exercises, (e) => e.sets.length)} 組` : '';
+      drawTime();
     };
     const renderCues = () => {
       cueList.innerHTML = D.cues.map((c, i) => `<div class="cue-edit" data-c="${i}">
@@ -617,6 +640,8 @@
         const set = ex.sets[+t.dataset.j];
         set[t.dataset.f] = t.value === '' ? '' : +t.value;
       }
+      if (t.dataset.em != null) D.exercises[+t.dataset.em].min = t.value === '' ? '' : +t.value;
+      if (t.dataset.f || t.dataset.em != null) drawTime();
       if (t.dataset.en != null) D.exercises[+t.dataset.en].note = t.value;
       if (t.dataset.cf) D.cues[+t.closest('[data-c]').dataset.c][t.dataset.cf] = t.value;
       if (t.dataset.k === 'date' && D.isCoach) { D.sessionNo = defaultSessionNo(); $('[data-k=sessionNo]', v).value = D.sessionNo; }
@@ -631,8 +656,6 @@
         const tag = t.dataset.tag;
         D.tags = D.tags.includes(tag) ? D.tags.filter((x) => x !== tag) : D.tags.concat([tag]);
         t.classList.toggle('on');
-      } else if (t.dataset.dur) {
-        D.duration = +t.dataset.dur; $('[data-k=duration]', v).value = D.duration;
       } else if (t.dataset.rpe) {
         D.rpe = +t.dataset.rpe;
         $$('.rpe button', v).forEach((b) => b.classList.toggle('on', b === t));
@@ -649,7 +672,7 @@
       } else if (t.dataset.fill != null) {
         const ex = D.exercises[+t.dataset.fill];
         const lp = lastPerf(ex.name, D.id);
-        if (lp) ex.sets = lp.e.sets.map((s) => Object.assign({}, s));
+        if (lp) { ex.sets = lp.e.sets.map((s) => Object.assign({}, s)); if (n(lp.e.min)) ex.min = n(lp.e.min); }
         renderEx();
       } else if (t.dataset.delex != null) {
         D.exercises.splice(+t.dataset.delex, 1);
@@ -675,13 +698,22 @@
     };
     $('#addEx', v).onclick = () => pickExercise((info) => {
       const lp = lastPerf(info.n, D.id);
-      const count = lp ? lp.e.sets.length : info.k === 'c' ? 1 : 3;
+      const count = (lp && lp.e.sets.length) || (info.k === 'c' ? 1 : 3);
       D.exercises.push({ name: info.n, cat: info.c, kind: info.k, note: '', sets: Array.from({ length: count }, () => ({})) });
       renderEx(); renderCues(); persist();
       setTimeout(() => { const last = $$('.ex-card', v).pop(); last && last.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
     });
     $('#woSave', v).onclick = save;
   };
+
+  /** 編輯舊紀錄、而且還沒填任何動作時間 → 沿用原本的總時長 */
+  const keepTotal = () => !!D._legacy && !D.exercises.some((e) => n(e.min));
+  function minHint(e) {
+    if (n(e.min)) return '含組間休息';
+    if (keepTotal()) return '含組間休息';
+    const est = Math.round(estMinutes(e));
+    return est ? `沒填會用估計的 ${est} 分` : '含組間休息，沒填會依組數估';
+  }
 
   function exCard(e, i) {
     const k = e.kind || exInfo(e.name).k;
@@ -694,12 +726,13 @@
     return `<div class="card ex-card${k === 'c' ? ' cardio' : ''}" data-i="${i}">
       <div class="ex-h">${figBtn(e.name)}<div class="grow"><b>${esc(e.name)}</b><span class="muted sm">${esc(e.cat || '')}・${kindLabel(k, e.cat)}</span></div>
         <div class="ex-tools">${i > 0 ? `<button type="button" data-up="${i}" aria-label="上移">${icon('back', 'rot90')}</button>` : ''}<button type="button" data-delex="${i}" aria-label="移除">${icon('trash')}</button></div></div>
-      ${lp ? `<div class="ex-last"><span>上次 ${W.fmtDate(lp.w.date, 'short')}：${ls.map((s) => setStr(s, k)).join('、')}</span><button type="button" data-fill="${i}">照上次</button></div>` : ''}
+      ${lp ? `<div class="ex-last"><span>上次 ${W.fmtDate(lp.w.date, 'short')}：${ls.map((s) => setStr(s, k)).join('、')}${k !== 'c' && n(lp.e.min) ? `・共 ${num(lp.e.min)} 分` : ''}</span><button type="button" data-fill="${i}">照上次</button></div>` : ''}
       <table class="set-tbl"><thead><tr><th>組</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th></th></tr></thead><tbody>
       ${e.sets.map((s, j) => `<tr><td class="si">${j + 1}</td>${cols.map(([f]) => `<td>${cell(s, j, f)}</td>`).join('')}
         <td><button type="button" class="x" data-delset="${i}:${j}">${icon('close')}</button></td></tr>`).join('')}
       </tbody></table>
       ${k === 'c' ? `<p class="muted sm eff-hint">${noDist(e) || /自行車/.test(e.name) ? '依「累的程度」估算熱量（沒選就用整體 RPE）' : '跑步、走路有填距離（和坡度）會用速度公式，最準。其他機器靠「累的程度」判斷強度'}：${EFFORT.map(([, l, d]) => `<b>${l}</b> ${d}`).join('・')}。</p>` : ''}
+      ${k !== 'c' ? `<label class="ex-min"><span>時間</span><input class="inp num" inputmode="decimal" data-em="${i}" value="${has(e.min) ? e.min : ''}" placeholder="–"><span>分鐘</span><em class="muted sm" data-est="${i}"></em></label>` : ''}
       <div class="ex-f"><button type="button" class="btn ghost sm" data-addset="${i}">${icon('plus')}加一組</button>
         <input class="inp sm grow" data-en="${i}" value="${esc(e.note || '')}" placeholder="備註：座椅高度、握法…"></div>
     </div>`;
@@ -753,10 +786,11 @@
 
   async function save() {
     if (!D.date) { toast('請選日期', 'err'); return; }
-    const exercises = D.exercises.map((e) => ({
+    const legacy = keepTotal();
+    const exercises = D.exercises.map((e) => Object.assign({
       name: e.name, cat: e.cat, kind: e.kind, note: (e.note || '').trim(),
-      sets: e.sets.filter((s) => ['w', 'r', 't', 'm', 'd', 'g', 'e'].some((f) => has(s[f]))),
-    })).filter((e) => e.sets.length || e.note);
+      sets: e.sets.filter(setFilled),
+    }, legacy ? {} : { min: kindOf(e) !== 'c' && n(e.min) > 0 ? n(e.min) : '' })).filter((e) => e.sets.length || e.note || e.min);
     if (!exercises.length && !D.isCoach && !D.note) { toast('至少新增一個動作', 'err'); return; }
     const tags = D.tags.length ? D.tags : [...new Set(exercises.map((e) => e.cat).filter((c) => c && c !== '其他'))];
     // 只做了「其他」分類的運動（籃球、高爾夫…）時，標題用運動名稱
@@ -764,7 +798,8 @@
     const rec = {
       id: D.id || '', date: D.date, tags: tags.join(','),
       title: D.title.trim() || (D.isCoach && D.focus ? D.focus : tags.length ? tags.join('＋') : sports.length ? sports.join('＋') : D.isCoach ? '教練課' : '訓練'),
-      duration: has(D.duration) ? +D.duration : '', rpe: D.rpe || '', location: D.location || '', note: (D.note || '').trim(),
+      // 時長＝各動作時間加總，給列表、週回顧和試算表用
+      duration: legacy ? +D.duration : Math.round(W.sum(exercises, exMinutes)) || '', rpe: D.rpe || '', location: D.location || '', note: (D.note || '').trim(),
       exercises,
       volume: Math.round(W.sum(exercises, exVol)),
       kcal: '',

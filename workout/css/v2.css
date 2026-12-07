@@ -349,3 +349,6 @@ select.inp.sm { padding-right: 22px; }
   .kpis.four { grid-template-columns: repeat(2, 1fr); }
   .t-cell b { font-size: 16px; }
 }
+.ex-min { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.ex-min .inp { width: 70px; height: 38px; flex: none; text-align: center; font-size: 16px; color: var(--ink); font-weight: 700; }
+.ex-min em { font-style: normal; font-weight: 500; margin-left: auto; text-align: right; }
