@@ -64,13 +64,13 @@
   const woSets = (w) => W.sum(w.exercises || [], (e) => (e.sets || []).length);
 
   /* ---------------- 熱量消耗估算 ----------------
-   * 運動耗氧量依「當天體重」計算（負重運動的能量成本跟體重成正比）：
-   *   每分鐘消耗 kcal = VO2(ml/kg/min) × 體重 × 5 kcal/L ÷ 1000 ＝ MET × 3.5 × 體重 ÷ 200
-   * 每組有氧：
-   *   1. 跑步/走路有距離 → ACSM 代謝公式（速度＋坡度），客觀、不需要主觀感受
-   *   2. 其他 → 2024 Adult Compendium MET，強度依「累的程度」（談話測試）；沒選就用整體 RPE
-   * 重訓：Compendium 阻力訓練 MET，依整體 RPE；時間逐個動作計算（自己填的，沒填依組數估）。
-   * 淨消耗 = 總消耗 − 同時段的靜態代謝（BMR 優先用 InBody 實測值）。 */
+   * 參數與出處在 data/energy.js。全部用「當天」的身體數據（體重、除脂體重、體脂率、年齡、性別、基礎代謝）：
+   *   重訓：自己的靜態代謝 × 時間（組間以 1.3 倍計）＋ 每一下的實測消耗（依動作、重量、次數、身體組成）
+   *   跑步、走路有距離：速度＋坡度公式
+   *   有氧器材：個人最大攝氧量（由體脂率、年齡、活動量推估）× 累的程度
+   *   球類等：Compendium MET，不超過個人做得到的強度
+   * 有氧一律：總消耗 = 自己的靜態代謝 ＋（耗氧 − 3.5）× 體重 ÷ 200，不用「每人都是 3.5」的靜態值。
+   * 淨消耗 = 總消耗 − 同時段的靜態代謝。 */
   // 累的程度（談話測試）：1 輕鬆 2 適中 3 吃力 4 很累
   const EFFORT = [
     [1, '輕鬆', '可以聊天、唱歌'],
@@ -78,27 +78,10 @@
     [3, '吃力', '只能講幾個字'],
     [4, '很累', '喘到講不出話'],
   ];
-  // 2024 Compendium MET：[輕鬆, 適中, 吃力, 很累]
-  const CARDIO_MET = {
-    '飛輪': [4.0, 6.8, 8.8, 11.0], '滑步機': [4.0, 5.0, 6.5, 8.0], '划船機': [4.8, 7.0, 8.5, 12.0], '樓梯機': [6.0, 8.0, 9.0, 11.0],
-    '跳繩': [8.3, 10.0, 11.8, 12.3], '游泳': [5.3, 7.0, 8.3, 10.0], '跑步機': [4.3, 7.0, 9.0, 11.0], '戶外跑步': [6.0, 8.3, 9.8, 11.5],
-    '快走': [3.5, 4.3, 5.0, 6.0],
-    // 其他運動（Compendium 各運動的一般／比賽數值，依累的程度分四級）
-    '籃球': [4.5, 6.5, 8.0, 9.3], '羽球': [4.5, 5.5, 7.0, 8.5], '桌球': [3.0, 4.0, 5.0, 6.5], '網球': [5.0, 6.0, 7.3, 8.0],
-    '匹克球': [3.5, 4.5, 5.5, 6.5], '排球': [3.0, 4.0, 6.0, 8.0], '足球': [5.0, 7.0, 8.5, 10.0], '壁球': [6.0, 7.3, 9.5, 12.0],
-    '棒壘球': [3.0, 4.0, 5.0, 6.0], '躲避球': [4.0, 5.0, 6.0, 7.0], '飛盤': [3.0, 5.0, 6.5, 8.0], '保齡球': [3.0, 3.8, 4.5, 5.0], '撞球': [2.0, 2.5, 3.0, 3.3],
-    '高爾夫（步行下場）': [4.3, 4.8, 5.3, 6.0], '高爾夫（坐球車）': [3.0, 3.5, 4.0, 4.5], '高爾夫練習場': [2.5, 3.0, 3.5, 4.0],
-    '登山健行': [4.0, 5.3, 6.5, 7.8], '自行車（戶外）': [4.0, 6.8, 8.0, 10.0], '攀岩': [5.0, 5.8, 7.5, 8.0],
-    '直排輪': [5.5, 7.0, 8.5, 9.8], '溜冰': [4.0, 5.5, 7.0, 9.0], '滑雪': [4.3, 5.3, 6.5, 8.0], '衝浪': [3.0, 4.0, 5.0, 6.0],
-    '划獨木舟／SUP': [3.5, 5.0, 6.0, 7.0], '水中有氧': [4.0, 5.3, 6.0, 7.0],
-    '瑜伽': [2.3, 2.8, 3.5, 4.0], '皮拉提斯': [2.8, 3.0, 3.8, 4.5], '伸展／滾筒': [2.0, 2.3, 2.8, 3.0], '太極拳': [2.0, 3.0, 4.0, 4.5],
-    '有氧舞蹈': [4.5, 5.5, 6.5, 7.5], '跳舞': [3.0, 4.5, 6.0, 7.5], 'HIIT／循環訓練': [4.3, 6.0, 8.0, 9.0],
-    '拳擊': [5.5, 7.0, 7.8, 9.5], '泰拳／踢拳': [5.5, 7.3, 9.0, 10.3], '武術': [4.0, 5.3, 7.5, 10.3],
-  };
   // 「其他」分類的運動只記分鐘＋累的程度；登山、自行車可以另外填距離
   const noDist = (e) => (e.cat || exInfo(e.name).c) === '其他' && !/登山|健行|自行車/.test(e.name);
   const kindLabel = (k, c) => (k === 'c' && c === '其他' ? '運動' : KIND_LABEL[k]);
-  const DEFAULT_MET = [4.0, 5.5, 7.5, 9.5];
+  const EN = window.ENERGY;
   const effortFromRpe = (rpe) => (rpe >= 9 ? 4 : rpe >= 7 ? 3 : rpe >= 5 ? 2 : 1);
   function bodyAt(date) {
     const ws = W.weightSeries().filter((p) => p.date <= date);
@@ -114,24 +97,43 @@
       bmr = 10 * bw + 6.25 * h - 5 * (age || 30) + (male ? 5 : -161);
       src = ib && ib.height && age ? 'Mifflin-St Jeor 公式估算' : 'Mifflin-St Jeor 公式估算（缺身高/年齡，用預設值）';
     }
-    return { bw, bmr, src, age, male };
+    // 除脂體重、體脂率：InBody 之後的體重變化，以 75% 脂肪、25% 除脂估；沒有 InBody 用 BMI 公式（Deurenberg）
+    let ffm = null;
+    if (bw) {
+      if (ib && has(ib.ffm)) ffm = +ib.ffm + (has(ib.weight) ? 0.25 * (bw - ib.weight) : 0);
+      else {
+        const h = (ib && ib.height ? ib.height : 175) / 100;
+        ffm = bw * (1 - Math.min(Math.max(1.2 * (bw / (h * h)) + 0.23 * (age || 30) - (male ? 10.8 : 0) - 5.4, 5), 55) / 100);
+      }
+    }
+    const pbf = ffm ? Math.max(3, (1 - ffm / bw) * 100) : null;
+    return { bw, bmr, src, age, male, ffm, pbf };
+  }
+  /** 近 4 週活動量等級（Jackson 的 1–7 級）：看每週會喘的有氧分鐘數，沒有的話看重訓次數 */
+  const EASY_RE = /快走|伸展|瑜伽|皮拉提斯|高爾夫|撞球|保齡球|太極/;
+  function activityLevel(date) {
+    const from = W.addDays(date, -28);
+    const list = workouts().filter((w) => w.date >= from && w.date < date);
+    const min = W.sum(list, (w) => W.sum((w.exercises || []).filter((e) => kindOf(e) === 'c' && !EASY_RE.test(e.name)), (e) => W.sum(e.sets || [], (x) => n(x.m)))) / 4;
+    return min >= 180 ? 7 : min >= 60 ? 6 : min >= 30 ? 5 : min > 0 ? 4 : list.length >= 4 ? 3 : list.length ? 2 : 1;
   }
   const WALK_RE = /快走|走路|健走|散步|爬坡|登山/;
   const LEG_RE = /跑步|跑步機|快走|走路|健走|散步|爬坡|登山/;
   const f1 = (v) => Math.round(v * 10) / 10;
   /** 計算一次訓練的熱量，rows 為逐項明細（含公式與代入數字） */
   function burn(w) {
-    const { bw, bmr, src } = bodyAt(w.date);
+    const body = bodyAt(w.date);
+    const { bw, bmr, src } = body;
     if (!bmr || !bw) return null;
-    const rest = bmr / 1440; // 靜態代謝 kcal / 分鐘
-    const metKcal = (met) => (met * 3.5 * bw) / 200; // kcal/min
+    const rest = bmr / 1440; // 自己的靜態代謝 kcal / 分鐘
+    const vo2Kcal = (vo2) => rest + (Math.max(vo2 - 3.5, 0) * bw) / 200; // kcal/min
+    const vmax = EN.vo2max(body.age || 30, body.pbf, body.male, activityLevel(w.date));
     const rpe = +w.rpe || 6;
     const defEffort = effortFromRpe(rpe);
     const rows = [];
     let cardioMin = 0, cardioKcal = 0;
     (w.exercises || []).forEach((e) => {
-      const k = e.kind || exInfo(e.name).k;
-      if (k !== 'c') return;
+      if (kindOf(e) !== 'c') return;
       const sets = (e.sets || []).filter((s) => n(s.m));
       // 有填距離或強度、卻沒填分鐘的組：無法算熱量，列出來提醒
       const noMin = (e.sets || []).filter((s) => !n(s.m) && (n(s.d) || n(s.e) || n(s.g))).length;
@@ -140,62 +142,86 @@
         const m = n(s.m);
         const name = e.name + (sets.length > 1 ? `（第 ${j + 1} 組）` : '');
         const speed = n(s.d) ? (n(s.d) * 1000) / m : 0; // m/min
+        const kmh = speed * 0.06;
         const g = Math.min(Math.max(n(s.g), 0), 40);
         const G = g / 100;
-        let perMin, row;
-        if (speed && LEG_RE.test(e.name)) {
-          const run = !WALK_RE.test(e.name) && speed > 134;
-          const vo2 = run ? 3.5 + 0.2 * speed + 0.9 * speed * G : 3.5 + 0.1 * speed + 1.8 * speed * G;
-          perMin = (vo2 * bw) / 200;
-          row = {
-            method: run ? 'ACSM 跑步公式' : 'ACSM 走路公式',
-            formula: run ? '耗氧 = 3.5 + 0.2×速度 + 0.9×速度×坡度' : '耗氧 = 3.5 + 0.1×速度 + 1.8×速度×坡度',
-            detail: `${f1(speed * 0.06)} km/h・坡度 ${g}% → 耗氧 ${f1(vo2)} ml/kg/分（≈ ${f1(vo2 / 3.5)} MET）`,
-          };
+        const ef = n(s.e) >= 1 && n(s.e) <= 4 ? n(s.e) : defEffort;
+        const efTxt = `累的程度「${EFFORT[ef - 1][1]}」${n(s.e) ? '' : '（依整體 RPE）'}`;
+        const hike = /登山|健行/.test(e.name);
+        let vo2, row;
+        if (speed && LEG_RE.test(e.name) && !(hike && !g)) {
+          // 跑步機 8 km/h 以上、戶外跑步 6.4 km/h 以上算跑步，其餘算走路
+          const run = !WALK_RE.test(e.name) && speed > (/跑步機/.test(e.name) ? 134 : 107);
+          vo2 = run ? EN.runVo2(speed, G) : EN.walkVo2(speed, G);
+          row = { method: run ? '跑步速度公式' : '走路速度公式', detail: `${f1(kmh)} km/h・坡度 ${g}% → ${f1(vo2 / 3.5)} MET` };
+        } else if (speed && /自行車/.test(e.name)) {
+          vo2 = EN.bikeMet(kmh) * 3.5;
+          row = { method: '自行車時速', detail: `平均 ${f1(kmh)} km/h → ${f1(vo2 / 3.5)} MET` };
+        } else if (EN.MACHINE[e.name]) {
+          vo2 = EN.PCT[ef - 1] * EN.MACHINE[e.name] * vmax;
+          row = { method: '個人心肺能力', detail: `${efTxt} ≈ 你最大攝氧量的 ${Math.round(EN.PCT[ef - 1] * EN.MACHINE[e.name] * 100)}% → ${f1(vo2 / 3.5)} MET` };
         } else {
-          const ef = n(s.e) >= 1 && n(s.e) <= 4 ? n(s.e) : defEffort;
-          const met = (CARDIO_MET[e.name] || DEFAULT_MET)[ef - 1];
-          perMin = metKcal(met);
-          row = {
-            method: 'Compendium MET',
-            formula: 'MET × 3.5 × 體重 ÷ 200 × 分鐘',
-            detail: `累的程度「${EFFORT[ef - 1][1]}」${n(s.e) ? '' : '（依整體 RPE）'} → MET ${met}`,
-          };
+          const met = (EN.MET[e.name] || EN.DEFAULT_MET)[ef - 1];
+          const cap = EN.NO_CAP.includes(e.name) ? Infinity : (EN.PCT_CAP[ef - 1] * vmax) / 3.5;
+          vo2 = Math.min(met, cap) * 3.5;
+          row = { method: 'Compendium MET', detail: `${efTxt} → ${f1(vo2 / 3.5)} MET${cap < met ? `（一般值 ${met}，依你的心肺能力調低）` : ''}` };
         }
-        const kcal = perMin * m;
-        rows.push(Object.assign(row, { name, min: m, kcal: Math.round(kcal) }));
+        const kcal = vo2Kcal(vo2) * m;
+        rows.push(Object.assign(row, { name, min: m, kcal: Math.round(kcal), formula: `（靜態代謝 ${rest.toFixed(2)} ＋ ${((vo2Kcal(vo2) - rest)).toFixed(2)}）kcal × ${num(m)} 分` }));
         cardioMin += m;
         cardioKcal += kcal;
       });
     });
-    const strEx = (w.exercises || []).filter((e) => (e.kind || exInfo(e.name).k) !== 'c');
-    const strengthSets = W.sum(strEx, (e) => (e.sets || []).length);
+    const strEx = (w.exercises || []).filter((e) => kindOf(e) !== 'c');
     const legacy = isLegacyTime(w);
-    const strengthMin = legacy ? Math.max(+w.duration - cardioMin, 0) : W.sum(strEx, exMinutes);
-    const strengthMet = [3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 5.0, 5.0, 6.0, 6.0, 6.0][Math.min(10, Math.max(0, Math.round(rpe)))];
-    const strengthKcal = metKcal(strengthMet) * strengthMin;
-    const rpeNote = `整體 RPE ${rpe}（${RPE_TXT[Math.round(rpe)] || ''}${has(w.rpe) && +w.rpe ? '' : '・沒填，預設 6'}）→ MET ${strengthMet}`;
-    if (!legacy) {
-      rows.unshift(...strEx.filter((e) => exMinutes(e) > 0).map((e) => ({
-        name: e.name + ((e.sets || []).length ? `（${e.sets.length} 組）` : ''),
-        method: 'Compendium MET', formula: 'MET × 3.5 × 體重 ÷ 200 × 分鐘',
-        detail: `${n(e.min) ? '自己填的時間' : `沒填時間，依組數估：${kindOf(e) === 't' ? '實際秒數' : '每下 3 秒'}＋每組休息 1.5 分`}・${rpeNote}`,
-        min: f1(exMinutes(e)), kcal: Math.round(metKcal(strengthMet) * exMinutes(e)),
-      })));
-    } else if (strengthMin > 0) {
-      rows.unshift({
-        name: strEx.length ? `重量訓練（${strEx.length} 個動作・${strengthSets} 組）` : '其他時間',
-        method: 'Compendium MET', formula: 'MET × 3.5 × 體重 ÷ 200 × 分鐘',
-        detail: `${rpeNote}・舊紀錄：總時長 ${w.duration} 分扣掉有氧`,
-        min: Math.round(strengthMin), kcal: Math.round(strengthKcal),
-      });
-    }
+    const legacyMin = legacy ? Math.max(+w.duration - cardioMin, 0) : 0;
+    const estAll = legacy ? W.sum(strEx, estMinutes) : 0;
+    let strengthMin = 0, strengthKcal = 0;
+    const strRows = [];
+    const metRow = (name, T, why) => {
+      const met = rpe >= 10 ? 6 : rpe >= 8 ? 5 : 3.5;
+      const kcal = met * rest * T;
+      strRows.push({ name, method: 'Compendium MET', min: f1(T), kcal: Math.round(kcal), detail: `${why}，依整體 RPE ${rpe} → ${met} MET`, formula: `靜態代謝 ${rest.toFixed(2)} × ${met} × ${f1(T)} 分` });
+      strengthMin += T; strengthKcal += kcal;
+    };
+    strEx.forEach((e) => {
+      const k = kindOf(e);
+      // 舊紀錄只有總時長：依各動作的組數比例分配
+      const T = legacy ? (estAll ? (legacyMin * estMinutes(e)) / estAll : 0) : exMinutes(e);
+      if (!(T > 0)) return;
+      const timeTxt = legacy ? '時間由總時長依組數分配' : n(e.min) ? '' : '沒填時間，依組數估';
+      const sets = (e.sets || []).filter((s) => (k === 't' ? n(s.t) : n(s.r)));
+      const label = e.name + (sets.length ? `（${sets.length} 組）` : '');
+      if (!sets.length) { metRow(label, T, '沒有次數'); return; }
+      let work, act, detail;
+      if (k === 't') {
+        act = W.sum(sets, (s) => n(s.t)) / 60;
+        work = act * (EN.HOLD_MET - 1) * rest;
+        detail = `撐住 ${Math.round(act * 60)} 秒（${EN.HOLD_MET} MET）`;
+      } else {
+        const spec = EN.exSpec(e.name, e.cat, k);
+        const flag = spec[5] || '';
+        const reps = W.sum(sets, (s) => n(s.r));
+        work = W.sum(sets, (s) => n(s.r) * EN.perRep(spec, n(s.w), body));
+        act = (reps * 3 * (flag.includes('s') ? 2 : 1)) / 60;
+        const notes = [flag.includes('2') && '重量算單支×2', flag.includes('s') && '次數算單邊、左右各一次', flag === 'a' && '輔助重量從體重扣掉', k === 'w' && !sets.some((s) => n(s.w)) && '沒填重量，只算身體的部分'].filter(Boolean);
+        detail = `${reps} 下・每下約 ${(work / reps).toFixed(2)} kcal（參考${EN.TPL[spec[0]][3]}）${notes.length ? '・' + notes.join('、') : ''}`;
+      }
+      const idle = Math.max(T - act, 0);
+      const base = rest * (Math.min(act, T) + EN.REST_MET * idle);
+      const kcal = base + work;
+      strRows.push({ name: label, method: k === 't' ? '靜態動作' : '動作實測模型', min: f1(T), kcal: Math.round(kcal), detail: detail + (timeTxt ? '・' + timeTxt : ''), formula: `出力 ${f1(work)} ＋ 這段時間的代謝與組間休息 ${f1(base)} kcal` });
+      strengthMin += T; strengthKcal += kcal;
+    });
+    if (legacy && !estAll && legacyMin > 0) metRow('其他時間', legacyMin, '只有總時長');
+    rows.unshift(...strRows);
     const total = strengthKcal + cardioKcal;
     const minutes = strengthMin + cardioMin;
     return {
       total: Math.round(total), net: Math.round(total - rest * minutes), restKcal: Math.round(rest * minutes),
       strength: Math.round(strengthKcal), cardio: Math.round(cardioKcal), minutes: Math.round(minutes),
-      strengthMin: Math.round(strengthMin), cardioMin: Math.round(cardioMin), strengthMet, src, bmr: Math.round(bmr), bw, rows,
+      strengthMin: Math.round(strengthMin), cardioMin: Math.round(cardioMin), src, bmr: Math.round(bmr), bw, rows,
+      ffm: body.ffm, pbf: body.pbf, vo2max: vmax,
     };
   }
   function setStr(s, k) {
@@ -453,7 +479,7 @@
       <div class="bk-list">
         ${bn.rows.map((r) => `<div class="bk-row">
           <div class="bk-top"><b>${esc(r.name)}</b><span class="bk-k">${r.kcal}<small> kcal</small></span></div>
-          <div class="bk-m"><span class="pill">${r.method}</span>${r.min} 分・${num(bn.bw, 1)} kg</div>
+          <div class="bk-m"><span class="pill">${r.method}</span>${r.min} 分</div>
           <div class="bk-d">${esc(r.detail)}</div>
           <div class="bk-f">${r.formula}</div>
         </div>`).join('')}
@@ -464,7 +490,7 @@
           <div class="bk-net"><span>淨增加</span><b>${bn.net} kcal</b></div>
         </div>
       </div>
-      <p class="hint">體重用當天（或最近一次）紀錄 ${num(bn.bw, 1)} kg。「淨增加」是你就算休息也會消耗的部分扣掉後，運動真正多燒的熱量，適合跟飲食比較。誤差：速度公式約 ±10%，MET 估算約 ±20%；扶著跑步機扶手時實際消耗會少 20–30%。</p>
+      <p class="hint">用你當天的身體數據計算：體重 ${num(bn.bw, 1)} kg、除脂體重 ${num(bn.ffm, 1)} kg、體脂率 ${num(bn.pbf, 1)}%、基礎代謝 ${bn.bmr} kcal、推估最大攝氧量 ${num(bn.vo2max, 0)} ml/kg/分。「淨增加」是扣掉休息也會消耗的部分，適合跟飲食比較。這是估算：速度公式誤差約 ±10%，重訓、器材和球類約 ±20–30%；扶著跑步機扶手時實際會再少 20–30%。</p>
     </details>`;
   }
 
@@ -731,7 +757,7 @@
       ${e.sets.map((s, j) => `<tr><td class="si">${j + 1}</td>${cols.map(([f]) => `<td>${cell(s, j, f)}</td>`).join('')}
         <td><button type="button" class="x" data-delset="${i}:${j}">${icon('close')}</button></td></tr>`).join('')}
       </tbody></table>
-      ${k === 'c' ? `<p class="muted sm eff-hint">${noDist(e) || /自行車/.test(e.name) ? '依「累的程度」估算熱量（沒選就用整體 RPE）' : '跑步、走路有填距離（和坡度）會用速度公式，最準。其他機器靠「累的程度」判斷強度'}：${EFFORT.map(([, l, d]) => `<b>${l}</b> ${d}`).join('・')}。</p>` : ''}
+      ${k === 'c' ? `<p class="muted sm eff-hint">${noDist(e) ? '依「累的程度」估算熱量（沒選就用整體 RPE）' : /自行車/.test(e.name) ? '有填 km 會用平均時速計算，沒填就依「累的程度」' : /登山|健行/.test(e.name) ? 'km 和坡度都填會用速度公式，否則依「累的程度」' : EN.MACHINE[e.name] && e.name !== '跑步機' ? '依「累的程度」和你的心肺能力估算（沒選就用整體 RPE）' : '有填距離（和坡度）會用速度公式，最準。沒填就依「累的程度」'}：${EFFORT.map(([, l, d]) => `<b>${l}</b> ${d}`).join('・')}。</p>` : ''}
       ${k !== 'c' ? `<label class="ex-min"><span>時間</span><input class="inp num" inputmode="decimal" data-em="${i}" value="${has(e.min) ? e.min : ''}" placeholder="–"><span>分鐘</span><em class="muted sm" data-est="${i}"></em></label>` : ''}
       <div class="ex-f"><button type="button" class="btn ghost sm" data-addset="${i}">${icon('plus')}加一組</button>
         <input class="inp sm grow" data-en="${i}" value="${esc(e.note || '')}" placeholder="備註：座椅高度、握法…"></div>
