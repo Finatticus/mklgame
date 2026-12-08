@@ -1,6 +1,6 @@
 /* 2026-11-09 健身工廠 InBody270 報告（從照片人工轉錄），首次登入時可在首頁確認後匯入 */
 window.SEED_INBODY = {
-  date: '2026-11-09 19:42', device: 'InBody270', gym: '健身工廠', memberId: '0922206193',
+  date: '2026-11-09 19:42', device: 'InBody270', gym: '健身工廠',
   height: 175, age: 31, sex: '男',
 
   tbw: 46.1, tbw_lo: 37.9, tbw_hi: 46.3,
