@@ -135,6 +135,8 @@ window.W = (function () {
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z"/>',
     flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.8 3-5.6 3.7-9.3 2.3 1.4 3.6 3.6 3.8 5.7.8-.6 1.4-1.7 1.6-2.9 2.1 1.7 3.9 4.1 3.9 6.5 0 3.6-2.6 6.2-6.5 6.2z"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    chat: '<path d="M5.5 4.5h13a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H12l-4.5 3.5V17h-2a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 12.5h5"/>',
+    send: '<path d="M12 19.5v-15M5.5 11 12 4.5l6.5 6.5"/>',
     list: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".8"/><circle cx="4.8" cy="12" r=".8"/><circle cx="4.8" cy="17.5" r=".8"/>',
   };
   const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
@@ -288,6 +290,7 @@ window.W = (function () {
     $$('#tabbar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
     const bodyLink = $('#tabbar [data-tab=body]');
     if (bodyLink) bodyLink.setAttribute('href', LS.get('wo.bodyTab', '#/weight'));
+    if (W.Chat) W.Chat.onRoute(tab);
     const html = await match.fn(...match.args);
     if (my !== seq || html == null) return;
     // 每次換一個乾淨的容器：舊頁面在 #view 上綁的事件會一起丟掉，

@@ -127,6 +127,16 @@
         model: 'demo',
       };
     },
+    async 'ai.chat'({ area, messages }) {
+      await wait(1400);
+      const q = messages[messages.length - 1].text;
+      const reply = {
+        food: '**晚餐抓 500–600 大卡、蛋白質 45 克左右最剛好。**\n\n可以選：\n- 自助餐：滷雞腿去皮、兩份青菜、半碗飯，約 520 大卡、蛋白質 42 克\n- 超商：雞胸肉、茶葉蛋 2 顆、生菜沙拉配和風醬、小地瓜，約 480 大卡、蛋白質 45 克\n\n中午已經吃過炸物，晚上就避開油炸和勾芡。',
+        training: '**今天建議練背，順便帶二頭。**\n\n背已經 5 天沒練，胸和腿這兩天剛練過。\n- 滑輪下拉 3 組 × 10–12\n- 坐姿划船 3 組 × 10–12\n- 臉拉 3 組 × 15\n- 啞鈴彎舉 3 組 × 12\n\n最後走跑步機 20 分鐘就好。',
+        body: '**有在穩定下降。**\n\n7 日平均比上週少 0.5 公斤，速度剛好。今天比昨天重多半是水分，不用在意。',
+      }[area];
+      return { reply: reply + '\n\n（示範模式：這是範例回答，不是真的 AI。你問的是「' + q + '」）', model: 'demo' };
+    },
     async 'ai.status'() {
       return { provider: 'Claude', model: 'claude-opus-5-5', backup: 'Gemini', from: new Date().toISOString().slice(0, 8) + '01', resetDay: 1,
         usage: { usd: 0.4213, claude: 12, gemini: 1, inTok: 26000, outTok: 15800 }, last: { provider: 'Claude', model: 'claude-opus-5-5', time: '示範資料' } };

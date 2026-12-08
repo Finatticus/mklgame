@@ -282,7 +282,7 @@
     const dates = coachSessions().map((w) => w.nextDate).filter((d) => d && d >= t && !held.has(d)).sort();
     return dates[0] || null;
   }
-  W.T = { weekStats, coachPkg, nextCoachDate, woVol, coachSessions, burn, bodyAt, isPR, exHistory, exInfo };
+  W.T = { weekStats, coachPkg, nextCoachDate, woVol, coachSessions, burn, bodyAt, isPR, exHistory, exInfo, setStr, setFilled, kindOf };
 
   const fmtVol = (v) => (v >= 10000 ? `${num(v / 1000, 1)}<small>t</small>` : `${Math.round(v).toLocaleString()}<small>kg</small>`);
   const trainSeg = (k) => W.segNav([['#/training', '訓練日誌', 'log'], ['#/coach', '教練課', 'coach']], k, k === 'coach' ? 'tone-coach' : 'tone-train');

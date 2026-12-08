@@ -101,7 +101,7 @@
         <button class="act" id="syncBtn"><span class="act-ic">${icon('refresh')}</span><div><b>重新同步</b><span>InBody ${d.inbody.length}・體重 ${d.weight.length}・訓練 ${d.workout.length}・飲食 ${d.food.length}</span></div></button>
         <button class="act" id="csvBtn"><span class="act-ic">${icon('download')}</span><div><b>匯出 InBody CSV</b><span>${d.inbody.length} 筆</span></div></button>
       </div>
-      <div class="sec-head"><h2>AI 拍照估算</h2></div>
+      <div class="sec-head"><h2>AI 用量</h2></div>
       <div class="card ai-card" id="aiCard"><p class="muted sm">讀取中…</p></div>
       <div class="card list-card">
         <button class="act" id="logoutBtn"><span class="act-ic">${icon('logout')}</span><div><b>登出</b></div></button>

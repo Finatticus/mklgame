@@ -97,7 +97,7 @@
     return { tdee: Math.round(tdee), factor: Math.round(factor * 100) / 100, logged: logged.length, span, dw: z.value - a.value, avgIn: Math.round(avgIn) };
   }
 
-  W.F = { dayTotals, MEALS, dayBalance, weekBalance, neat, calibrate };
+  W.F = { dayTotals, dayEntries, MEALS, dayBalance, weekBalance, neat, calibrate };
 
   /* =========================================================
    * 每日總覽
