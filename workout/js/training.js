@@ -553,14 +553,37 @@
     const st = W.S.data.settings || {};
     const lastCoach = coachSessions().slice(-1)[0];
     return {
-      id: '', date: opts.date || W.today(), title: '', tags: [], duration: '', rpe: '', location: st.gym || '健身工廠', note: '',
+      id: '', date: opts.date || W.today(), title: '', tagAdd: [], tagOff: [], duration: '', rpe: '', location: st.gym || '健身工廠', note: '',
       exercises: [], isCoach: !!opts.coach, coach: (st.coach && st.coach.name) || (lastCoach && lastCoach.coach) || '',
       sessionNo: '', focus: '', cues: [], homework: '', nextDate: '',
     };
   }
+  /* 部位：依動作自動判斷；tagAdd／tagOff 是使用者手動多加、關掉的 */
+  const autoTags = (exercises) => [...new Set((exercises || []).map((e) => e.cat || exInfo(e.name).c).filter((c) => c && c !== '其他'))];
+  const tagsOf = (d, exercises) => {
+    const auto = autoTags(exercises);
+    return auto.filter((c) => !d.tagOff.includes(c)).concat(d.tagAdd.filter((c) => !auto.includes(c)));
+  };
+  function initTags(d, keepOff) {
+    const auto = autoTags(d.exercises), old = d.tags || [];
+    d.tagAdd = old.filter((c) => !auto.includes(c));
+    d.tagOff = keepOff && old.length ? auto.filter((c) => !old.includes(c)) : [];
+    delete d.tags;
+    return d;
+  }
+  /** 沒填標題時用的標題 */
+  function autoTitle(tags, exercises, isCoach, focus) {
+    if (isCoach && focus) return focus;
+    if (tags.length) return tags.join('＋');
+    // 只做了「其他」分類的運動（籃球、高爾夫…）時，用運動名稱
+    const sports = [...new Set(exercises.filter((e) => e.cat === '其他').map((e) => e.name.replace(/（.*?）/g, '')))].slice(0, 3);
+    return sports.length ? sports.join('＋') : isCoach ? '教練課' : '訓練';
+  }
   function fromRecord(w, copy) {
     const d = JSON.parse(JSON.stringify(w));
     d.tags = (w.tags || '').split(',').filter(Boolean);
+    // 標題當初是自動產生的 → 留空，動作改了標題會跟著變
+    if (d.title === autoTitle(d.tags, w.exercises || [], w.isCoach === 'V', w.focus)) d.title = '';
     d.isCoach = w.isCoach === 'V';
     d.cues = d.cues || [];
     d.exercises = d.exercises || [];
@@ -568,7 +591,7 @@
       Object.assign(d, { id: '', date: W.today(), note: '', isCoach: false, cues: [], focus: '', homework: '', nextDate: '', sessionNo: '' });
       d.exercises.forEach((e) => { e.sets = e.sets.map(() => ({})); delete e.min; }); // 保留組數，數值顯示為上次提示
     }
-    return d;
+    return initTags(d, true);
   }
   const DKEY = 'wo.draftWorkout';
   let D = null; // 編輯中的草稿
@@ -589,6 +612,7 @@
       D = w ? fromRecord(w, true) : blankDraft();
     } else D = blankDraft({ date: q.date, coach: q.coach === '1' });
     D._key = key;
+    if (!D.tagAdd) initTags(D, !isNew); // 改版前留下的草稿
     const orig = id && workouts().find((x) => x.id === id);
     D._legacy = !!orig && isLegacyTime(orig);
     if (D.isCoach && !D.sessionNo) D.sessionNo = defaultSessionNo();
@@ -596,8 +620,8 @@
     return W.pageHead(isNew ? (D.isCoach ? '記錄教練課' : '記錄訓練') : '編輯訓練', isNew ? '' : W.fmtDate(D.date, 'mdw'), { back: id ? '#/training/w/' + id : D.isCoach ? '#/coach' : '#/training' }) + `
       <div class="card form-card">
         <div class="frow"><label>日期</label><input type="date" class="inp" data-k="date" value="${D.date}" max="${W.today()}"></div>
-        <div class="frow"><label>標題</label><input class="inp" data-k="title" value="${esc(D.title)}" placeholder="例如：胸＋三頭（可留空自動產生）"></div>
-        <div class="frow col"><label>部位</label><div class="chips wrap" id="tagChips">${CATS.map((c) => `<button type="button" class="chip sm ${D.tags.includes(c) ? 'on' : ''}" data-tag="${c}">${c}</button>`).join('')}</div></div>
+        <div class="frow"><label>標題</label><input class="inp" data-k="title" value="${esc(D.title)}" placeholder="可留空自動產生"></div>
+        <div class="frow col"><label>部位 <span class="muted sm">依動作自動選，點一下可增減</span></label><div class="chips wrap" id="tagChips">${CATS.map((c) => `<button type="button" class="chip sm" data-tag="${c}">${c}</button>`).join('')}</div></div>
         <div class="frow col"><label>整體強度 RPE <span class="muted sm" id="rpeTxt">${D.rpe ? D.rpe + '・' + RPE_TXT[D.rpe] : '1 很輕鬆 – 10 極限'}</span></label>
           <div class="rpe">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-rpe="${i + 1}" class="${+D.rpe === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div></div>
         <div class="frow"><label>地點</label><input class="inp" data-k="location" value="${esc(D.location)}" list="locList"></div>
@@ -644,9 +668,16 @@
       $('#exCount', v).textContent = D.exercises.length ? `${D.exercises.length} 個動作・${W.sum(D.exercises, (e) => e.sets.length)} 組${min ? `・${min} 分` : ''}` : '';
       $$('[data-est]', exList).forEach((el) => (el.textContent = minHint(D.exercises[+el.dataset.est])));
     };
+    const drawTags = () => {
+      const auto = autoTags(D.exercises);
+      D.tagOff = D.tagOff.filter((c) => auto.includes(c)); // 動作移除後，關掉的設定也一併清掉
+      const tags = tagsOf(D, D.exercises);
+      $$('#tagChips button', v).forEach((b) => { const on = tags.includes(b.dataset.tag); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      $('[data-k=title]', v).placeholder = tags.length || D.exercises.length || (D.isCoach && D.focus) ? autoTitle(tags, D.exercises, D.isCoach, D.focus) + '（自動）' : '可留空自動產生';
+    };
     const renderEx = () => {
       exList.innerHTML = D.exercises.length ? D.exercises.map(exCard).join('') : `<div class="card empty-mini">還沒有動作，點下方「新增動作」</div>`;
-      drawTime();
+      drawTime(); drawTags();
     };
     const renderCues = () => {
       cueList.innerHTML = D.cues.map((c, i) => `<div class="cue-edit" data-c="${i}">
@@ -661,6 +692,7 @@
     v.addEventListener('input', (e) => {
       const t = e.target;
       if (t.dataset.k) D[t.dataset.k] = t.value;
+      if (t.dataset.k === 'focus') drawTags();
       if (t.dataset.f) {
         const ex = D.exercises[+t.closest('[data-i]').dataset.i];
         const set = ex.sets[+t.dataset.j];
@@ -680,8 +712,12 @@
       if (t.dataset.fig) return; // 由全域監聽處理
       if (t.dataset.tag) {
         const tag = t.dataset.tag;
-        D.tags = D.tags.includes(tag) ? D.tags.filter((x) => x !== tag) : D.tags.concat([tag]);
-        t.classList.toggle('on');
+        const on = tagsOf(D, D.exercises).includes(tag), isAuto = autoTags(D.exercises).includes(tag);
+        D.tagAdd = D.tagAdd.filter((x) => x !== tag);
+        D.tagOff = D.tagOff.filter((x) => x !== tag);
+        if (on && isAuto) D.tagOff.push(tag);
+        else if (!on && !isAuto) D.tagAdd.push(tag);
+        drawTags();
       } else if (t.dataset.rpe) {
         D.rpe = +t.dataset.rpe;
         $$('.rpe button', v).forEach((b) => b.classList.toggle('on', b === t));
@@ -715,7 +751,7 @@
       D.isCoach = e.target.checked;
       $('.coach-box', v).classList.toggle('on', D.isCoach);
       if (D.isCoach && !D.sessionNo) { D.sessionNo = defaultSessionNo(); $('[data-k=sessionNo]', v).value = D.sessionNo; }
-      persist();
+      drawTags(); persist();
     };
     $('#addCue', v).onclick = () => {
       D.cues.push({ cat: '動作要點', ex: D.exercises.length ? D.exercises[D.exercises.length - 1].name : '', text: '' });
@@ -818,12 +854,10 @@
       sets: e.sets.filter(setFilled),
     }, legacy ? {} : { min: kindOf(e) !== 'c' && n(e.min) > 0 ? n(e.min) : '' })).filter((e) => e.sets.length || e.note || e.min);
     if (!exercises.length && !D.isCoach && !D.note) { toast('至少新增一個動作', 'err'); return; }
-    const tags = D.tags.length ? D.tags : [...new Set(exercises.map((e) => e.cat).filter((c) => c && c !== '其他'))];
-    // 只做了「其他」分類的運動（籃球、高爾夫…）時，標題用運動名稱
-    const sports = [...new Set(exercises.filter((e) => e.cat === '其他').map((e) => e.name.replace(/（.*?）/g, '')))].slice(0, 3);
+    const tags = tagsOf(D, exercises);
     const rec = {
       id: D.id || '', date: D.date, tags: tags.join(','),
-      title: D.title.trim() || (D.isCoach && D.focus ? D.focus : tags.length ? tags.join('＋') : sports.length ? sports.join('＋') : D.isCoach ? '教練課' : '訓練'),
+      title: D.title.trim() || autoTitle(tags, exercises, D.isCoach, D.focus),
       // 時長＝各動作時間加總，給列表、週回顧和試算表用
       duration: legacy ? +D.duration : Math.round(W.sum(exercises, exMinutes)) || '', rpe: D.rpe || '', location: D.location || '', note: (D.note || '').trim(),
       exercises,
