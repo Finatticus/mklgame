@@ -179,7 +179,7 @@
 
   function historyTable(recs) {
     const rows = [['weight', '體重', 'kg', 1], ['smm', '骨骼肌', 'kg', 1], ['bfm', '體脂肪', 'kg', 1], ['pbf', '體脂率', '%', 1], ['vfl', '內臟脂肪', '級', 0], ['score', '分數', '', 0]];
-    const cols = recs.slice(-6);
+    const cols = recs.slice(-6).reverse(); // 最新的在最左邊
     return `<div class="hist-scroll"><table>
       <thead><tr><th></th>${cols.map((r) => `<th>${fmtDate(r.date, 'short')}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(([k, l, u, d]) => `<tr><th>${l}<small>${u}</small></th>${cols.map((r) => `<td>${num(r[k], d)}</td>`).join('')}</tr>`).join('')}</tbody>

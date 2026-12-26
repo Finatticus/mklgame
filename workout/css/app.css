@@ -259,7 +259,7 @@ body.no-tab .view { padding-bottom: calc(110px + var(--safe-b)); }
 .hist th, .hist td { padding: 9px 12px; text-align: right; white-space: nowrap; }
 .hist thead th { font-size: 12px; color: var(--ink-3); font-weight: 600; }
 .hist tbody th { text-align: left; font-weight: 500; color: var(--ink-2); position: sticky; left: 0; background: var(--surface); }
-.hist td:last-child { font-weight: 700; }
+.hist td:first-of-type { font-weight: 700; }
 .hist tbody tr + tr { border-top: 1px solid var(--line); }
 
 .rec { display: flex; align-items: center; gap: 14px; padding: 14px 0; }
