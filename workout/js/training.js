@@ -202,9 +202,15 @@
         const spec = EN.exSpec(e.name, e.cat, k);
         const flag = spec[5] || '';
         const reps = W.sum(sets, (s) => n(s.r));
-        work = W.sum(sets, (s) => n(s.r) * EN.perRep(spec, n(s.w), body));
-        act = (reps * 3 * (flag.includes('s') ? 2 : 1)) / 60;
-        const notes = [flag.includes('2') && '重量算單支×2', flag.includes('s') && '次數算單邊、左右各一次', flag === 'a' && '輔助重量從體重扣掉', k === 'w' && !sets.some((s) => n(s.w)) && '沒填重量，只算身體的部分'].filter(Boolean);
+        const repMin = (3 * (flag.includes('s') ? 2 : 1)) / 60;
+        act = reps * repMin;
+        let capped = false;
+        work = W.sum(sets, (s) => {
+          const raw = n(s.r) * EN.perRep(spec, n(s.w), body), cap = EN.setCap(spec, n(s.r) * repMin, vmax, body);
+          if (raw > cap) capped = true;
+          return Math.min(raw, cap);
+        });
+        const notes = [flag.includes('2') && '重量算單支×2', flag.includes('s') && '次數算單邊、左右各一次', flag === 'a' && '輔助重量從體重扣掉', k === 'w' && !sets.some((s) => n(s.w)) && '沒填重量，只算身體的部分', capped && '次數很多，依你的心肺上限調低'].filter(Boolean);
         detail = `${reps} 下・每下約 ${(work / reps).toFixed(2)} kcal（參考${EN.TPL[spec[0]][3]}）${notes.length ? '・' + notes.join('、') : ''}`;
       }
       const idle = Math.max(T - act, 0);
@@ -251,9 +257,72 @@
     workouts().forEach((w) => (w.exercises || []).forEach((e) => { if (e.name === name) out.push({ w, e }); }));
     return out.sort((a, b) => a.w.date.localeCompare(b.w.date));
   }
+  /** 上次有填內容的那次，取最重（輔助機取最輕輔助）的那組：{ main, sub }，給新增動作的清單用 */
+  function lastBrief(name, excludeId) {
+    const h = exHistory(name).filter((x) => x.w.id !== excludeId && (x.e.sets || []).some(setFilled));
+    if (!h.length) return null;
+    const { w, e } = h[h.length - 1];
+    const k = kindOf(e), day = W.fmtDate(w.date, 'short');
+    if (k === 'c') {
+      const s = e.sets.filter(setFilled).sort((a, b) => n(b.m) - n(a.m))[0];
+      return { main: n(s.m) ? `${num(s.m)} 分` : n(s.d) ? `${num(s.d)} km` : '–', sub: [n(s.m) && n(s.d) ? `${num(s.d)} km` : '', n(s.g) ? `坡度 ${num(s.g)}%` : '', day].filter(Boolean).join('・') };
+    }
+    if (k === 't') return { main: `${Math.max(...e.sets.map((s) => n(s.t)))} 秒`, sub: day };
+    const loaded = e.sets.filter((s) => n(s.w) > 0);
+    if (!loaded.length) return { main: `${Math.max(...e.sets.map((s) => n(s.r)))} 下`, sub: day };
+    const spec = EN.exSpec(e.name, e.cat, k), assist = spec[5] === 'a';
+    const top = (assist ? Math.min : Math.max)(...loaded.map((s) => n(s.w)));
+    const reps = Math.max(...loaded.filter((s) => n(s.w) === top).map((s) => n(s.r)));
+    return { main: `${assist ? '輔助 ' : k === 'b' ? '+' : ''}${num(top)} kg`, sub: `${reps ? `${reps} ${spec[0] === 'step' ? '步' : '下'}・` : ''}${day}` };
+  }
+  /** 欄位標題：重量、次數該怎麼填（熱量就是照這個算） */
+  function colLabels(e, k) {
+    const flag = EN.exSpec(e.name, e.cat, k)[5] || '', nm = e.name;
+    const w = flag === 'a' ? '輔助 kg'
+      : flag.includes('2') ? `kg（${/繩索/.test(nm) ? '單邊' : '單支'}）`
+      : /^掛片|哈克|V 型|鐘擺|^腿推機|單腿腿推|T 槓/.test(nm) ? 'kg（槓片合計）'
+      : /槓鈴|史密斯|W 槓|^(下斜|窄握|地板)臥推$|(^|相撲|六角槓|羅馬尼亞|直腿)硬舉$|架上拉|早安|前蹲舉|借力推舉|^挺舉|^抓舉|推進式/.test(nm) && !/單腿/.test(nm) ? 'kg（含槓）' : 'kg';
+    return [k === 'b' ? '+kg' : w, EN.exSpec(e.name, e.cat, k)[0] === 'step' ? '步數' : flag.includes('s') ? '次（單邊）' : '次'];
+  }
   function lastPerf(name, excludeId) {
     const h = exHistory(name).filter((x) => x.w.id !== excludeId);
     return h.length ? h[h.length - 1] : null;
+  }
+  /** 今天的目標（雙重漸進）：先把次數補滿，同重量每組都到標準次數後才加重。
+   *  只看上次最重的那個重量，熱身組和減重組不算。回傳 { text, hint, met(sets) }，沒有依據時回傳 null */
+  function nextGoal(e, lp, date) {
+    const k = kindOf(e);
+    if (k === 'c' || !lp || lp.w.date > date) return null;
+    const gap = W.daysBetween(lp.w.date, date), rest = gap > 21;
+    const f = k === 't' ? 't' : 'r';
+    let sets = (lp.e.sets || []).filter((s) => n(s[f]) > 0);
+    if (k === 'w') sets = sets.filter((s) => n(s.w) > 0);
+    if (!sets.length) return null;
+    const spec = EN.exSpec(e.name, e.cat, k), assist = spec[5] === 'a';
+    const loaded = k !== 't' && sets.some((s) => n(s.w) > 0);
+    const top = loaded ? (assist ? Math.min : Math.max)(...sets.map((s) => n(s.w))) : 0;
+    const vals = sets.filter((s) => !loaded || n(s.w) === top).map((s) => n(s[f]));
+    const lo = Math.min(...vals), hi = Math.max(...vals), cnt = Math.max(2, vals.length);
+    const u = k === 't' ? '秒' : spec[0] === 'step' ? '步' : '下';
+    // 標準次數：多關節動作 10、單關節和核心 12、自體重量 15；計時 60 秒
+    const full = k === 't' ? 60 : spec[0] === 'step' ? 40 : !loaded ? 15 : ['curl', 'tri', 'legext', 'core'].includes(spec[0]) ? 12 : 10;
+    const load = !loaded ? '' : assist ? `輔助 ${num(top)} kg ` : k === 'b' ? `加重 ${num(top)} kg ` : `${num(top)} kg `;
+    const reach = (goal, hint) => ({
+      text: `${load}${cnt} 組，每組 ${goal} ${u}`, hint,
+      met: (ss) => ss.filter((s) => n(s[f]) >= goal && (!loaded || (assist ? has(s.w) && n(s.w) <= top : n(s.w) >= top))).length >= cnt,
+    });
+    if (rest) return reach(Math.min(lo, full), `隔了 ${gap} 天，先做回上次的程度`);
+    // 只做一組時，要明顯超過標準才直接加重
+    if (lo >= full && (vals.length > 1 || lo >= full * 1.5)) {
+      if (!loaded) return { text: k === 't' ? '換難一點的版本' : '換難一點的版本，或加一點重量', hint: `上次每組都有 ${full} ${u}以上`, met: () => false };
+      const [a, b] = top < 10 ? [1, 2] : top < 20 ? [1, 2.5] : top < 60 ? [2.5, 5] : [5, 10];
+      const goal = full - 4;
+      const to = assist ? (top > b ? `輔助減到 ${num(top - b)}–${num(top - a)} kg` : '試試不用輔助') : `${k === 'b' ? '加重到' : '加到'} ${num(top + a)}–${num(top + b)} kg`;
+      return { text: `${to}，2 組各 ${goal} 下以上`, hint: `上次${assist ? '輔助' : ''} ${num(top)} kg ${vals.length > 1 ? `每組都有 ${full} 下以上` : `做了 ${lo} 下`}，可以${assist ? '減少輔助' : '加重'}了`,
+        met: (ss) => ss.filter((s) => n(s.r) >= goal && (assist ? has(s.w) && n(s.w) < top : n(s.w) > top)).length >= 2 };
+    }
+    const goal = Math.min(full, vals.length === 1 ? lo : lo === hi ? lo + (k === 't' ? 5 : 1) : hi);
+    return reach(goal, goal < full ? `做到了，下次每組再多 ${k === 't' ? '5 秒' : '1 下'}` : loaded ? (assist ? '做到了，下次就減少輔助' : '做到了，下次就加重') : '做到了，下次換難一點的版本');
   }
   function isPR(w, e) {
     const k = exInfo(e.name).k;
@@ -663,10 +732,20 @@
     if (!D) return;
     const exList = $('#exList', v), cueList = $('#cueList', v);
     // 輸入時只更新文字，不重畫欄位（避免游標跳掉）
+    const drawGoals = () => $$('[data-goal]', exList).forEach((el) => {
+      const e = D.exercises[+el.dataset.goal];
+      const g = nextGoal(e, lastPerf(e.name, D.id), D.date);
+      el.hidden = !g;
+      if (!g) return;
+      const ok = g.met(e.sets);
+      el.classList.toggle('ok', ok);
+      el.innerHTML = `${icon(ok ? 'check' : 'target')}<div><b>${ok ? '達標' : '今天目標'}</b>${esc(g.text)}<em>${esc(g.hint)}</em></div>`;
+    });
     const drawTime = () => {
       const min = keepTotal() ? +D.duration : Math.round(W.sum(D.exercises, exMinutes));
       $('#exCount', v).textContent = D.exercises.length ? `${D.exercises.length} 個動作・${W.sum(D.exercises, (e) => e.sets.length)} 組${min ? `・${min} 分` : ''}` : '';
       $$('[data-est]', exList).forEach((el) => (el.textContent = minHint(D.exercises[+el.dataset.est])));
+      drawGoals();
     };
     const drawTags = () => {
       const auto = autoTags(D.exercises);
@@ -693,6 +772,7 @@
       const t = e.target;
       if (t.dataset.k) D[t.dataset.k] = t.value;
       if (t.dataset.k === 'focus') drawTags();
+      if (t.dataset.k === 'date') drawGoals();
       if (t.dataset.f) {
         const ex = D.exercises[+t.closest('[data-i]').dataset.i];
         const set = ex.sets[+t.dataset.j];
@@ -710,6 +790,7 @@
       const t = e.target.closest('button');
       if (!t) return;
       if (t.dataset.fig) return; // 由全域監聽處理
+      if (t.dataset.rest != null) { W.Rest.start(); return; }
       if (t.dataset.tag) {
         const tag = t.dataset.tag;
         const on = tagsOf(D, D.exercises).includes(tag), isAuto = autoTags(D.exercises).includes(tag);
@@ -781,7 +862,8 @@
     const k = e.kind || exInfo(e.name).k;
     const lp = lastPerf(e.name, D.id);
     const ls = lp ? lp.e.sets : [];
-    const cols = k === 'w' ? [['w', 'kg'], ['r', '次']] : k === 'b' ? [['w', '+kg'], ['r', '次']] : k === 't' ? [['t', '秒']] : noDist(e) ? [['m', '分鐘'], ['e', '累的程度']] : /自行車/.test(e.name) ? [['m', '分鐘'], ['d', 'km'], ['e', '累的程度']] : [['m', '分鐘'], ['d', 'km'], ['g', '坡度%'], ['e', '累的程度']];
+    const [wl, rl] = colLabels(e, k);
+    const cols = k === 'w' || k === 'b' ? [['w', wl], ['r', rl]] : k === 't' ? [['t', '秒']] : noDist(e) ? [['m', '分鐘'], ['e', '累的程度']] : /自行車/.test(e.name) ? [['m', '分鐘'], ['d', 'km'], ['e', '累的程度']] : [['m', '分鐘'], ['d', 'km'], ['g', '坡度%'], ['e', '累的程度']];
     const cell = (s, j, f) => f === 'e'
       ? `<select class="inp eff" data-j="${j}" data-f="e"><option value="">依 RPE</option>${EFFORT.map(([v, l]) => `<option value="${v}" ${+s.e === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`
       : `<input class="inp num" inputmode="decimal" data-j="${j}" data-f="${f}" value="${has(s[f]) ? s[f] : ''}" placeholder="${ls[j] && has(ls[j][f]) ? ls[j][f] : ls.length && has(ls[ls.length - 1][f]) ? ls[ls.length - 1][f] : ''}">`;
@@ -789,13 +871,14 @@
       <div class="ex-h">${figBtn(e.name)}<div class="grow"><b>${esc(e.name)}</b><span class="muted sm">${esc(e.cat || '')}・${kindLabel(k, e.cat)}</span></div>
         <div class="ex-tools">${i > 0 ? `<button type="button" data-up="${i}" aria-label="上移">${icon('back', 'rot90')}</button>` : ''}<button type="button" data-delex="${i}" aria-label="移除">${icon('trash')}</button></div></div>
       ${lp ? `<div class="ex-last"><span>上次 ${W.fmtDate(lp.w.date, 'short')}：${ls.map((s) => setStr(s, k)).join('、')}${k !== 'c' && n(lp.e.min) ? `・共 ${num(lp.e.min)} 分` : ''}</span><button type="button" data-fill="${i}">照上次</button></div>` : ''}
+      ${lp && !D.id ? `<div class="ex-goal" data-goal="${i}" hidden></div>` : ''}
       <table class="set-tbl"><thead><tr><th>組</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th></th></tr></thead><tbody>
       ${e.sets.map((s, j) => `<tr><td class="si">${j + 1}</td>${cols.map(([f]) => `<td>${cell(s, j, f)}</td>`).join('')}
         <td><button type="button" class="x" data-delset="${i}:${j}">${icon('close')}</button></td></tr>`).join('')}
       </tbody></table>
       ${k === 'c' ? `<p class="muted sm eff-hint">${noDist(e) ? '依「累的程度」估算熱量（沒選就用整體 RPE）' : /自行車/.test(e.name) ? '有填 km 會用平均時速計算，沒填就依「累的程度」' : /登山|健行/.test(e.name) ? 'km 和坡度都填會用速度公式，否則依「累的程度」' : EN.MACHINE[e.name] && e.name !== '跑步機' ? '依「累的程度」和你的心肺能力估算（沒選就用整體 RPE）' : '有填距離（和坡度）會用速度公式，最準。沒填就依「累的程度」'}：${EFFORT.map(([, l, d]) => `<b>${l}</b> ${d}`).join('・')}。</p>` : ''}
       ${k !== 'c' ? `<label class="ex-min"><span>時間</span><input class="inp num" inputmode="decimal" data-em="${i}" value="${has(e.min) ? e.min : ''}" placeholder="–"><span>分鐘</span><em class="muted sm" data-est="${i}"></em></label>` : ''}
-      <div class="ex-f"><button type="button" class="btn ghost sm" data-addset="${i}">${icon('plus')}加一組</button>
+      <div class="ex-f"><button type="button" class="btn ghost sm" data-addset="${i}">${icon('plus')}加一組</button>${k !== 'c' ? W.Rest.button() : ''}
         <input class="inp sm grow" data-en="${i}" value="${esc(e.note || '')}" placeholder="備註：座椅高度、握法…"></div>
     </div>`;
   }
@@ -803,27 +886,33 @@
   function pickExercise(onPick) {
     const recent = [];
     workouts().slice().reverse().forEach((w) => (w.exercises || []).forEach((e) => { if (!recent.includes(e.name)) recent.push(e.name); }));
-    let cat = '', q = '';
+    // 做過的動作依最近日期排前面；一打開先停在這次最後加的部位，沒有就用上次看的部位
+    const rank = (name) => { const i = recent.indexOf(name); return i < 0 ? Infinity : i; };
+    const lastEx = D && D.exercises[D.exercises.length - 1];
+    let cat = [lastEx && (lastEx.cat || exInfo(lastEx.name).c), LS.get('wo.pickCat', '')].find((c) => CATS.includes(c)) || CATS[0], q = '';
     sheet(`<div class="sheet-body picker">
         <h3>新增動作</h3>
         <div class="search">${icon('search')}<input id="pq" placeholder="搜尋或輸入新動作名稱" autocomplete="off"></div>
-        <div class="chips" id="pcat"><button class="chip sm on" data-c="">全部</button>${CATS.map((c) => `<button class="chip sm" data-c="${c}">${c}</button>`).join('')}</div>
+        <div class="chips" id="pcat">${CATS.map((c) => `<button class="chip sm ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
         <div class="pick-list" id="plist"></div>
       </div>`, (w, close) => {
       const list = $('#plist', w);
       const draw = () => {
         const ql = q.trim().toLowerCase();
         const custom = recent.filter((r) => !LIB.some((e) => e.n === r)).map(exInfo);
-        let items = LIB.concat(custom).filter((e) => (!cat || e.c === cat) && (!ql || (e.n + ' ' + (e.a || '')).toLowerCase().includes(ql)));
-        const rec = !ql && !cat ? recent.slice(0, 8).map(exInfo) : [];
-        if (rec.length) items = items.filter((e) => !rec.some((r) => r.n === e.n));
+        // 沒打字：只列目前部位；有打字：找全部部位，目前部位的排前面
+        const items = LIB.concat(custom).filter((e) => (ql ? (e.n + ' ' + (e.a || '')).toLowerCase().includes(ql) : e.c === cat))
+          .map((e, i) => ({ e, i, r: rank(e.n), o: e.c === cat ? 0 : 1 }))
+          .sort((a, b) => a.o - b.o || (a.r === b.r ? 0 : a.r - b.r) || a.i - b.i).map((x) => x.e);
+        const done = ql ? [] : items.filter((e) => rank(e.n) < Infinity);
+        const rest = items.slice(done.length);
         const exact = LIB.concat(custom).some((e) => e.n === q.trim());
         const newBox = q.trim() && !exact ? `<div class="pick-new"><b>新增自訂動作「${esc(q.trim())}」</b>
             <div class="seg sm" id="pkind">${Object.entries(KIND_LABEL).map(([kk, l], i) => `<button class="${i === 0 ? 'on' : ''}" data-k="${kk}">${l}</button>`).join('')}</div>
-            <button class="btn primary sm" id="pnew">新增${cat ? '到「' + cat + '」' : ''}</button></div>` : '';
+            <button class="btn primary sm" id="pnew">新增到「${cat}」</button></div>` : '';
         // 有找到現成動作時，自訂新增放到最後，避免重複建立同一台機器
         list.innerHTML = (items.length ? '' : newBox) +
-          (rec.length ? `<h4>最近做過</h4>${rec.map(item).join('')}<h4>全部動作</h4>` : '') + items.map(item).join('') + (items.length ? newBox : '');
+          (done.length ? `<h4>最近做過</h4>${done.map(item).join('')}${rest.length ? '<h4>其他動作</h4>' : ''}` : '') + rest.map(item).join('') + (items.length ? newBox : '');
         $$('[data-n]', list).forEach((b) => (b.onclick = (ev) => {
           const info = exInfo(b.dataset.n);
           // 點左邊小圖 → 先看動作示意，再決定要不要選
@@ -833,16 +922,19 @@
         const pk = $('#pkind', list);
         if (pk) $$('button', pk).forEach((b) => (b.onclick = () => $$('button', pk).forEach((x) => x.classList.toggle('on', x === b))));
         const pn = $('#pnew', list);
-        if (pn) pn.onclick = () => { onPick({ n: q.trim(), c: cat || '其他', k: $('#pkind .on', list).dataset.k }); close(); };
+        if (pn) pn.onclick = () => { onPick({ n: q.trim(), c: cat, k: $('#pkind .on', list).dataset.k }); close(); };
       };
       const item = (e) => {
         const i = hasFig(e.n) ? FIG.info(e.n) : null;
+        const last = rank(e.n) < Infinity ? lastBrief(e.n, D && D.id) : null;
         return `<button class="pick${i ? ' has-fig' : ''}" data-n="${esc(e.n)}">${i ? `<span class="pick-fig">${FIG.svg(e.n)}</span>` : ''}
-          <span class="pick-t"><b>${esc(e.n)}${e.a ? ` <small>${esc(e.a.split('|')[0])}</small>` : ''}</b>${i ? `<em>${esc(i.m)}</em>` : ''}</span><span class="pick-k">${e.c}・${kindLabel(e.k, e.c)}</span></button>`;
+          <span class="pick-t"><b>${esc(e.n)}${e.a ? ` <small>${esc(e.a.split('|')[0])}</small>` : ''}</b>${i ? `<em>${esc(i.m)}</em>` : ''}</span>${last ? `<span class="pick-last"><b>上次 ${last.main}</b><small>${last.sub}</small></span>` : `<span class="pick-k">${e.c}・${kindLabel(e.k, e.c)}</span>`}</button>`;
       };
       $('#pq', w).oninput = (e) => { q = e.target.value; draw(); };
-      $$('#pcat .chip', w).forEach((b) => (b.onclick = () => { cat = b.dataset.c; $$('#pcat .chip', w).forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
+      $$('#pcat .chip', w).forEach((b) => (b.onclick = () => { cat = b.dataset.c; LS.set('wo.pickCat', cat); $$('#pcat .chip', w).forEach((x) => x.classList.toggle('on', x === b)); draw(); list.scrollTop = 0; }));
       draw();
+      const row = $('#pcat', w), on = $('.chip.on', row);
+      if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
     }, { tall: true });
   }
 
@@ -879,6 +971,7 @@
     if (!saved) return;
     W.put('workout', saved);
     LS.del(DKEY);
+    W.Rest.stop();
     D = null;
     toast(rec.isCoach ? '教練課已記錄' : '訓練已記錄', 'ok');
     location.replace('#/training/w/' + saved.id);

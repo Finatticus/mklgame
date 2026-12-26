@@ -119,10 +119,14 @@
       await wait(1200);
       return {
         items: [
-          { name: '雞腿便當（白飯）', amount: '1 份，飯約 1 碗', kcal: 780, protein: 38, carb: 92, fat: 28, fiber: 4 },
-          { name: '茶葉蛋', amount: '1 顆', kcal: 75, protein: 7, carb: 0.5, fat: 5, fiber: 0 },
+          { name: '雞腿便當（白飯）', g: 520, amount: '1 份，約 520g', kcal: 780, protein: 38, carb: 92, fat: 28, fiber: 4 },
+          { name: '茶葉蛋', g: 55, amount: '1 顆，約 55g', kcal: 75, protein: 7, carb: 0.5, fat: 5, fiber: 0 },
         ],
         notes: '示範模式：這是範例估算，不是真的 AI 結果。描述：' + (text || ''),
+        questions: [
+          { q: '便當吃了多少？', item: '雞腿便當（白飯）', portion: true, options: [{ label: '吃一半', factor: 0.5 }, { label: '全部吃完', factor: 1 }] },
+          { q: '雞皮有吃嗎？', item: '雞腿便當（白飯）', portion: false, options: [{ label: '連皮吃', factor: 1 }, { label: '去皮', factor: 0.9 }] },
+        ],
         advice: '・雞腿便當蛋白質夠，但白飯和炸雞腿皮讓熱量偏高\n・下次飯先撥掉三分之一、雞腿去皮，可以少約 200 大卡\n・吃完這餐今天大約還剩 900 大卡、蛋白質還差 60 克，晚餐以雞胸或魚配兩份青菜為主',
         model: 'demo',
       };

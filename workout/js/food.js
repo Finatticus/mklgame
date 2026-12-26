@@ -26,11 +26,23 @@
     return `<ul class="adv-list">${lines.map((l) => `<li>${esc(l.replace(/^[・•\-]\s*/, ''))}</li>`).join('')}</ul>`;
   }
   /** 把品項整理成一筆飲食紀錄（含合計） */
+  /** 份量文字裡的重量：「1 碗 (160g) ×1.5」→ 240；沒寫克數回傳 0 */
+  function textGrams(s) {
+    const m = String(s || '').match(/(\d+(?:\.\d+)?)\s*(?:g|公克|克|ml|毫升)(?![a-z])/i);
+    if (!m) return 0;
+    const tail = String(s).match(/(?:\s×\s*\d+(?:\.\d+)?)+$/);
+    return r1((tail ? tail[0].match(/\d+(?:\.\d+)?/g) : []).reduce((p, x) => p * +x, +m[1]));
+  }
+  const gramsOf = (it) => (+it.g > 0 ? +it.g : textGrams(it.amount));
+  const nutRound = (k, n) => (k === 'kcal' ? Math.round(n) : r1(n));
+  const gUnit = (it) => (/\d\s*(ml|毫升)/i.test(it.amount || '') ? 'ml' : 'g');
+
   function buildRecord(items, meta) {
     const rec = Object.assign({ id: '', note: '' }, meta, {
       items: items.map((i) => {
         const o = { name: (i.name || '').trim() || '未命名', amount: i.amount || '' };
         NUT.forEach(([k]) => (o[k] = r1(i[k])));
+        if (gramsOf(i)) o.g = gramsOf(i);
         if (i.src) o.src = i.src;
         return o;
       }),
@@ -397,7 +409,7 @@
       const day = q.d || W.today();
       D = { id: '', date: day, time: day === W.today() ? t : '', meal: q.meal || mealByTime(t), items: [], note: '' };
     }
-    D.aiNotes = ''; D.aiAdvice = '';
+    D.aiNotes = ''; D.aiAdvice = ''; D.aiAsks = [];
     // 匯入連結：#/food/new?import=<base64url JSON>，預先填好品項，按儲存才會寫入
     if (!id && q.import) {
       try {
@@ -446,7 +458,8 @@
           <div class="fi-h"><input class="inp fi-name" data-f="name" value="${esc(it.name)}" placeholder="品項名稱">
             ${it.src ? `<span class="pill ${it.src === 'AI' ? 'ok' : ''}">${it.src}</span>` : ''}
             <button type="button" class="x" data-del="${i}">${icon('close')}</button></div>
-          <input class="inp sm fi-amt" data-f="amount" value="${esc(it.amount || '')}" placeholder="份量，例如 1 碗、200g">
+          <div class="fi-row"><input class="inp sm fi-amt" data-f="amount" value="${esc(it.amount || '')}" placeholder="份量，例如 1 碗、200g">
+            <label class="fi-g"><input class="inp sm" inputmode="decimal" data-f="g" value="${gramsOf(it) || ''}" placeholder="克數" aria-label="重量"><em>${gUnit(it)}</em></label></div>
           <div class="fi-nut">${NUT.map(([k, l, u]) => `<label><span>${l}</span><input class="inp num" inputmode="decimal" data-f="${k}" value="${has(it[k]) ? it[k] : ''}" placeholder="0"><em>${u}</em></label>`).join('')}</div>
         </div>`).join('')
         : `<div class="card empty-mini">用上面三種方式加入這餐吃的東西</div>`;
@@ -454,7 +467,11 @@
     };
     draw();
     const showAiNote = () => {
-      $('#aiNote', v).innerHTML = (D.aiNotes ? `<div class="notice">${icon('sparkle')}<div><b>AI 估算說明</b><br>${esc(D.aiNotes)}<br><span class="muted sm">數值為估計，可直接修改。</span></div></div>` : '') +
+      // 品項被刪掉或改名後，對應的問題就不用再問
+      D.aiAsks = D.aiAsks.filter((a) => D.items.includes(a.it));
+      const asks = D.aiAsks.map((a, i) => `<div class="ai-ask"><p>${esc(a.q)}<span class="muted sm">${esc(a.it.name)}</span></p>
+          <div class="chips wrap">${a.options.map((o, j) => `<button type="button" class="chip sm ${a.sel === j ? 'on' : ''}" data-ask="${i}" data-opt="${j}">${esc(o.label)}</button>`).join('')}</div></div>`).join('');
+      $('#aiNote', v).innerHTML = (asks ? `<div class="card ai-asks"><b>${icon('sparkle')}確認一下會更準</b>${asks}</div>` : '') + (D.aiNotes ? `<div class="notice">${icon('sparkle')}<div><b>AI 估算說明</b><br>${esc(D.aiNotes)}<br><span class="muted sm">數值為估計，可直接修改。</span></div></div>` : '') +
         (D.aiAdvice ? `<div class="notice ok ai-advice">${icon('target')}<div><b>減脂建議</b>${adviceHtml(D.aiAdvice)}<span class="muted sm">已一併寫進下方備註，會跟著這筆紀錄存起來。</span></div></div>` : '');
     };
     const noteBox = $('textarea[data-k=note]', v);
@@ -462,12 +479,65 @@
     fitNote();
     noteBox.addEventListener('input', fitNote);
     showAiNote();
+    /* 改克數時營養素等比例換算。gb 是這次開始改之前的數值，每次都從它算，打字途中的 2、20、200 不會累積誤差 */
+    let gb = null;
+    const scaleTo = (it, n) => {
+      // 問「吃多少」的題目以輸入的克數為準；去皮、肥瘦這類保留，並跟著新重量換算
+      const had = D.aiAsks.length;
+      // 選過「沒喝」（0 克）又填回克數：改用 AI 原本的估計當比例
+      const pq = D.aiAsks.find((a) => a.it === it && a.portion && a.base.g > 0);
+      if (!(gb.g > 0) && pq) gb = Object.assign({}, pq.base, { it });
+      D.aiAsks = D.aiAsks.filter((a) => a.it !== it || !a.portion);
+      const mine = D.aiAsks.filter((a) => a.it === it && a.base.g > 0);
+      if (mine.length) {
+        mine.forEach((a) => {
+          const f = n / a.base.g;
+          NUT.forEach(([k]) => (a.base[k] = (+a.base[k] || 0) * f));
+          a.base.g = n; a.base.amount = n + gUnit(it);
+        });
+        applyAsks(it);
+      } else {
+        if (gb.g > 0) NUT.forEach(([k]) => { if (has(gb[k])) it[k] = nutRound(k, gb[k] * n / gb.g); });
+        it.g = n; it.amount = n + gUnit(it);
+      }
+      if (D.aiAsks.length !== had) showAiNote();
+    };
+    const refreshCard = (card, it, except) => $$('[data-f]', card).forEach((x) => {
+      if (x === except) return;
+      const k = x.dataset.f;
+      x.value = k === 'g' ? gramsOf(it) || '' : has(it[k]) ? it[k] : '';
+    });
+    box.addEventListener('focusout', (e) => {
+      const t = e.target;
+      if (t.dataset.f === 'g') t.value = gramsOf(D.items[+t.closest('[data-i]').dataset.i] || {}) || '';
+      gb = null;
+    });
     v.addEventListener('input', (e) => {
       const t = e.target;
       if (t.dataset.k) D[t.dataset.k] = t.value;
+      if (t.dataset.f === 'g' || t.dataset.f === 'amount') {
+        const card = t.closest('[data-i]'), it = D.items[+card.dataset.i];
+        if (!gb || gb.it !== it) gb = Object.assign({}, it, { it, g: gramsOf(it) });
+        if (t.dataset.f === 'g') {
+          // 清空時先回到原本的重量，等輸入新數字
+          const n = parseFloat(t.value);
+          if (n > 0) scaleTo(it, r1(n)); else if (gb.g > 0) scaleTo(it, gb.g);
+        } else {
+          if (D.aiAsks.some((a) => a.it === it)) { D.aiAsks = D.aiAsks.filter((a) => a.it !== it); showAiNote(); }
+          const n = textGrams(t.value);
+          if (n > 0 && n !== gramsOf(it)) scaleTo(it, n);
+          it.amount = t.value;
+        }
+        refreshCard(card, it, t);
+        drawTot();
+        return;
+      }
       if (t.dataset.f) {
         const it = D.items[+t.closest('[data-i]').dataset.i];
-        it[t.dataset.f] = ['name', 'amount'].includes(t.dataset.f) ? t.value : t.value === '' ? '' : +t.value;
+        gb = null;
+        it[t.dataset.f] = t.dataset.f === 'name' ? t.value : t.value === '' ? '' : +t.value;
+        // 手動改過的品項以使用者為準，不再讓問題的選項蓋掉
+        if (D.aiAsks.some((a) => a.it === it)) { D.aiAsks = D.aiAsks.filter((a) => a.it !== it); showAiNote(); }
         drawTot();
       }
     });
@@ -475,11 +545,35 @@
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.meal) { D.meal = b.dataset.meal; $$('#mealChips .chip', v).forEach((x) => x.classList.toggle('on', x === b)); }
-      if (b.dataset.del != null) { D.items.splice(+b.dataset.del, 1); draw(); }
+      if (b.dataset.del != null) { D.items.splice(+b.dataset.del, 1); draw(); showAiNote(); }
+      if (b.dataset.ask != null) {
+        const a = D.aiAsks[+b.dataset.ask];
+        a.sel = +b.dataset.opt;
+        applyAsks(a.it);
+        draw(); showAiNote();
+      }
     });
     $('#addManual', v).onclick = () => { D.items.push({ name: '', amount: '', kcal: '', protein: '', carb: '', fat: '', fiber: '', src: '' }); draw(); const ins = $$('.fi-name', v); ins[ins.length - 1].focus(); };
+    /** 依選項的倍數重算品項：都從 AI 原本的估計值算，來回點不會越乘越多 */
+    const applyAsks = (it) => {
+      const mine = D.aiAsks.filter((a) => a.it === it);
+      const f = mine.reduce((p, a) => p * a.options[a.sel].factor, 1);
+      const { base } = mine[0];
+      NUT.forEach(([k]) => (it[k] = nutRound(k, (+base[k] || 0) * f)));
+      // 「吃一半」這類會改變重量，克數要一起變；去皮、肥瘦只改營養素
+      const pf = mine.filter((a) => a.portion).reduce((p, a) => p * a.options[a.sel].factor, 1);
+      const said = mine.map((a) => a.options[a.sel]).filter((o) => o.factor !== 1).map((o) => o.label);
+      it.g = r1(base.g * pf);
+      it.amount = (pf !== 1 && base.g ? it.g + gUnit(base) : base.amount) + (said.length ? `（${said.join('、')}）` : '');
+    };
     const onAi = (res) => {
-      res.items.forEach((it) => D.items.push(Object.assign({}, it, { src: 'AI' })));
+      const added = res.items.map((it) => Object.assign({}, it, { src: 'AI' }));
+      D.items.push(...added);
+      (res.questions || []).forEach((q) => {
+        const it = added.find((x) => x.name === q.item);
+        const sel = (q.options || []).findIndex((o) => o.factor === 1);
+        if (it && sel >= 0) D.aiAsks.push({ q: q.q, it, portion: !!q.portion, options: q.options, sel, base: Object.assign({}, it, { g: gramsOf(it) }) });
+      });
       D.aiNotes = res.notes || '';
       if (res.advice) {
         // 備註裡只保留最新一次的 AI 建議（同一餐再估一次時換掉舊的）
@@ -562,6 +656,7 @@
           $('.fp-add', row).onclick = () => {
             const it = { name: f.name, amount: mult === 1 ? f.amount : `${f.amount} ×${mult}`, src: f.cat === '常吃' ? '' : '資料庫' };
             NUT.forEach(([k]) => (it[k] = r1((f[k] || 0) * mult)));
+            if (gramsOf(f)) it.g = r1(gramsOf(f) * mult);
             onPick(it);
             close();
           };
@@ -602,7 +697,9 @@
         </div>
         <label class="field"><span>補充說明（選填，越具體越準）</span>
           <textarea id="aiText" rows="2" class="inp" placeholder="例如：飯只吃一半、雞腿去皮、飲料半糖。沒照片也可以直接打字描述"></textarea></label>
-        <p class="muted sm">可以拍整個便當、自助餐盤，或包裝背面的營養標示（會直接讀標示數字）。最多 4 張。</p>
+        <label class="field"><span>整份重量（選填，有秤最準）</span>
+          <input id="aiGrams" class="inp" type="text" inputmode="numeric" placeholder="食物總共幾克，要扣掉盒子或碗"></label>
+        <p class="muted sm">AI 最容易看錯的是份量，填重量幫助最大。飯或肉被蓋住時，多拍一張側面；包裝食品直接拍營養標示。最多 4 張。</p>
         <div class="btn-row"><button class="btn primary" id="aiGo">${icon('sparkle')}開始估算</button></div>
       </div>`, (w, close) => {
       if (preset) $('#aiText', w).value = preset;
@@ -615,7 +712,7 @@
         const files = [...e.target.files].slice(0, 4 - photos.length);
         e.target.value = '';
         for (const f of files) {
-          try { photos.push(await W.compressImage(f, 1024, 0.8)); } catch (err) { toast('這張照片讀不到', 'err'); }
+          try { photos.push(await W.compressImage(f, 1568, 0.8)); } catch (err) { toast('這張照片讀不到', 'err'); }
         }
         drawShots();
       };
@@ -625,7 +722,11 @@
         const text = $('#aiText', w).value.trim();
         if (!text && !photos.length) { toast('請拍照或輸入描述', 'err'); return; }
         const images = photos.map((p) => ({ data: p.data, mimeType: p.mimeType }));
-        const res = await act('AI 估算中…', () => call('food.estimate', { text, images, image: images[0] || null, ctx: foodCtx() }));
+        const gt = $('#aiGrams', w).value.trim(), grams = Math.round(parseFloat(gt)) || 0;
+        if (gt && !(grams > 0 && grams < 5000)) { toast('重量請填 1–4999 克', 'err'); return; }
+        // 重量併進描述，後端不用另外處理
+        const desc = [text, grams ? `整份總重量：${grams} g（秤出來的，不含容器）` : ''].filter(Boolean).join('\n');
+        const res = await act('AI 估算中…', () => call('food.estimate', { text: desc, images, image: images[0] || null, ctx: foodCtx() }));
         if (!res) return;
         if (!res.items || !res.items.length) { toast('AI 沒有辨識出食物，請補充描述', 'err'); return; }
         close();
