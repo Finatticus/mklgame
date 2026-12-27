@@ -155,7 +155,7 @@
           <div class="fe-k"><b>${Math.round(f.kcal || 0)}</b><small>kcal</small></div></a>`).join('')}</div>`;
     }).join('') + (emptyMeals.length ? `<div class="meal-adds">${emptyMeals.map((m) => `<a href="#/food/new?d=${day}&meal=${encodeURIComponent(m)}">${icon('plus')}${m}</a>`).join('')}</div>` : '');
 
-    return W.pageHead('飲食', '每日營養', { right: `<a class="icon-btn solid" href="#/food/new?d=${day}" aria-label="新增">${icon('plus')}</a>` }) + `
+    return W.pageHead('飲食', '每日營養', { right: `<button type="button" class="icon-btn" id="rtBtn" aria-label="每日固定">${icon('tasks')}</button><a class="icon-btn solid" href="#/food/new?d=${day}" aria-label="新增">${icon('plus')}</a>` }) + `
       <div class="datebar">
         <a href="#/food?d=${W.addDays(day, -1)}" class="db-arrow">${icon('back')}</a>
         <label class="db-mid"><b>${W.fmtDate(day, 'mdw')}</b><span>${W.relDay(day)}</span><input type="date" id="dayPick" value="${day}" max="${W.today()}"></label>
@@ -361,6 +361,7 @@
   }
 
   viewFood.mount = (v) => {
+    $('#rtBtn', v).onclick = () => W.Routine.open(W.query().d);
     $('#dayPick', v).onchange = (e) => { if (e.target.value) location.hash = '#/food?d=' + e.target.value; };
     $('#goalBtn', v).onclick = editGoals;
   };
