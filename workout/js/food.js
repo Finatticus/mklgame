@@ -122,6 +122,7 @@
     const entries = dayEntries(day);
     const exBurn = Math.round(exExtra(day));
     const remain = tg.kcal - tot.kcal;
+    const proLeft = Math.round(tg.protein) - Math.round(tot.protein);
     const pct = Math.min(tot.kcal / tg.kcal, 1.2);
     const ring = (() => {
       const r = 52, c = 2 * Math.PI * r;
@@ -164,7 +165,8 @@
       <div class="card nut tone-food">
         <div class="nut-top">${ring}
           <div class="nut-side"><div><span>目標</span><b>${tg.kcal.toLocaleString()}</b></div><div><span>已攝取</span><b>${Math.round(tot.kcal).toLocaleString()}</b></div>
-            ${exBurn ? `<div><span>運動消耗（淨）</span><b class="good">+${exBurn}</b></div>` : ''}</div>
+            <div><span>運動消耗（淨）</span><b class="${exBurn ? 'good' : ''}">${exBurn ? '+' + exBurn : 0}</b></div>
+            <div><span>蛋白質${proLeft > 0 ? '還差' : ''}</span>${proLeft > 0 ? `<b>${proLeft}<small>g</small></b>` : '<b class="good">達標</b>'}</div></div>
         </div>
         ${bar('protein', '蛋白質', 'g')}${bar('carb', '碳水', 'g')}${bar('fat', '脂肪', 'g')}${bar('fiber', '膳食纖維', 'g')}
         <button class="link-btn" id="goalBtn">${icon('target')}調整目標${tg.custom ? '' : '（目前依 InBody 建議）'}</button>
