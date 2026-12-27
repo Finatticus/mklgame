@@ -106,6 +106,8 @@ window.W = (function () {
     body: '<circle cx="12" cy="4.8" r="2.2"/><path d="M7 9h10M12 9v6m0 0-3 6m3-6 3 6M7 9l-1.5 5M17 9l1.5 5"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     minus: '<path d="M5 12h14"/>',
+    bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/>',
+    bellOff: '<path d="M8.2 4.4A6 6 0 0 1 18 9c0 2.6.5 4.3 1 5.4M16.5 16h-13S6 15 6 9c0-.6.1-1.200.3-1.7M10 20a2.2 2.2 0 0 0 4 0M3 3l18 18"/>',
     dumbbell: '<path d="M3 10v4M6 7.5v9M18 7.5v9M21 10v4M6 12h12"/>',
     user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.2 7.5-5.2s6.3 1.6 7.5 5.2"/>',
     chevron: '<path d="m9 6 6 6-6 6"/>',
