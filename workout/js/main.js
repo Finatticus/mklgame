@@ -106,7 +106,7 @@
       <div class="card list-card">
         <button class="act" id="logoutBtn"><span class="act-ic">${icon('logout')}</span><div><b>登出</b></div></button>
       </div>
-      <p class="muted sm center">Workout v${esc(window.APP_CONFIG.VERSION)}</p>
+      <p class="center"><button type="button" class="link-btn" id="verBtn">${icon('refresh')}Workout v${esc(window.APP_CONFIG.VERSION)}・檢查更新</button></p>
       <div class="foot-space"></div>`;
   }
   /* ---------------- 推播提醒 ---------------- */
@@ -197,6 +197,7 @@
       if (await act('同步中…', () => W.sync().then(() => true))) { toast('已同步', 'ok'); W.render.keepScroll = true; W.render(); }
     };
     $('#csvBtn', v).onclick = exportCsv;
+    $('#verBtn', v).onclick = () => checkUpdate(true);
     $('#stSave', v).onclick = async () => {
       const tv = $('#stTarget', v).value.trim();
       if (await W.saveSettings({ targetWeight: tv === '' ? '' : +tv, gym: $('#stGym', v).value.trim() })) toast('已儲存', 'ok');
@@ -281,6 +282,36 @@
     // 雙擊放大由 CSS touch-action: manipulation 處理（不會吃掉快速連點）
   }
 
+  /* ---------------- 自動更新 ----------------
+   * iPhone 從背景切回來不會重新載入，所以開啟和切回來時都看一下線上版本；
+   * 有新版就在不打斷使用者的時候重新載入（填表、視窗開著、還有資料沒上傳時先等）。 */
+  const TRIED = 'wo.updTried';
+  let newVer = '', lastCheck = 0;
+  const canReload = () => /^#\/(home|food|balance|weight|inbody|training|coach|review|kb|me)(\?|$)/.test(location.hash)
+    && !$('.sheet-wrap') && !document.body.classList.contains('chat-open') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')
+    && !(W.S.session && W.LS.get('wo.queue.' + W.S.session.account, []).length);
+  function applyUpdate(force) {
+    if (!newVer || (!force && !canReload())) return;
+    try {
+      // 同一版只自動重載一次，避免線上檔案還沒同步完時一直重載
+      if (!force && sessionStorage.getItem(TRIED) === newVer) return;
+      sessionStorage.setItem(TRIED, newVer);
+    } catch (e) { if (!force) return; }
+    location.reload();
+  }
+  async function checkUpdate(manual) {
+    if (!manual && Date.now() - lastCheck < 30000) return applyUpdate();
+    lastCheck = Date.now();
+    try {
+      const res = await fetch('js/config.js?t=' + Date.now(), { cache: 'no-store' });
+      const m = res.ok && (await res.text()).match(/VERSION:\s*'([\d.]+)'/);
+      if (!m) throw new Error('version');
+      newVer = m[1] !== window.APP_CONFIG.VERSION ? m[1] : '';
+      if (manual && !newVer) toast('已經是最新版', 'ok');
+      applyUpdate(manual);
+    } catch (e) { if (manual) toast('現在連不上，等一下再試', 'err'); }
+  }
+
   function boot() {
     lockZoom();
     $('#tabAdd').onclick = (e) => { e.preventDefault(); openAddSheet(); };
@@ -288,6 +319,9 @@
     W.render();
     W.updateBanner();
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    window.addEventListener('hashchange', () => setTimeout(applyUpdate, 400));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkUpdate, 1200); });
+    setTimeout(checkUpdate, 2500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
