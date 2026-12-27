@@ -230,11 +230,19 @@
       ffm: body.ffm, pbf: body.pbf, vo2max: vmax,
     };
   }
-  function setStr(s, k) {
+  /* 重量一律存公斤（s.w），熱量、訓練量、歷史比較都用它；用磅填的那組另外記 s.lb，顯示時照原本的磅數 */
+  const KG_LB = 0.45359237;
+  const lbToKg = (v) => Math.round(v * KG_LB * 100) / 100;
+  const kgToLb = (v) => Math.round((v / KG_LB) * 10) / 10;
+  const wKg = (s) => (!has(s.w) ? '' : has(s.lb) ? Math.round(s.w * 10) / 10 : s.w);
+  const wLb = (s) => (!has(s.w) ? '' : has(s.lb) ? s.lb : kgToLb(n(s.w)));
+  /** brief：只寫原本填的單位（同一畫面已經看得到換算時用） */
+  function setStr(s, k, brief) {
+    const wt = has(s.lb) && n(s.w) ? `${num(s.lb)}lb${brief ? '' : `（${wKg(s)}kg）`}` : `${num(s.w)}kg`;
     if (k === 't') return `${n(s.t)} 秒`;
     if (k === 'c') return [n(s.m) ? `${n(s.m)} 分` : '', n(s.d) ? `${n(s.d)} km` : '', n(s.g) ? `坡度 ${n(s.g)}%` : '', n(s.e) && EFFORT[n(s.e) - 1] ? EFFORT[n(s.e) - 1][1] : ''].filter(Boolean).join('・') || '–';
-    if (k === 'b') return n(s.w) ? `+${num(s.w)}kg × ${n(s.r)}` : `${n(s.r)} 下`;
-    return `${num(s.w)}kg × ${n(s.r)}`;
+    if (k === 'b') return n(s.w) ? `+${wt} × ${n(s.r)}` : `${n(s.r)} 下`;
+    return `${wt} × ${n(s.r)}`;
   }
   /** 一次訓練中某動作的代表成績（用於比較/圖表） */
   function exScore(e, k) {
@@ -273,7 +281,8 @@
     const spec = EN.exSpec(e.name, e.cat, k), assist = spec[5] === 'a';
     const top = (assist ? Math.min : Math.max)(...loaded.map((s) => n(s.w)));
     const reps = Math.max(...loaded.filter((s) => n(s.w) === top).map((s) => n(s.r)));
-    return { main: `${assist ? '輔助 ' : k === 'b' ? '+' : ''}${num(top)} kg`, sub: `${reps ? `${reps} ${spec[0] === 'step' ? '步' : '下'}・` : ''}${day}` };
+    const tl = loaded.find((s) => n(s.w) === top).lb;
+    return { main: `${assist ? '輔助 ' : k === 'b' ? '+' : ''}${has(tl) ? `${num(tl)} 磅` : `${num(top)} kg`}`, sub: `${has(tl) ? `${Math.round(top * 10) / 10} kg・` : ''}${reps ? `${reps} ${spec[0] === 'step' ? '步' : '下'}・` : ''}${day}` };
   }
   /** 欄位標題：重量、次數該怎麼填（熱量就是照這個算） */
   function colLabels(e, k) {
@@ -306,7 +315,9 @@
     const u = k === 't' ? '秒' : spec[0] === 'step' ? '步' : '下';
     // 標準次數：多關節動作 10、單關節和核心 12、自體重量 15；計時 60 秒
     const full = k === 't' ? 60 : spec[0] === 'step' ? 40 : !loaded ? 15 : ['curl', 'tri', 'legext', 'core'].includes(spec[0]) ? 12 : 10;
-    const load = !loaded ? '' : assist ? `輔助 ${num(top)} kg ` : k === 'b' ? `加重 ${num(top)} kg ` : `${num(top)} kg `;
+    // 上次用磅填的（器材標磅），目標和加重幅度也用磅
+    const tl = loaded ? sets.find((s) => n(s.w) === top).lb : '', isLb = has(tl), U = isLb ? '磅' : 'kg', T = isLb ? n(tl) : top;
+    const load = !loaded ? '' : `${assist ? '輔助 ' : k === 'b' ? '加重 ' : ''}${num(T)} ${U} `;
     const reach = (goal, hint) => ({
       text: `${load}${cnt} 組，每組 ${goal} ${u}`, hint,
       met: (ss) => ss.filter((s) => n(s[f]) >= goal && (!loaded || (assist ? has(s.w) && n(s.w) <= top : n(s.w) >= top))).length >= cnt,
@@ -315,10 +326,10 @@
     // 只做一組時，要明顯超過標準才直接加重
     if (lo >= full && (vals.length > 1 || lo >= full * 1.5)) {
       if (!loaded) return { text: k === 't' ? '換難一點的版本' : '換難一點的版本，或加一點重量', hint: `上次每組都有 ${full} ${u}以上`, met: () => false };
-      const [a, b] = top < 10 ? [1, 2] : top < 20 ? [1, 2.5] : top < 60 ? [2.5, 5] : [5, 10];
+      const [a, b] = isLb ? (top < 20 ? [2.5, 5] : top < 60 ? [5, 10] : [10, 20]) : top < 10 ? [1, 2] : top < 20 ? [1, 2.5] : top < 60 ? [2.5, 5] : [5, 10];
       const goal = full - 4;
-      const to = assist ? (top > b ? `輔助減到 ${num(top - b)}–${num(top - a)} kg` : '試試不用輔助') : `${k === 'b' ? '加重到' : '加到'} ${num(top + a)}–${num(top + b)} kg`;
-      return { text: `${to}，2 組各 ${goal} 下以上`, hint: `上次${assist ? '輔助' : ''} ${num(top)} kg ${vals.length > 1 ? `每組都有 ${full} 下以上` : `做了 ${lo} 下`}，可以${assist ? '減少輔助' : '加重'}了`,
+      const to = assist ? (T > b ? `輔助減到 ${num(T - b)}–${num(T - a)} ${U}` : '試試不用輔助') : `${k === 'b' ? '加重到' : '加到'} ${num(T + a)}–${num(T + b)} ${U}`;
+      return { text: `${to}，2 組各 ${goal} 下以上`, hint: `上次${assist ? '輔助' : ''} ${num(T)} ${U} ${vals.length > 1 ? `每組都有 ${full} 下以上` : `做了 ${lo} 下`}，可以${assist ? '減少輔助' : '加重'}了`,
         met: (ss) => ss.filter((s) => n(s.r) >= goal && (assist ? has(s.w) && n(s.w) < top : n(s.w) > top)).length >= 2 };
     }
     const goal = Math.min(full, vals.length === 1 ? lo : lo === hi ? lo + (k === 't' ? 5 : 1) : hi);
@@ -776,7 +787,15 @@
       if (t.dataset.f) {
         const ex = D.exercises[+t.closest('[data-i]').dataset.i];
         const set = ex.sets[+t.dataset.j];
-        set[t.dataset.f] = t.value === '' ? '' : +t.value;
+        const val = t.value === '' ? '' : +t.value;
+        // 公斤和磅填哪個都行，另一格自動換算；清空其中一格就兩格都清空
+        if (t.dataset.f === 'lb') {
+          if (val === '' || isNaN(val)) { set.w = ''; delete set.lb; } else { set.lb = val; set.w = lbToKg(val); }
+          $('[data-f=w]', t.closest('tr')).value = wKg(set);
+        } else if (t.dataset.f === 'w') {
+          set.w = val; delete set.lb;
+          $('[data-f=lb]', t.closest('tr')).value = isNaN(val) ? '' : wLb(set);
+        } else set[t.dataset.f] = val;
       }
       if (t.dataset.em != null) D.exercises[+t.dataset.em].min = t.value === '' ? '' : +t.value;
       if (t.dataset.f || t.dataset.em != null) drawTime();
@@ -863,14 +882,15 @@
     const lp = lastPerf(e.name, D.id);
     const ls = lp ? lp.e.sets : [];
     const [wl, rl] = colLabels(e, k);
-    const cols = k === 'w' || k === 'b' ? [['w', wl], ['r', rl]] : k === 't' ? [['t', '秒']] : noDist(e) ? [['m', '分鐘'], ['e', '累的程度']] : /自行車/.test(e.name) ? [['m', '分鐘'], ['d', 'km'], ['e', '累的程度']] : [['m', '分鐘'], ['d', 'km'], ['g', '坡度%'], ['e', '累的程度']];
+    const cols = k === 'w' || k === 'b' ? [['w', wl], ['lb', k === 'b' ? '+磅' : '磅'], ['r', rl]] : k === 't' ? [['t', '秒']] : noDist(e) ? [['m', '分鐘'], ['e', '累的程度']] : /自行車/.test(e.name) ? [['m', '分鐘'], ['d', 'km'], ['e', '累的程度']] : [['m', '分鐘'], ['d', 'km'], ['g', '坡度%'], ['e', '累的程度']];
+    const val = (s, f) => (f === 'w' ? wKg(s) : f === 'lb' ? wLb(s) : s[f]);
     const cell = (s, j, f) => f === 'e'
       ? `<select class="inp eff" data-j="${j}" data-f="e"><option value="">依 RPE</option>${EFFORT.map(([v, l]) => `<option value="${v}" ${+s.e === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`
-      : `<input class="inp num" inputmode="decimal" data-j="${j}" data-f="${f}" value="${has(s[f]) ? s[f] : ''}" placeholder="${ls[j] && has(ls[j][f]) ? ls[j][f] : ls.length && has(ls[ls.length - 1][f]) ? ls[ls.length - 1][f] : ''}">`;
+      : `<input class="inp num" inputmode="decimal" data-j="${j}" data-f="${f}" value="${has(val(s, f)) ? val(s, f) : ''}" placeholder="${ls[j] && has(val(ls[j], f)) ? val(ls[j], f) : ls.length && has(val(ls[ls.length - 1], f)) ? val(ls[ls.length - 1], f) : ''}">`;
     return `<div class="card ex-card${k === 'c' ? ' cardio' : ''}" data-i="${i}">
       <div class="ex-h">${figBtn(e.name)}<div class="grow"><b>${esc(e.name)}</b><span class="muted sm">${esc(e.cat || '')}・${kindLabel(k, e.cat)}</span></div>
         <div class="ex-tools">${i > 0 ? `<button type="button" data-up="${i}" aria-label="上移">${icon('back', 'rot90')}</button>` : ''}<button type="button" data-delex="${i}" aria-label="移除">${icon('trash')}</button></div></div>
-      ${lp ? `<div class="ex-last"><span>上次 ${W.fmtDate(lp.w.date, 'short')}：${ls.map((s) => setStr(s, k)).join('、')}${k !== 'c' && n(lp.e.min) ? `・共 ${num(lp.e.min)} 分` : ''}</span><button type="button" data-fill="${i}">照上次</button></div>` : ''}
+      ${lp ? `<div class="ex-last"><span>上次 ${W.fmtDate(lp.w.date, 'short')}：${ls.map((s) => setStr(s, k, true)).join('、')}${k !== 'c' && n(lp.e.min) ? `・共 ${num(lp.e.min)} 分` : ''}</span><button type="button" data-fill="${i}">照上次</button></div>` : ''}
       ${lp && !D.id ? `<div class="ex-goal" data-goal="${i}" hidden></div>` : ''}
       <table class="set-tbl"><thead><tr><th>組</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th></th></tr></thead><tbody>
       ${e.sets.map((s, j) => `<tr><td class="si">${j + 1}</td>${cols.map(([f]) => `<td>${cell(s, j, f)}</td>`).join('')}

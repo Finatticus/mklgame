@@ -165,7 +165,7 @@
             <div><span>消耗</span><b>${r.kcal.toLocaleString()}<small>kcal</small></b><em>估算</em></div>
           </div>
           ${parts.length ? `<div class="sub-h">部位組數</div>${C.hbars(parts.map(([c, n]) => ({ label: c, value: n, text: `${n}<small>組</small>` })))}` : ''}
-          ${bestList.length ? `<div class="sub-h">本週最佳組</div><div class="rv-best">${bestList.map(([n, b]) => `<div><span>${esc(n)}${r.prs.includes(n) ? ' 🏆' : ''}</span><b>${num(b.s.w)}kg × ${b.s.r}</b></div>`).join('')}</div>` : ''}
+          ${bestList.length ? `<div class="sub-h">本週最佳組</div><div class="rv-best">${bestList.map(([n, b]) => `<div><span>${esc(n)}${r.prs.includes(n) ? ' 🏆' : ''}</span><b>${W.T.setStr(b.s, 'w')}</b></div>`).join('')}</div>` : ''}
         </div>
 
         ${r.cues.length ? `<div class="card tone-coach"><div class="card-h"><h3>教練重點</h3><span class="muted sm">${r.coach.length} 堂・${r.next ? '下次 ' + W.fmtDate(r.next, 'sw') : ''}</span></div>
