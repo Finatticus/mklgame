@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>阿嬤急性腎衰竭原因整理</title>
+<meta name="claude:search" content="給家人看的白話整理：一位長輩住院期間心跳過慢後又出現急性腎衰竭，列出十種可能原因、真實病例報告、預後數字與文獻來源。頁面最後有一份可以逐題勾選「是、否、還沒問」並寫備註的提問清單，方便探病時向醫師確認，也能一鍵複製紀錄。單欄手機版面，青綠色調。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f4;--surface:#ffffff;--ink:#1b2a29;--muted:#586866;--line:#d2dad8;--accent:#0e6b67;--accent-soft:#deeeec;--hi:#a23c17;--hi-soft:#f8e5dc;--mid:#765800;--mid-soft:#f4ead0;--lo:#4c5c5a;--lo-soft:#e4eae9;
+--display:"Noto Serif TC","Songti TC","PMingLiU",serif;--body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+/* layout: one reading column, 42rem max, stacked cards, phone first */}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101817;--surface:#182221;--ink:#e2eae8;--muted:#9aaaa7;--line:#2b3937;--accent:#63c8c0;--accent-soft:#16302e;--hi:#f1a482;--hi-soft:#3b2219;--mid:#e3c46a;--mid-soft:#33290f;--lo:#aab9b6;--lo-soft:#222d2b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101817;--surface:#182221;--ink:#e2eae8;--muted:#9aaaa7;--line:#2b3937;--accent:#63c8c0;--accent-soft:#16302e;--hi:#f1a482;--hi-soft:#3b2219;--mid:#e3c46a;--mid-soft:#33290f;--lo:#aab9b6;--lo-soft:#222d2b}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.75 var(--body)}
+main{max-width:42rem;margin:0 auto;padding:24px 16px 64px;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);line-height:1.35;margin:0;text-wrap:balance}
+h2{font-size:1.4rem;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+h3{font-size:1.08rem}
+p{margin:0}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible+label,input[type=text]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:16px;scroll-margin-top:12px}
+.note{color:var(--muted);font-size:.9rem}
+.ref{font-size:.78rem;font-variant-numeric:tabular-nums;text-decoration:none;padding:0 3px;border:1px solid var(--line);border-radius:4px;margin-left:2px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;flex-direction:column;gap:12px}
+.top h1{font-size:1.85rem}
+.top .meta{color:var(--muted);font-size:.9rem}
+.caution{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--mid);border-radius:6px;padding:12px 14px;font-size:.93rem}
+.toc{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+.toc a{display:block;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);text-decoration:none;font-size:.9rem}
+</style>
+<header class="top">
+  <h1>阿嬤的腎臟為什麼突然壞掉</h1>
+  <p class="meta">依家人描述的病程整理 · 2026 年 12 月 29 日 · 給家人研究、探病時提問用</p>
+  <p class="caution">這一頁是根據家人的訊息和公開醫學文獻做的推論。我沒有看到病歷、藥單和檢驗數字，實際判斷請以加護病房團隊為準。</p>
+  <ul class="toc">
+    <li><a href="#sec-summary">結論</a></li>
+    <li><a href="#sec-timeline">病程</a></li>
+    <li><a href="#sec-causes">10 個可能</a></li>
+    <li><a href="#sec-other">心跳慢與發炎</a></li>
+    <li><a href="#sec-cases">真實案例</a></li>
+    <li><a href="#sec-outlook">預後</a></li>
+    <li><a href="#sec-check">提問清單</a></li>
+    <li><a href="#sec-sources">來源</a></li>
+  </ul>
+</header>
+
+<style>
+.key{counter-reset:k;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.key li{counter-increment:k;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 14px 14px 50px;position:relative}
+.key li::before{content:counter(k);position:absolute;left:14px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--surface);font-weight:700;font-size:.9rem;display:grid;place-items:center}
+.key b{font-weight:700}
+</style>
+<section id="sec-summary">
+  <h2>先看結論</h2>
+  <ol class="key">
+    <li><b>很可能不是單一原因，是好幾個打擊疊在一起。</b>本來就吃很多心臟和血壓藥，住院後發燒、打抗生素，接著吃不下又吐又瀉，身體缺水，腎臟撐不住。醫師目前的說法和文獻是一致的。</li>
+    <li><b>有兩件事值得主動問。</b>一是「心跳慢和腎變差互相拖累」的惡性循環（BRASH 症候群），二是阿嬤有沒有吃毛地黃。兩個都只要對藥單、抽血就能確認。</li>
+    <li><b>缺水和藥物造成的腎損傷，通常比腎臟本身的病更有機會恢復。</b>接下來一到兩週，最重要的指標是尿量有沒有回來。</li>
+  </ol>
+</section>
+
+<style>
+.tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.tl li{position:relative;padding-left:14px}
+.tl li::before{content:"";position:absolute;left:-25px;top:.6em;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.now::before{background:var(--hi);border-color:var(--hi)}
+.tl .when{display:block;font-weight:700;font-size:.92rem;color:var(--accent)}
+.tl li.now .when{color:var(--hi)}
+</style>
+<section id="sec-timeline">
+  <h2>病程時間軸</h2>
+  <ol class="tl">
+    <li><span class="when">一開始</span>凌晨心跳過慢、盜汗，掛急診後住院。</li>
+    <li><span class="when">住院第 3 天</span>發燒，發炎指數偏高，但找不到發炎位置，開始打抗生素。</li>
+    <li><span class="when">之後幾天</span>沒食慾、噁心、嘔吐、腹瀉。因為心臟肥大，不能大量打點滴補充。</li>
+    <li><span class="when">住院一到兩週</span>心跳回到每分鐘 60 下左右，發炎指數從 12 降到 6，原本以為快出院了。</li>
+    <li class="now"><span class="when">今天</span>腎功能急速惡化、尿排不太出來，轉加護病房，明天開始洗腎。</li>
+  </ol>
+  <p class="note">順序依家人訊息整理，若和病歷不同，以病歷為準。</p>
+</section>
+
+<style>
+.poss{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 14px;display:flex;flex-direction:column;gap:10px;scroll-margin-top:12px}
+.poss header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.poss .num{font:700 1.3rem/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
+.poss h3{flex:1 1 12rem}
+.pill{font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.pill.hi{background:var(--hi-soft);color:var(--hi)}
+.pill.mid{background:var(--mid-soft);color:var(--mid)}
+.pill.lo{background:var(--lo-soft);color:var(--lo)}
+.pill.chk{background:var(--accent-soft);color:var(--accent)}
+.kv{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.94rem}
+.kv dt{font-weight:700;color:var(--muted);white-space:nowrap}
+.kv dd{margin:0}
+.refs{font-size:.85rem;color:var(--muted)}
+.loop{list-style:none;margin:0;padding:10px 12px;background:var(--accent-soft);border-radius:6px;display:flex;flex-direction:column;gap:2px;font-size:.94rem}
+.loop li::after{content:"↓";display:block;color:var(--accent);font-weight:700;line-height:1.3}
+.loop li:last-child::after{content:"↺ 回到第一步，越轉越糟"}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:.85rem;color:var(--muted);align-items:center}
+@media (max-width:400px){.kv{grid-template-columns:1fr;gap:2px}.kv dd{margin-bottom:6px}}
+</style>
+<section id="sec-causes">
+  <h2>腎臟突然壞掉的 10 個可能</h2>
+  <p>這些原因可以同時存在。「吻合度」是我依病程做的判斷，不是診斷。</p>
+  <p class="legend"><span class="pill hi">吻合度高</span><span class="pill mid">中等</span><span class="pill lo">偏低</span><span class="pill chk">要先查才知道</span></p>
+
+  <article class="poss" id="p1">
+    <header><span class="num">1</span><h3>脫水，加上還在吃的降壓藥、利尿劑</h3><span class="pill hi">吻合度高</span></header>
+    <p>身體缺水時，腎臟會自己調整水壓撐住。有些降壓藥（字尾 -pril、-sartan）會關掉這個保護，利尿劑又繼續把水排掉，NSAID 類退燒止痛藥再補一刀。老人的腎臟備用量少，吐瀉幾天就可能出事<a class="ref" href="#s13">13</a><a class="ref" href="#s14">14</a>。國外因此有「生病日規則」：吐瀉期間先暫停這幾類藥<a class="ref" href="#s15">15</a>。</p>
+    <dl class="kv">
+      <dt>像阿嬤的地方</dt><dd>連續幾天吃不下、又吐又瀉；心臟肥大，點滴不敢多打。</dd>
+      <dt>怎麼確認</dt><dd>吐瀉那幾天這些藥有沒有先停；尿液檢查是不是「缺水型」。</dd>
+    </dl>
+  </article>
+
+  <article class="poss" id="p2">
+    <header><span class="num">2</span><h3>心跳慢和腎變差互相拖累（BRASH 症候群）</h3><span class="pill hi">吻合度高</span></header>
+    <p>2016 年才有名字的症候群，常見於長期吃心律藥或降壓藥、腎臟備用量不多的老人，平均年齡約 69 歲<a class="ref" href="#s1">1</a><a class="ref" href="#s5">5</a><a class="ref" href="#s6">6</a><a class="ref" href="#s33">33</a>。它是一個圈<a class="ref" href="#s4">4</a>：</p>
+    <ol class="loop">
+      <li>腎臟變差</li>
+      <li>鉀和部分心臟藥排不掉，在血裡越積越多</li>
+      <li>兩者加在一起，把心跳壓得更慢</li>
+      <li>心臟打出去的血變少，腎臟更缺血</li>
+    </ol>
+    <dl class="kv">
+      <dt>像阿嬤的地方</dt><dd>一開始就是心跳過慢掛急診；醫師也說是心臟藥和心律藥作用重疊。</dd>
+      <dt>要注意</dt><dd>心跳已經回到 60，表示這個圈被打斷過。它比較能解釋「一開始」，後來的腎衰竭多半還加上其他打擊。</dd>
+      <dt>怎麼確認</dt><dd>急診當天的血鉀和肌酸酐。</dd>
+    </dl>
+  </article>
+
+  <article class="poss" id="p3">
+    <header><span class="num">3</span><h3>毛地黃（digoxin）中毒</h3><span class="pill chk">有吃才成立</span></header>
+    <p>老牌心臟藥，有效量和中毒量很接近，而且靠腎臟排掉。腎一變差，藥就積在體內。中毒的症狀正是沒食慾、噁心、嘔吐、腹瀉、心跳慢<a class="ref" href="#s7">7</a><a class="ref" href="#s8">8</a>。吐了就脫水，腎更差，藥積更多。和其他讓心跳變慢的藥一起吃，心跳會更慢<a class="ref" href="#s9">9</a>。</p>
+    <dl class="kv">
+      <dt>像阿嬤的地方</dt><dd>這組症狀和阿嬤幾乎一樣，而且很容易被當成「抗生素副作用」。</dd>
+      <dt>怎麼確認</dt><dd>看藥單。有吃的話，抽血驗濃度。</dd>
+    </dl>
+  </article>
+
+  <article class="poss" id="p4">
+    <header><span class="num">4</span><h3>抗生素直接傷腎</h3><span class="pill mid">中等，看藥名</span></header>
+    <p>抗生素是藥物傷腎最常見的一類<a class="ref" href="#s18">18</a>。例如 vancomycin（萬古黴素）和 piperacillin-tazobactam 一起用時，一篇統合分析裡有 22.2% 的病人出現急性腎損傷，對照組是 12.9%<a class="ref" href="#s16">16</a><a class="ref" href="#s17">17</a>。</p>
+    <dl class="kv">
+      <dt>像阿嬤的地方</dt><dd>腎功能是在打抗生素之後才惡化。</dd>
+      <dt>怎麼確認</dt><dd>問抗生素的名稱、有沒有監測藥物濃度、現在換藥了沒。</dd>
+    </dl>
+  </article>
+
+  <article class="poss" id="p5">
+    <header><span class="num">5</span><h3>腎臟對藥物過敏發炎（急性間質性腎炎）</h3><span class="pill chk">要先查才知道</span></header>
+    <p>腎臟對某個藥起了免疫反應。抗生素、PPI 類胃藥（字尾 -prazole）、NSAID 都是常見元兇。老人常常沒有皮疹這類典型症狀，只看到肌酸酐莫名升高<a class="ref" href="#s19">19</a>。處理的重點是停掉那個藥<a class="ref" href="#s20">20</a>。</p>
+    <dl class="kv">
+      <dt>怎麼確認</dt><dd>尿液檢查、血中嗜酸性球，必要時由腎臟科評估。</dd>
+    </dl>
+  </article>
+
+  <article class="poss" id="p6">
+    <header><span class="num">6</span><h3>感染本身傷腎（敗血症）</h3><span class="pill mid">中等</span></header>
+    <p>嚴重感染時，全身發炎和血壓下降會讓腎臟受傷。腎臟是敗血症最常波及的器官之一，有回顧文章估計急性腎損傷裡最多七成和敗血症有關<a class="ref" href="#s21">21</a><a class="ref" href="#s22">22</a>。</p>
+    <dl class="kv">
+      <dt>像阿嬤的地方</dt><dd>發燒、發炎指數高。</dd>
+      <dt>不太像的地方</dt><dd>指數已經從 12 降到 6，感染看起來在好轉。</dd>
+      <dt>怎麼確認</dt><dd>血液培養結果、住院期間有沒有血壓偏低。</dd>
+    </dl>
+  </article>
+
+  <article class="poss" id="p7">
+    <header><span class="num">7</span><h3>抗生素後的腸炎（困難梭狀桿菌）</h3><span class="pill chk">要先查才知道</span></header>
+    <p>抗生素把腸道好菌殺掉，這隻壞菌趁機作亂，造成嚴重水瀉和脫水<a class="ref" href="#s24">24</a>。它不是單純的「副作用」，需要專門的藥來治，拖著就會一直脫水。</p>
+    <dl class="kv">
+      <dt>像阿嬤的地方</dt><dd>打抗生素之後才開始腹瀉。</dd>
+      <dt>怎麼確認</dt><dd>驗糞便。</dd>
+    </dl>
+  </article>
+
+  <article class="poss" id="p8">
+    <header><span class="num">8</span><h3>顯影劑</h3><span class="pill lo">偏低，除非剛好打過</span></header>
+    <p>找發炎位置時如果做過打顯影劑的電腦斷層，腎臟可能短暫受影響。近年的看法是靜脈顯影劑風險不高，多數人腎功能之後會回來<a class="ref" href="#s25">25</a><a class="ref" href="#s27">27</a>。不過一項老人研究裡，打過顯影劑的人有 9.2% 出現急性腎損傷，沒打的住院病人是 3.5%<a class="ref" href="#s26">26</a>。</p>
+    <dl class="kv">
+      <dt>怎麼確認</dt><dd>腎功能惡化前兩三天內，有沒有打過顯影劑。</dd>
+    </dl>
+  </article>
+
+  <article class="poss" id="p9">
+    <header><span class="num">9</span><h3>心臟和腎臟互相拖累（心腎症候群）</h3><span class="pill mid">中等，是背景因素</span></header>
+    <p>心臟打出去的血不夠，或是血液回堵，腎臟就跟著變差。因為急性心臟衰竭住院的人，大約三分之一會出現急性腎損傷<a class="ref" href="#s28">28</a>。</p>
+    <dl class="kv">
+      <dt>像阿嬤的地方</dt><dd>心臟肥大。也因為這樣不能靠點滴補水，脫水更難救回來。這是治療上的兩難，不是疏失。</dd>
+      <dt>怎麼確認</dt><dd>心臟超音波，還有有沒有水腫或喘。</dd>
+    </dl>
+  </article>
+
+  <article class="poss" id="p10">
+    <header><span class="num">10</span><h3>尿路阻塞或尿滯留</h3><span class="pill lo">偏低，但一定要排除</span></header>
+    <p>尿做得出來卻排不出去，腎臟一樣會衰竭。有一份 BRASH 病例的誘因就是老太太急性尿滯留<a class="ref" href="#s4">4</a>。</p>
+    <dl class="kv">
+      <dt>怎麼確認</dt><dd>腎臟和膀胱超音波，一照就知道。</dd>
+    </dl>
+  </article>
+</section>
+
+<style>
+.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.sub{font-size:1.08rem;margin-top:6px}
+</style>
+<section id="sec-other">
+  <h2>另外兩個還沒解開的問題</h2>
+  <h3 class="sub">一開始心跳為什麼慢</h3>
+  <ul class="plain">
+    <li><b>心臟藥和心律藥作用重疊。</b>這是醫師目前的判斷。</li>
+    <li><b>血鉀太高，加上這些藥。</b>就是上面的可能 2。</li>
+    <li><b>毛地黃過量。</b>就是上面的可能 3。</li>
+    <li><b>心臟本身的電路老化</b>（病竇症候群、房室傳導阻滯）。把藥停掉後心跳還是慢，才算這一項，可能要評估節律器。</li>
+    <li><b>甲狀腺功能低下。</b>有一種心律藥 amiodarone 會影響甲狀腺。</li>
+    <li><b>心肌梗塞。</b>盜汗加心跳慢要想到它，急診通常已經用心電圖和抽血排除。</li>
+  </ul>
+  <h3 class="sub">發炎指數為什麼高，卻找不到位置</h3>
+  <ul class="plain">
+    <li><b>藏起來的感染。</b>老人常見的是泌尿道、肺、膽道，少數是心臟瓣膜（心內膜炎）或針頭管路。靠培養、影像和心臟超音波去找。</li>
+    <li><b>藥物引起的發燒。</b>有些藥本身會讓人發燒。</li>
+    <li><b>不是感染的發炎。</b>例如痛風發作、血栓、組織缺血。</li>
+    <li>指數從 12 降到 6，表示方向大致是對的。</li>
+  </ul>
+</section>
+
+<style>
+.case{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.case .tag{font-size:.8rem;font-weight:700;color:var(--accent)}
+</style>
+<section id="sec-cases">
+  <h2>真實案例</h2>
+  <p>以下都是醫學期刊登出的病例報告。它們說明「這種事真的會發生」，但每個人的情況不同，不能直接套用到阿嬤身上。</p>
+
+  <article class="case">
+    <span class="tag">BRASH · 脫水引起</span>
+    <h3>脫水後，心跳掉到 30 多下</h3>
+    <p>一位男性先因為脫水造成急性腎衰竭，血鉀升高，再加上原本吃的乙型阻斷劑，心跳掉到每分鐘 30 多下，醫師判斷是 BRASH<a class="ref" href="#s2">2</a>。</p>
+    <p class="note">像阿嬤的地方：脫水、腎衰竭、心跳慢、心臟藥，四樣都在。</p>
+  </article>
+
+  <article class="case">
+    <span class="tag">BRASH · 感染引起</span>
+    <h3>一次泌尿道感染就啟動惡性循環</h3>
+    <p>報告指出，BRASH 常發生在腎功能本來不好、長期吃這類心臟藥的老人身上，這位病人的導火線只是泌尿道感染<a class="ref" href="#s3">3</a>。</p>
+    <p class="note">像阿嬤的地方：住院中的發燒和感染，可能就是導火線。</p>
+  </article>
+
+  <article class="case">
+    <span class="tag">毛地黃 · 脫水 · 加護病房</span>
+    <h3>噁心、吃不下，結果是三件事同時發生</h3>
+    <p>一位有心房顫動、長期吃毛地黃的女性，因為噁心、吃不下、非常疲倦就醫，心跳只有 36 下。她住進加護病房，診斷是症狀性心跳過慢、脫水造成的急性腎損傷、毛地黃中毒三者並存。醫師給了毛地黃解毒劑，後來裝了節律器<a class="ref" href="#s10">10</a>。</p>
+    <p class="note">像阿嬤的地方：症狀組合幾乎一樣。</p>
+  </article>
+
+  <article class="case">
+    <span class="tag">毛地黃 · 89 歲</span>
+    <h3>食慾差被歸給別的原因，一個月後才找到答案</h3>
+    <p>一位 89 歲女性先前因為虛弱、沒食慾住院，當時被認為是關節炎和甲狀腺的問題。一個月後她意識混亂又送急診，才發現是毛地黃中毒，心電圖出現各種程度的傳導阻滯。她的急性腎損傷屬於缺水型（利尿過度），溫和補水後腎功能就改善<a class="ref" href="#s11">11</a>。</p>
+    <p class="note">提醒：老人「沒食慾」很容易被歸給別的原因。好消息是缺水型的腎損傷補回來就會好轉。</p>
+  </article>
+
+  <article class="case">
+    <span class="tag">毛地黃 · 69 歲</span>
+    <h3>嘔吐、意識變差，血壓 85/60、心跳 30</h3>
+    <p>一位 69 歲女性越來越混亂、嘔吐、叫不太醒，救護人員到場時血壓 85/60、心跳每分鐘 30 下。作者藉這個病例討論老人是不是該少用毛地黃<a class="ref" href="#s12">12</a>。</p>
+  </article>
+
+  <article class="case">
+    <span class="tag">抗生素後腸炎 · 82 歲</span>
+    <h3>抗生素引起的腹瀉拖出急性腎衰竭，後來完全恢復</h3>
+    <p>一位 82 歲病人因為困難梭狀桿菌腹瀉而出現急性腎衰竭，作者認為主因是腹瀉造成的缺水。停掉引起問題的抗生素並做支持治療後，腹瀉和腎功能很快改善，住院第 18 天完全恢復<a class="ref" href="#s23">23</a>。</p>
+    <p class="note">像阿嬤的地方：高齡、抗生素後腹瀉、腎衰竭。這個案例的結局是好的。</p>
+  </article>
+</section>
+
+<style>
+.stat{display:grid;grid-template-columns:1fr;gap:10px}
+.stat div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.stat .who{font-weight:700}
+.stat .num{font-variant-numeric:tabular-nums}
+</style>
+<section id="sec-outlook">
+  <h2>預後：研究怎麼說</h2>
+  <p>各研究的數字差很多，因為病人的嚴重程度不一樣。</p>
+  <div class="stat">
+    <div><p class="who">高齡急性腎損傷，多數不需要洗腎</p><p class="num">中位年齡 87 歲。90 天內死亡 33.6%；活下來的人有 73% 腎功能回到原本水準<a class="ref" href="#s29">29</a>。</p></div>
+    <div><p class="who">80 歲以上、需要洗腎、不在加護病房</p><p class="num">平均 85 歲。住院死亡 26.6%。白蛋白低、發炎指數高、腎功能沒回來的人風險較高<a class="ref" href="#s30">30</a>。</p></div>
+    <div><p class="who">非常高齡、需要洗腎、病情很重</p><p class="num">137 人。住院死亡 66%；活下來的人有 59% 出院時還要洗腎<a class="ref" href="#s31">31</a>。</p></div>
+    <div><p class="who">短暫型的腎損傷其實不少</p><p class="num">在很高齡的病人裡，約 42% 的急性腎損傷是短暫的；一直沒恢復的那群，90 天死亡風險明顯較高<a class="ref" href="#s32">32</a>。</p></div>
+  </div>
+  <ul class="plain">
+    <li>這些是一群人的統計，不是阿嬤個人的機率。</li>
+    <li>原因是缺水和藥物的話，通常比腎臟本身壞掉更有機會恢復。這也符合醫師說的「先洗一陣子，再看能不能自己恢復」。</li>
+    <li>每天可以問兩件事：尿量有沒有變多；沒洗腎的日子，肌酸酐有沒有自己往下降。</li>
+  </ul>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.bar .count{font-weight:700;font-variant-numeric:tabular-nums}
+.bar .track{flex:1 1 8rem;height:8px;border-radius:4px;background:var(--lo-soft);overflow:hidden}
+.bar .fill{height:100%;width:0;background:var(--accent);transition:width .2s}
+.btn{font:500 .9rem var(--body);padding:7px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--surface);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.grp{font-size:1.08rem;margin-top:10px}
+.q{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;background:var(--surface);padding:14px;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.q[data-ans="y"]{border-left-color:var(--hi)}
+.q[data-ans="n"]{border-left-color:var(--accent)}
+.q legend{float:left;width:100%;padding:0;font-weight:700;line-height:1.55}
+.q .eg{clear:both;color:var(--muted);font-size:.88rem}
+.seg{clear:both;position:relative;display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{flex:1;text-align:center;padding:8px 4px;cursor:pointer;font-size:.94rem;border-left:1px solid var(--line);user-select:none}
+.seg label:first-of-type{border-left:0}
+.seg input:checked+label{background:var(--accent);color:var(--surface);font-weight:700}
+.seg input[value="u"]:checked+label{background:var(--lo-soft);color:var(--lo)}
+.if{display:none;font-size:.92rem;padding:8px 10px;border-radius:6px;background:var(--accent-soft)}
+.q:has(input[value="y"]:checked) .if-y,.q[data-ans="y"] .if-y,.q:has(input[value="n"]:checked) .if-n,.q[data-ans="n"] .if-n{display:block}
+.q input[type=text]{font:400 .94rem var(--body);width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#copy-out{display:none;width:100%;min-height:9rem;font:400 .88rem/1.6 var(--body);padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+#copy-msg{font-size:.88rem;color:var(--muted)}
+</style>
+<section id="sec-check">
+  <h2>提問清單：一題一題確認</h2>
+  <p>探病時拿這份去問醫師或藥師。每題選「是」或「否」，下面會告訴你這個答案代表什麼。數字、藥名可以寫在備註。</p>
+  <div class="bar">
+    <span class="count" id="prog"></span>
+    <div class="track"><div class="fill" id="prog-fill"></div></div>
+    <button class="btn" type="button" id="copy-btn">複製我的紀錄</button>
+    <button class="btn ghost" type="button" id="reset-btn">全部清除</button>
+  </div>
+  <p id="copy-msg">紀錄只存在這支手機的瀏覽器裡，別人打開這一頁看不到。要給家人看，請按「複製我的紀錄」再貼到群組。</p>
+  <textarea id="copy-out" readonly aria-label="紀錄文字，可手動複製"></textarea>
+
+  <h3 class="grp">一、藥單</h3>
+
+  <fieldset class="q" id="q-dig">
+    <legend>藥單裡有毛地黃（digoxin）嗎？</legend>
+    <p class="eg">常見商品名：Lanoxin（隆我心）。</p>
+    <div class="seg"><input type="radio" name="q-dig" id="q-dig-y" value="y"><label for="q-dig-y">是</label><input type="radio" name="q-dig" id="q-dig-n" value="n"><label for="q-dig-n">否</label><input type="radio" name="q-dig" id="q-dig-u" value="u" checked><label for="q-dig-u">還沒問</label></div>
+    <p class="if if-y">接著問：有沒有驗血中濃度？這是可能 3 的關鍵。</p>
+    <p class="if if-n">可能 3 可以劃掉。</p>
+    <input type="text" id="q-dig-note" placeholder="備註" aria-label="備註：毛地黃">
+  </fieldset>
+
+  <fieldset class="q" id="q-slow">
+    <legend>有同時吃兩種以上會讓心跳變慢的藥嗎？</legend>
+    <p class="eg">乙型阻斷劑（字尾 -olol，如 bisoprolol）、verapamil、diltiazem、amiodarone、毛地黃。</p>
+    <div class="seg"><input type="radio" name="q-slow" id="q-slow-y" value="y"><label for="q-slow-y">是</label><input type="radio" name="q-slow" id="q-slow-n" value="n"><label for="q-slow-n">否</label><input type="radio" name="q-slow" id="q-slow-u" value="u" checked><label for="q-slow-u">還沒問</label></div>
+    <p class="if if-y">支持「藥物作用重疊」和可能 2。可以問：以後打算留哪一種、劑量多少？</p>
+    <p class="if if-n">心跳慢要多想心臟本身的電路或甲狀腺。</p>
+    <input type="text" id="q-slow-note" placeholder="備註（藥名）" aria-label="備註：讓心跳變慢的藥">
+  </fieldset>
+
+  <fieldset class="q" id="q-raas">
+    <legend>吐瀉那幾天，降壓藥或利尿劑還是照常吃嗎？</legend>
+    <p class="eg">降壓藥指字尾 -pril、-sartan 的藥；利尿劑如 furosemide、spironolactone。</p>
+    <div class="seg"><input type="radio" name="q-raas" id="q-raas-y" value="y"><label for="q-raas-y">是</label><input type="radio" name="q-raas" id="q-raas-n" value="n"><label for="q-raas-n">否</label><input type="radio" name="q-raas" id="q-raas-u" value="u" checked><label for="q-raas-u">還沒問</label></div>
+    <p class="if if-y">支持可能 1。可以問：現在停了嗎？之後什麼時候恢復？</p>
+    <p class="if if-n">醫療團隊已經先做了保護，可能 1 裡「藥」的部分比較輕。</p>
+    <input type="text" id="q-raas-note" placeholder="備註" aria-label="備註：降壓藥與利尿劑">
+  </fieldset>
+
+  <fieldset class="q" id="q-nsaid">
+    <legend>住院期間用過 NSAID 類的退燒止痛藥嗎？</legend>
+    <p class="eg">例如 ibuprofen、diclofenac、ketorolac。</p>
+    <div class="seg"><input type="radio" name="q-nsaid" id="q-nsaid-y" value="y"><label for="q-nsaid-y">是</label><input type="radio" name="q-nsaid" id="q-nsaid-n" value="n"><label for="q-nsaid-n">否</label><input type="radio" name="q-nsaid" id="q-nsaid-u" value="u" checked><label for="q-nsaid-u">還沒問</label></div>
+    <p class="if if-y">支持可能 1 和 5。可以請醫師評估之後改用其他退燒方式。</p>
+    <p class="if if-n">排除一項傷腎因素。</p>
+    <input type="text" id="q-nsaid-note" placeholder="備註" aria-label="備註：退燒止痛藥">
+  </fieldset>
+
+  <fieldset class="q" id="q-ppi">
+    <legend>有在吃 PPI 類胃藥嗎？</legend>
+    <p class="eg">字尾 -prazole，例如 omeprazole、esomeprazole、pantoprazole。</p>
+    <div class="seg"><input type="radio" name="q-ppi" id="q-ppi-y" value="y"><label for="q-ppi-y">是</label><input type="radio" name="q-ppi" id="q-ppi-n" value="n"><label for="q-ppi-n">否</label><input type="radio" name="q-ppi" id="q-ppi-u" value="u" checked><label for="q-ppi-u">還沒問</label></div>
+    <p class="if if-y">它是可能 5 的常見元兇之一。可以請醫師評估是不是非吃不可。</p>
+    <p class="if if-n">可能 5 少一個嫌疑。</p>
+    <input type="text" id="q-ppi-note" placeholder="備註" aria-label="備註：胃藥">
+  </fieldset>
+
+  <h3 class="grp">二、抽血數字</h3>
+
+  <fieldset class="q" id="q-cr0">
+    <legend>急診當天的肌酸酐，就已經比平常高了嗎？</legend>
+    <div class="seg"><input type="radio" name="q-cr0" id="q-cr0-y" value="y"><label for="q-cr0-y">是</label><input type="radio" name="q-cr0" id="q-cr0-n" value="n"><label for="q-cr0-n">否</label><input type="radio" name="q-cr0" id="q-cr0-u" value="u" checked><label for="q-cr0-u">還沒問</label></div>
+    <p class="if if-y">腎臟的問題比大家以為的更早開始，支持可能 2 和 3。</p>
+    <p class="if if-n">腎臟是住院之後才壞的，重點放在可能 1 和 4 到 8。</p>
+    <input type="text" id="q-cr0-note" placeholder="備註（平常、急診當天、現在的數字）" aria-label="備註：肌酸酐">
+  </fieldset>
+
+  <fieldset class="q" id="q-k">
+    <legend>急診當天的血鉀偏高嗎？</legend>
+    <div class="seg"><input type="radio" name="q-k" id="q-k-y" value="y"><label for="q-k-y">是</label><input type="radio" name="q-k" id="q-k-n" value="n"><label for="q-k-n">否</label><input type="radio" name="q-k" id="q-k-u" value="u" checked><label for="q-k-u">還沒問</label></div>
+    <p class="if if-y">強烈支持可能 2（BRASH）。</p>
+    <p class="if if-n">BRASH 的可能性下降。</p>
+    <input type="text" id="q-k-note" placeholder="備註（數字）" aria-label="備註：血鉀">
+  </fieldset>
+
+  <fieldset class="q" id="q-diglv">
+    <legend>（有吃毛地黃才問）血中濃度偏高嗎？</legend>
+    <div class="seg"><input type="radio" name="q-diglv" id="q-diglv-y" value="y"><label for="q-diglv-y">是</label><input type="radio" name="q-diglv" id="q-diglv-n" value="n"><label for="q-diglv-n">否</label><input type="radio" name="q-diglv" id="q-diglv-u" value="u" checked><label for="q-diglv-u">還沒問</label></div>
+    <p class="if if-y">可能 3 成立。這種中毒有解毒劑，要不要用由醫師判斷。</p>
+    <p class="if if-n">可能 3 可以劃掉。</p>
+    <input type="text" id="q-diglv-note" placeholder="備註（數字）" aria-label="備註：毛地黃濃度">
+  </fieldset>
+
+  <fieldset class="q" id="q-tsh">
+    <legend>甲狀腺功能（TSH）有異常嗎？</legend>
+    <div class="seg"><input type="radio" name="q-tsh" id="q-tsh-y" value="y"><label for="q-tsh-y">是</label><input type="radio" name="q-tsh" id="q-tsh-n" value="n"><label for="q-tsh-n">否</label><input type="radio" name="q-tsh" id="q-tsh-u" value="u" checked><label for="q-tsh-u">還沒問</label></div>
+    <p class="if if-y">可以解釋一部分的心跳慢。</p>
+    <p class="if if-n">排除甲狀腺這一項。</p>
+    <input type="text" id="q-tsh-note" placeholder="備註" aria-label="備註：甲狀腺">
+  </fieldset>
+
+  <h3 class="grp">三、抗生素和檢查</h3>
+
+  <fieldset class="q" id="q-abx">
+    <legend>用過 vancomycin（萬古黴素）或 gentamicin、amikacin 這類抗生素嗎？</legend>
+    <div class="seg"><input type="radio" name="q-abx" id="q-abx-y" value="y"><label for="q-abx-y">是</label><input type="radio" name="q-abx" id="q-abx-n" value="n"><label for="q-abx-n">否</label><input type="radio" name="q-abx" id="q-abx-u" value="u" checked><label for="q-abx-u">還沒問</label></div>
+    <p class="if if-y">支持可能 4。可以問：有沒有監測血中濃度？現在換藥了嗎？</p>
+    <p class="if if-n">可能 4 下降，但其他抗生素仍可能引起可能 5。</p>
+    <input type="text" id="q-abx-note" placeholder="備註（抗生素名稱）" aria-label="備註：抗生素">
+  </fieldset>
+
+  <fieldset class="q" id="q-ct">
+    <legend>腎功能惡化前兩三天內，打過顯影劑嗎？</legend>
+    <div class="seg"><input type="radio" name="q-ct" id="q-ct-y" value="y"><label for="q-ct-y">是</label><input type="radio" name="q-ct" id="q-ct-n" value="n"><label for="q-ct-n">否</label><input type="radio" name="q-ct" id="q-ct-u" value="u" checked><label for="q-ct-u">還沒問</label></div>
+    <p class="if if-y">可能 8 列入考慮。這一類多半會恢復。</p>
+    <p class="if if-n">可能 8 可以劃掉。</p>
+    <input type="text" id="q-ct-note" placeholder="備註（哪一天、做什麼檢查）" aria-label="備註：顯影劑">
+  </fieldset>
+
+  <fieldset class="q" id="q-ain">
+    <legend>有皮疹、血中嗜酸性球升高，或尿裡有白血球嗎？</legend>
+    <div class="seg"><input type="radio" name="q-ain" id="q-ain-y" value="y"><label for="q-ain-y">是</label><input type="radio" name="q-ain" id="q-ain-n" value="n"><label for="q-ain-n">否</label><input type="radio" name="q-ain" id="q-ain-u" value="u" checked><label for="q-ain-u">還沒問</label></div>
+    <p class="if if-y">支持可能 5，請腎臟科評估。</p>
+    <p class="if if-n">可能 5 下降。不過老人常常沒有這些典型表現。</p>
+    <input type="text" id="q-ain-note" placeholder="備註" aria-label="備註：過敏發炎跡象">
+  </fieldset>
+
+  <h3 class="grp">四、感染</h3>
+
+  <fieldset class="q" id="q-cx">
+    <legend>血液或尿液培養有長出細菌嗎？</legend>
+    <div class="seg"><input type="radio" name="q-cx" id="q-cx-y" value="y"><label for="q-cx-y">是</label><input type="radio" name="q-cx" id="q-cx-n" value="n"><label for="q-cx-n">否</label><input type="radio" name="q-cx" id="q-cx-u" value="u" checked><label for="q-cx-u">還沒問</label></div>
+    <p class="if if-y">找到感染源了，抗生素可以對準。支持可能 6。</p>
+    <p class="if if-n">要多想藥物引起的發燒，或不是感染的發炎。</p>
+    <input type="text" id="q-cx-note" placeholder="備註（哪種菌、哪個部位）" aria-label="備註：培養結果">
+  </fieldset>
+
+  <fieldset class="q" id="q-cdi">
+    <legend>糞便有驗出困難梭狀桿菌嗎？</legend>
+    <div class="seg"><input type="radio" name="q-cdi" id="q-cdi-y" value="y"><label for="q-cdi-y">是</label><input type="radio" name="q-cdi" id="q-cdi-n" value="n"><label for="q-cdi-n">否</label><input type="radio" name="q-cdi" id="q-cdi-u" value="u" checked><label for="q-cdi-u">還沒問</label></div>
+    <p class="if if-y">可能 7 成立，需要專門的藥來治。</p>
+    <p class="if if-n">驗過是陰性，可能 7 可以劃掉。如果是還沒驗，可以請醫師評估要不要驗。</p>
+    <input type="text" id="q-cdi-note" placeholder="備註" aria-label="備註：困難梭狀桿菌">
+  </fieldset>
+
+  <fieldset class="q" id="q-bp">
+    <legend>住院期間有血壓偏低，或用過升壓藥嗎？</legend>
+    <p class="eg">血壓偏低大約是指收縮壓低於 90。</p>
+    <div class="seg"><input type="radio" name="q-bp" id="q-bp-y" value="y"><label for="q-bp-y">是</label><input type="radio" name="q-bp" id="q-bp-n" value="n"><label for="q-bp-n">否</label><input type="radio" name="q-bp" id="q-bp-u" value="u" checked><label for="q-bp-u">還沒問</label></div>
+    <p class="if if-y">腎臟曾經缺血，支持可能 6 和 9。</p>
+    <p class="if if-n">腎臟缺血的可能性較低。</p>
+    <input type="text" id="q-bp-note" placeholder="備註" aria-label="備註：血壓">
+  </fieldset>
+
+  <h3 class="grp">五、腎臟和心臟本身</h3>
+
+  <fieldset class="q" id="q-us">
+    <legend>超音波有看到腎水腫，或膀胱脹滿了尿嗎？</legend>
+    <div class="seg"><input type="radio" name="q-us" id="q-us-y" value="y"><label for="q-us-y">是</label><input type="radio" name="q-us" id="q-us-n" value="n"><label for="q-us-n">否</label><input type="radio" name="q-us" id="q-us-u" value="u" checked><label for="q-us-u">還沒問</label></div>
+    <p class="if if-y">可能 10 成立。把阻塞解除，腎功能就有機會改善。</p>
+    <p class="if if-n">可能 10 可以劃掉。</p>
+    <input type="text" id="q-us-note" placeholder="備註" aria-label="備註：超音波">
+  </fieldset>
+
+  <fieldset class="q" id="q-pre">
+    <legend>尿液檢查顯示是「缺水型」（腎前性）嗎？</legend>
+    <div class="seg"><input type="radio" name="q-pre" id="q-pre-y" value="y"><label for="q-pre-y">是</label><input type="radio" name="q-pre" id="q-pre-n" value="n"><label for="q-pre-n">否</label><input type="radio" name="q-pre" id="q-pre-u" value="u" checked><label for="q-pre-u">還沒問</label></div>
+    <p class="if if-y">支持可能 1，恢復的機會比較大。</p>
+    <p class="if if-n">腎臟本身已經受傷（可能 4、5、6），恢復通常比較慢。</p>
+    <input type="text" id="q-pre-note" placeholder="備註" aria-label="備註：尿液檢查">
+  </fieldset>
+
+  <fieldset class="q" id="q-echo">
+    <legend>心臟超音波顯示收縮力明顯變差，或瓣膜上有贅生物嗎？</legend>
+    <div class="seg"><input type="radio" name="q-echo" id="q-echo-y" value="y"><label for="q-echo-y">是</label><input type="radio" name="q-echo" id="q-echo-n" value="n"><label for="q-echo-n">否</label><input type="radio" name="q-echo" id="q-echo-u" value="u" checked><label for="q-echo-u">還沒問</label></div>
+    <p class="if if-y">收縮力差支持可能 9。瓣膜有贅生物代表心內膜炎，是「發炎找不到位置」的一個答案。</p>
+    <p class="if if-n">心臟本身的因素比較輕。</p>
+    <input type="text" id="q-echo-note" placeholder="備註" aria-label="備註：心臟超音波">
+  </fieldset>
+
+  <fieldset class="q" id="q-ecg">
+    <legend>把讓心跳變慢的藥停掉後，心電圖還是有傳導問題嗎？</legend>
+    <div class="seg"><input type="radio" name="q-ecg" id="q-ecg-y" value="y"><label for="q-ecg-y">是</label><input type="radio" name="q-ecg" id="q-ecg-n" value="n"><label for="q-ecg-n">否</label><input type="radio" name="q-ecg" id="q-ecg-u" value="u" checked><label for="q-ecg-u">還沒問</label></div>
+    <p class="if if-y">心臟的電路本身有問題，可能要評估節律器。</p>
+    <p class="if if-n">心跳慢主要是藥物造成的。</p>
+    <input type="text" id="q-ecg-note" placeholder="備註" aria-label="備註：心電圖">
+  </fieldset>
+
+  <h3 class="grp">六、開始洗腎之後（每天更新）</h3>
+
+  <fieldset class="q" id="q-urine">
+    <legend>今天的尿量比前一天多嗎？</legend>
+    <div class="seg"><input type="radio" name="q-urine" id="q-urine-y" value="y"><label for="q-urine-y">是</label><input type="radio" name="q-urine" id="q-urine-n" value="n"><label for="q-urine-n">否</label><input type="radio" name="q-urine" id="q-urine-u" value="u" checked><label for="q-urine-u">還沒問</label></div>
+    <p class="if if-y">這是最重要的好轉訊號。</p>
+    <p class="if if-n">繼續觀察。腎臟恢復通常要以「週」為單位來看。</p>
+    <input type="text" id="q-urine-note" placeholder="備註（日期、毫升數）" aria-label="備註：尿量">
+  </fieldset>
+
+  <fieldset class="q" id="q-crdown">
+    <legend>沒洗腎的日子，肌酸酐有自己往下降嗎？</legend>
+    <div class="seg"><input type="radio" name="q-crdown" id="q-crdown-y" value="y"><label for="q-crdown-y">是</label><input type="radio" name="q-crdown" id="q-crdown-n" value="n"><label for="q-crdown-n">否</label><input type="radio" name="q-crdown" id="q-crdown-u" value="u" checked><label for="q-crdown-u">還沒問</label></div>
+    <p class="if if-y">腎臟在恢復，可以和醫師討論什麼時候試著停洗。</p>
+    <p class="if if-n">目前還需要洗腎支持。</p>
+    <input type="text" id="q-crdown-note" placeholder="備註（日期、數字）" aria-label="備註：肌酸酐變化">
+  </fieldset>
+</section>
+
+<style>
+.src{margin:0;padding-left:2em;display:flex;flex-direction:column;gap:10px;font-size:.9rem}
+.src li{scroll-margin-top:12px;overflow-wrap:anywhere}
+.src li:target{background:var(--accent-soft);outline:6px solid var(--accent-soft);border-radius:2px}
+.src .zh{display:block;color:var(--muted)}
+</style>
+<section id="sec-sources">
+  <h2>來源</h2>
+  <p class="note">點標題可以打開原文（英文）。每筆下面一行是我用到的重點。</p>
+  <ol class="src">
+    <li id="s1"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11438024">BRASH syndrome in an elderly female with syncope（Cureus 病例報告）</a><span class="zh">BRASH 的定義；病人幾乎都在吃這類心臟藥，平均約 69 歲。</span></li>
+    <li id="s2"><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9915857/">BRASH Syndrome: A Clinical Case Study（Cureus 2023）</a><span class="zh">脫水造成腎衰竭，心跳 30 多下的病例。</span></li>
+    <li id="s3"><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9438940/">Urinary Tract Infection Causing BRASH Syndrome（Cureus 2022）</a><span class="zh">泌尿道感染引發 BRASH 的病例。</span></li>
+    <li id="s4"><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10134956/">A Case of BRASH Syndrome in an Elderly Female With Acute Urinary Retention</a><span class="zh">惡性循環的機轉；尿滯留引發的病例。</span></li>
+    <li id="s5"><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11003485/">BRASH Syndrome: Importance of Early Recognition and Management（Cureus 2024）</a><span class="zh">哪些藥會增加風險，包括部分降壓藥和保鉀利尿劑。</span></li>
+    <li id="s6"><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10621626/">A Case Report of BRASH Syndrome With a Challenging Diagnosis（Cureus 2023）</a><span class="zh">好發在腎臟備用量有限的老人。</span></li>
+    <li id="s7"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10599802/table/T1">Digoxin toxicity：重點整理表</a><span class="zh">多數是腎功能變差時的慢性中毒；症狀與危險因子。</span></li>
+    <li id="s8"><a href="https://medsafe.govt.nz/profs/PUArticles/March2023/Digoxin-toxicity-don't-break-my-heart.html">Digoxin toxicity（紐西蘭藥物安全局 Medsafe，2023）</a><span class="zh">毛地黃由尿液排出，腎不好時半衰期變長。</span></li>
+    <li id="s9"><a href="https://www.ccjm.org/content/91/8/489/tab-figures-data">Digoxin is still useful, but is still causing toxicity（Cleveland Clinic Journal of Medicine）</a><span class="zh">和其他藥物的交互作用。</span></li>
+    <li id="s10"><a href="https://escholarship.org/content/qt4zf9d8n7/qt4zf9d8n7_noSplash_9ca731d74d486fa0c1dc40bf032b9459.pdf?t=ssebn2">UCLA 內科病例：毛地黃中毒合併脫水性急性腎損傷</a><span class="zh">心跳 36 下、住加護病房的病例。</span></li>
+    <li id="s11"><a href="https://journalpub.escholarship.org/ucladom_proceedings/article/43920/galley/32723/download">UCLA 內科病例：89 歲女性毛地黃中毒</a><span class="zh">食慾差被歸給別的原因；缺水型腎損傷補水後改善。</span></li>
+    <li id="s12"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4984589">Digoxin toxicity: Case for retiring its use in elderly patients?（Canadian Family Physician 2016）</a><span class="zh">69 歲女性，血壓 85/60、心跳 30 的病例。</span></li>
+    <li id="s13"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7061002">Continuous renal replacement therapy in elderly with acute kidney injury（Korean J Intern Med 2020）</a><span class="zh">老人吐瀉、利尿劑更容易、更快造成急性腎損傷。</span></li>
+    <li id="s14"><a href="https://www.yorkhospitals.nhs.uk/seecmsfile/?id=3750">英國 York 醫院病人衛教單：藥物與脫水</a><span class="zh">某些藥會讓腎臟在脫水時失去反應能力。</span></li>
+    <li id="s15"><a href="https://arc-gm.nihr.ac.uk/media/wpweb/Sick-day-rules-poster_final.pdf">英國 NHS「生病日規則」海報</a><span class="zh">吐瀉時應暫停的藥物清單。</span></li>
+    <li id="s16"><a href="https://www.pubmed.gov/29088001/">Vancomycin plus piperacillin-tazobactam and AKI：統合分析（Crit Care Med 2018）</a><span class="zh">22.2% 對 12.9%。</span></li>
+    <li id="s17"><a href="https://www.pubmed.gov/27940946/">AKI With Concomitant Vancomycin and Piperacillin/Tazobactam：統合分析（Clin Infect Dis 2017）</a><span class="zh">兩藥併用時，腎損傷的勝算比約 3.1。</span></li>
+    <li id="s18"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10658282/">抗生素腎毒性回顧</a><span class="zh">抗生素是藥物傷腎最常見的一類。</span></li>
+    <li id="s19"><a href="https://pubmed.ncbi.nlm.nih.gov/25324356/">Changes in the aetiology, clinical presentation and management of acute interstitial nephritis（NDT 2015）</a><span class="zh">老人常沒有典型症狀；NSAID 和 PPI 是常見原因。</span></li>
+    <li id="s20"><a href="https://pubmed.ncbi.nlm.nih.gov/25599729/">Drug-induced acute interstitial nephritis（2015 回顧）</a><span class="zh">常表現為肌酸酐莫名升高；治療重點是停藥。</span></li>
+    <li id="s21"><a href="https://pmc.ncbi.nlm.nih.gov/articles/6890472">Sepsis associated acute kidney injury（BMJ 2019）</a><span class="zh">腎臟是敗血症最常波及的器官之一。</span></li>
+    <li id="s22"><a href="https://pubmed.ncbi.nlm.nih.gov/38541160/">Sepsis-Associated Acute Kidney Injury: Where Are We Now?（Medicina 2024）</a><span class="zh">急性腎損傷最多七成可能和敗血症有關。</span></li>
+    <li id="s23"><a href="https://wjgnet.com/1007-9327/abstract/v11/i8/1245.htm">Clostridium difficile 腹瀉引起急性腎衰竭：82 歲病例（World J Gastroenterol 2005）</a><span class="zh">主因是缺水；第 18 天完全恢復。</span></li>
+    <li id="s24"><a href="https://www.mayoclinic.org/health/c-difficile/DS00736">C. difficile infection（Mayo Clinic）</a><span class="zh">任何抗生素都可能引起；嚴重時會脫水。</span></li>
+    <li id="s25"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7808023">Contrast-associated acute kidney injury（BJA Education 2020）</a><span class="zh">靜脈顯影劑做電腦斷層的風險不高。</span></li>
+    <li id="s26"><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3981524/">Changes in Renal Function in Elderly Patients Following Intravenous Iodinated Contrast</a><span class="zh">老人研究：9.2% 對 3.5%。</span></li>
+    <li id="s27"><a href="https://www.msdmanuals.com/professional/nephrology/tubulointerstitial-diseases/contrast-induced-acute-kidney-injury">Contrast-Induced Acute Kidney Injury（MSD Manual）</a><span class="zh">腎功能通常之後會恢復。</span></li>
+    <li id="s28"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4855293">Cardiorenal Syndrome Type 1（回顧）</a><span class="zh">急性心臟衰竭病人約三分之一出現急性腎損傷。</span></li>
+    <li id="s29"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5261605">Outcomes of renal function in elderly patients with acute kidney injury（Clin Interv Aging 2017）</a><span class="zh">中位 87 歲：90 天死亡 33.6%，存活者 73% 恢復。</span></li>
+    <li id="s30"><a href="https://pubmed.ncbi.nlm.nih.gov/32372303/">80 歲以上需洗腎的急性腎損傷：住院死亡的危險因子（2020）</a><span class="zh">不含加護病房病人：死亡 26.6%。</span></li>
+    <li id="s31"><a href="https://vivo.weill.cornell.edu/display/pubid29750636">Outcomes of very elderly treated with dialysis for acute kidney injury（2018）</a><span class="zh">137 人：住院死亡 66%，存活者 59% 仍需洗腎。</span></li>
+    <li id="s32"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5500516">Transient and persistent geriatric AKI and short-term mortality</a><span class="zh">約 42% 是短暫型；持續型 90 天死亡風險較高。</span></li>
+    <li id="s33"><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10063742/">BRASH Syndrome: A Rising Entity of Severe Bradycardia</a><span class="zh">BRASH 在 2016 年首次被描述；高血壓、慢性腎病老太太的病例。</span></li>
+  </ol>
+</section>
+
+</main>
+<script>
+(function(){
+  var KEY='aki-check-v1';
+  var state={a:{},n:{}};
+  var qs=Array.prototype.slice.call(document.querySelectorAll('.q'));
+  var words={y:'是',n:'否'};
+
+  function readDom(){
+    qs.forEach(function(q){
+      var c=q.querySelector('input[type=radio]:checked');
+      var t=q.querySelector('input[type=text]');
+      state.a[q.id]=c?c.value:'u';
+      state.n[q.id]=t?t.value:'';
+    });
+  }
+  function applyState(){
+    qs.forEach(function(q){
+      var v=state.a[q.id]||'u';
+      var r=document.getElementById(q.id+'-'+v);
+      if(r) r.checked=true;
+      var t=q.querySelector('input[type=text]');
+      if(t) t.value=state.n[q.id]||'';
+    });
+  }
+  function tally(){
+    var done=0;
+    qs.forEach(function(q){
+      var v=state.a[q.id]||'u';
+      q.dataset.ans=v;
+      if(v!=='u') done++;
+    });
+    document.getElementById('prog').textContent='已確認 '+done+' / '+qs.length+' 題';
+    document.getElementById('prog-fill').style.width=(qs.length?done/qs.length*100:0)+'%';
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+  function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.a&&s.n)return s;}catch(e){}return null;}
+
+  function start(d){
+    var s=(d&&d.a&&d.n)?d:load();
+    if(s){state={a:s.a||{},n:s.n||{}};}
+    applyState();
+    readDom();
+    tally();
+  }
+
+  document.getElementById('sec-check').addEventListener('input',function(e){
+    if(e.target.id==='copy-out')return;
+    readDom();tally();save();
+  });
+
+  function buildText(){
+    var lines=['阿嬤病況確認紀錄'];
+    var open=0;
+    qs.forEach(function(q){
+      var v=state.a[q.id]||'u';
+      var note=(state.n[q.id]||'').trim();
+      var title=q.querySelector('legend').textContent.trim();
+      if(v==='u'&&!note){open++;return;}
+      lines.push('【'+(words[v]||'未定')+'】'+title+(note?'：'+note:''));
+    });
+    lines.push('還沒問的有 '+open+' 題');
+    return lines.join('\n');
+  }
+
+  var msg=document.getElementById('copy-msg');
+  var out=document.getElementById('copy-out');
+  document.getElementById('copy-btn').addEventListener('click',function(){
+    var text=buildText();
+    function fallback(){
+      out.value=text;out.style.display='block';out.focus();out.select();
+      msg.textContent='這個瀏覽器不能自動複製。請長按下面的文字，選「全選」再「複製」。';
+    }
+    try{
+      navigator.clipboard.writeText(text).then(function(){
+        msg.textContent='已複製，可以貼到家族群組了。';
+      }).catch(fallback);
+    }catch(e){fallback();}
+  });
+
+  var resetBtn=document.getElementById('reset-btn');
+  var armed=false,timer=null;
+  resetBtn.addEventListener('click',function(){
+    if(!armed){
+      armed=true;resetBtn.textContent='再按一次確定清除';
+      timer=setTimeout(function(){armed=false;resetBtn.textContent='全部清除';},4000);
+      return;
+    }
+    clearTimeout(timer);armed=false;resetBtn.textContent='全部清除';
+    state={a:{},n:{}};
+    applyState();readDom();tally();save();
+    out.style.display='none';
+    msg.textContent='已清除這支手機上的紀錄。';
+  });
+
+  readDom();tally();
+  var hot=window.claude&&window.claude.hot;
+  if(hot&&hot.snapshot){hot.snapshot(function(){return state;});}
+  if(hot&&hot.ready){hot.ready(start);}else{start((hot&&hot.data)||{});}
+})();
+</script>
+</body>
+</html>
